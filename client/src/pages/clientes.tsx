@@ -31,42 +31,26 @@ import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, getQueryFn, queryClient } from "@/lib/queryClient";
 
-// Opções para os selects
-const opcoesEstadoCivil = [
-  { value: "solteiro", label: "Solteiro(a)" },
-  { value: "casado", label: "Casado(a)" },
-  { value: "separado", label: "Separado(a)" },
-  { value: "divorciado", label: "Divorciado(a)" },
-  { value: "viuvo", label: "Viúvo(a)" },
-  { value: "uniao_estavel", label: "União Estável" }
-];
+// Usar React Query para buscar as opções do banco de dados
+const { data: estadosCivis = [] } = useQuery({
+  queryKey: ["/api/referencias/estados-civis"],
+  queryFn: getQueryFn({ on401: "returnNull" }),
+});
 
-const opcoesSexo = [
-  { value: "mulher", label: "Mulher" },
-  { value: "homem", label: "Homem" },
-  { value: "mulher_trans", label: "Mulher Trans" },
-  { value: "travesti", label: "Travesti" },
-  { value: "homem_trans", label: "Homem Trans" },
-  { value: "nao_binario", label: "Não-Binário" },
-  { value: "outros", label: "Outros" }
-];
+const { data: sexos = [] } = useQuery({
+  queryKey: ["/api/referencias/sexos"],
+  queryFn: getQueryFn({ on401: "returnNull" }),
+});
 
-const opcoesOrigemCliente = [
-  { value: "parceiro_advogado", label: "Parceiro Advogado" },
-  { value: "captador", label: "Captador" },
-  { value: "ltv", label: "LTV" },
-  { value: "redes_sociais", label: "Redes Sociais" },
-  { value: "anuncio", label: "Anúncio" },
-  { value: "outras", label: "Outras" }
-];
+const { data: origens = [] } = useQuery({
+  queryKey: ["/api/referencias/origens"],
+  queryFn: getQueryFn({ on401: "returnNull" }),
+});
 
-// Lista de parceiros para o exemplo
-const opcoesParceiros = [
-  { value: "1", label: "Parceiro Advogado 1" },
-  { value: "2", label: "Parceiro Advogado 2" },
-  { value: "3", label: "Captador 1" },
-  { value: "4", label: "Captador 2" }
-];
+const { data: parceiros = [] } = useQuery({
+  queryKey: ["/api/referencias/parceiros"],
+  queryFn: getQueryFn({ on401: "returnNull" }),
+});
 
 // Lista dos estados brasileiros
 const estadosBrasileiros = [
@@ -669,9 +653,9 @@ export default function ClientesPage() {
                       <SelectValue placeholder="Selecione" />
                     </SelectTrigger>
                     <SelectContent>
-                      {opcoesSexo.map((opcao) => (
-                        <SelectItem key={opcao.value} value={opcao.value}>
-                          {opcao.label}
+                      {sexos.map((opcao) => (
+                        <SelectItem key={opcao.id} value={String(opcao.id)}>
+                          {opcao.nome}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -689,9 +673,9 @@ export default function ClientesPage() {
                       <SelectValue placeholder="Selecione" />
                     </SelectTrigger>
                     <SelectContent>
-                      {opcoesEstadoCivil.map((opcao) => (
-                        <SelectItem key={opcao.value} value={opcao.value}>
-                          {opcao.label}
+                      {estadosCivis.map((opcao) => (
+                        <SelectItem key={opcao.id} value={String(opcao.id)}>
+                          {opcao.nome}
                         </SelectItem>
                       ))}
                     </SelectContent>

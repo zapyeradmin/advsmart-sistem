@@ -7,7 +7,7 @@ import { AuthProvider } from "@/hooks/use-auth";
 import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/auth-page";
 import Dashboard from "@/pages/dashboard";
-import ClientesPage from "@/pages/clientes";
+import ClientesPage from "@/pages/clientes-new";
 import ProcessosPage from "@/pages/processos";
 import FinanceiroPage from "@/pages/financeiro";
 import RelatoriosPage from "@/pages/relatorios";
