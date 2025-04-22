@@ -272,7 +272,7 @@ export default function ClientesAtualizadoPage() {
             <div>
               <h1 className="text-2xl md:text-3xl font-sans font-bold flex items-center gap-2">
                 <Users className="h-7 w-7 text-accent" />
-                Clientes (Atualizado)
+                Clientes
               </h1>
               <p className="text-muted-foreground">Gerencie todos os seus clientes em um só lugar</p>
             </div>

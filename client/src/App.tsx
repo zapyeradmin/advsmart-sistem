@@ -25,8 +25,9 @@ function Router() {
       <Route path="/auth" component={AuthPage} />
       <Route path="/" component={Dashboard} />
       <Route path="/dashboard" component={Dashboard} />
-      <Route path="/clientes" component={ClientesPage} />
+      <Route path="/clientes" component={ClientesAtualizadoPage} />
       <Route path="/clientes-new" component={ClientesAtualizadoPage} />
+      <Route path="/clientes-old" component={ClientesPage} />
       <Route path="/processos" component={ProcessosPage} />
       <Route path="/financeiro" component={FinanceiroPage} />
       <Route path="/relatorios" component={RelatoriosPage} />
