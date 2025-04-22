@@ -305,7 +305,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Endpoints para atualizar clientes PF
+  // Endpoints para atualizar clientes PF (suporte tanto PUT quanto PATCH)
   app.put("/api/clientes/pf/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
@@ -321,6 +321,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Atualiza o cliente
       const clienteAtualizado = await storage.updateClientePF(id, req.body);
+      if (!clienteAtualizado) {
+        return res.status(500).json({ error: "Erro ao atualizar cliente." });
+      }
+      
+      res.status(200).json(clienteAtualizado);
+    } catch (error) {
+      console.error("Erro ao atualizar cliente PF:", error);
+      res.status(500).json({ error: "Erro ao atualizar cliente." });
+    }
+  });
+  
+  // Endpoint PATCH para atualização parcial de cliente PF
+  app.patch("/api/clientes/pf/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Primeiro verifica se o cliente existe
+      const clienteExistente = await storage.getClientePF(id);
+      if (!clienteExistente) {
+        return res.status(404).json({ error: "Cliente não encontrado." });
+      }
+      
+      // Converte campos numéricos se necessário
+      const dadosAtualizados: any = { ...req.body };
+      
+      // Conversão de campos numéricos que podem vir como string
+      if (dadosAtualizados.origem_id !== undefined) {
+        dadosAtualizados.origem_id = dadosAtualizados.origem_id === null ? null : 
+          (typeof dadosAtualizados.origem_id === 'string' ? parseInt(dadosAtualizados.origem_id) : dadosAtualizados.origem_id);
+      }
+      
+      if (dadosAtualizados.parceiro_id !== undefined) {
+        dadosAtualizados.parceiro_id = dadosAtualizados.parceiro_id === null ? null : 
+          (typeof dadosAtualizados.parceiro_id === 'string' ? parseInt(dadosAtualizados.parceiro_id) : dadosAtualizados.parceiro_id);
+      }
+      
+      if (dadosAtualizados.sexo_id !== undefined) {
+        dadosAtualizados.sexo_id = dadosAtualizados.sexo_id === null ? null : 
+          (typeof dadosAtualizados.sexo_id === 'string' ? parseInt(dadosAtualizados.sexo_id) : dadosAtualizados.sexo_id);
+      }
+      
+      if (dadosAtualizados.estado_civil_id !== undefined) {
+        dadosAtualizados.estado_civil_id = dadosAtualizados.estado_civil_id === null ? null : 
+          (typeof dadosAtualizados.estado_civil_id === 'string' ? parseInt(dadosAtualizados.estado_civil_id) : dadosAtualizados.estado_civil_id);
+      }
+      
+      // Atualiza o cliente
+      const clienteAtualizado = await storage.updateClientePF(id, dadosAtualizados);
       if (!clienteAtualizado) {
         return res.status(500).json({ error: "Erro ao atualizar cliente." });
       }
@@ -391,7 +442,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
-  // Endpoints para atualizar clientes PJ
+  // Endpoints para atualizar clientes PJ (suporte tanto PUT quanto PATCH)
   app.put("/api/clientes/pj/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
@@ -407,6 +458,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Atualiza o cliente
       const clienteAtualizado = await storage.updateClientePJ(id, req.body);
+      if (!clienteAtualizado) {
+        return res.status(500).json({ error: "Erro ao atualizar cliente." });
+      }
+      
+      res.status(200).json(clienteAtualizado);
+    } catch (error) {
+      console.error("Erro ao atualizar cliente PJ:", error);
+      res.status(500).json({ error: "Erro ao atualizar cliente." });
+    }
+  });
+  
+  // Endpoint PATCH para atualização parcial de cliente PJ
+  app.patch("/api/clientes/pj/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Primeiro verifica se o cliente existe
+      const clienteExistente = await storage.getClientePJ(id);
+      if (!clienteExistente) {
+        return res.status(404).json({ error: "Cliente não encontrado." });
+      }
+      
+      // Converte campos numéricos se necessário
+      const dadosAtualizados: any = { ...req.body };
+      
+      // Conversão de campos numéricos que podem vir como string
+      if (dadosAtualizados.origem_id !== undefined) {
+        dadosAtualizados.origem_id = dadosAtualizados.origem_id === null ? null : 
+          (typeof dadosAtualizados.origem_id === 'string' ? parseInt(dadosAtualizados.origem_id) : dadosAtualizados.origem_id);
+      }
+      
+      if (dadosAtualizados.parceiro_id !== undefined) {
+        dadosAtualizados.parceiro_id = dadosAtualizados.parceiro_id === null ? null : 
+          (typeof dadosAtualizados.parceiro_id === 'string' ? parseInt(dadosAtualizados.parceiro_id) : dadosAtualizados.parceiro_id);
+      }
+      
+      // Atualiza o cliente
+      const clienteAtualizado = await storage.updateClientePJ(id, dadosAtualizados);
       if (!clienteAtualizado) {
         return res.status(500).json({ error: "Erro ao atualizar cliente." });
       }
