@@ -32,26 +32,7 @@ export const insertUserSchema = createInsertSchema(users).pick({
   papel: true,
 });
 
-// Enum tables
-export const estadoCivilEnum = pgEnum("estado_civil", [
-  "solteiro", "casado", "separado", "divorciado", "viuvo", "uniao_estavel"
-]);
-
-export const sexoEnum = pgEnum("sexo", [
-  "mulher", "homem", "mulher_trans", "travesti", "homem_trans", "nao_binario", "outros"
-]);
-
-export const origemClienteEnum = pgEnum("origem_cliente", [
-  "parceiro_advogado", "captador", "ltv", "redes_sociais", "anuncio", "outras"
-]);
-
-export const situacaoPagamentoEnum = pgEnum("situacao_pagamento", [
-  "em_dia", "proxima_pagamento", "vence_hoje", "em_atraso", "super_atrasada", "quitada"
-]);
-
-export const tipoProcessoEnum = pgEnum("tipo_processo", [
-  "processo", "processo_exito", "processo_hibrido"
-]);
+// Enums são criados diretamente nas tabelas
 
 // Supporting tables
 export const estadoCivil = pgTable("estado_civil", {
