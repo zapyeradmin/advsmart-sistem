@@ -17,7 +17,8 @@ import {
   Download, 
   Plus, 
   MoreVertical,
-  ChevronRight
+  ChevronRight,
+  Calendar
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
