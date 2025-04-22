@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { 
   Users, Plus, Search, Filter, Download, Phone, Upload, Calendar, User,
-  Building2, Mail, MapPin, AtSign, Hash, FileText, Briefcase
+  Building2, Mail, MapPin, AtSign, Hash, FileText, Briefcase,
+  BadgeCheck, Pencil, MessageCircle
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
@@ -444,42 +445,49 @@ export default function ClientesPage() {
                   <div className="flex justify-between items-center">
                     <CardTitle className="text-lg font-sans">Listagem de Clientes</CardTitle>
                     <div className="text-sm text-muted-foreground">
-                      Mostrando 25 de 246 clientes
+                      Mostrando {clientesPF.length + clientesPJ.length} cliente(s)
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
                   <div className="grid grid-cols-1 divide-y divide-background">
-                    {/* Example clients - will be replaced with actual data */}
-                    <ClienteListItem 
-                      nome="Maria Silva"
-                      tipo="PF"
-                      documento="123.456.789-00" 
-                      telefone="(11) 98765-4321"
-                      origem="Indicação"
-                      processos={2}
-                      status="Ativo"
-                    />
+                    {clientesPF.length === 0 && clientesPJ.length === 0 && (
+                      <div className="p-8 text-center">
+                        <p className="text-muted-foreground">Nenhum cliente cadastrado ainda.</p>
+                      </div>
+                    )}
                     
-                    <ClienteListItem 
-                      nome="João Pereira"
-                      tipo="PF"
-                      documento="987.654.321-00" 
-                      telefone="(11) 91234-5678"
-                      origem="Site"
-                      processos={1}
-                      status="Ativo"
-                    />
+                    {/* Lista de clientes Pessoa Física */}
+                    {clientesPF.map((cliente: any) => (
+                      <ClienteListItem 
+                        key={`pf-${cliente.id}`}
+                        id={cliente.id}
+                        nome={cliente.nome_completo}
+                        tipo="PF"
+                        documento={cliente.cpf}
+                        telefone={formatPhone(cliente.telefone_whatsapp)}
+                        origem={getNomeOrigem(cliente.origem_id) || "Não informado"}
+                        parceiro={getNomeParceiro(cliente.parceiro_id)}
+                        processos={0} // Será implementado na função de processos
+                        status="Ativo" // Status padrão para novos clientes
+                      />
+                    ))}
                     
-                    <ClienteListItem 
-                      nome="Tech Inovações Ltda"
-                      tipo="PJ"
-                      documento="12.345.678/0001-90" 
-                      telefone="(11) 3456-7890"
-                      origem="Parceria"
-                      processos={3}
-                      status="Ativo"
-                    />
+                    {/* Lista de clientes Pessoa Jurídica */}
+                    {clientesPJ.map((cliente: any) => (
+                      <ClienteListItem 
+                        key={`pj-${cliente.id}`}
+                        id={cliente.id}
+                        nome={cliente.razao_social}
+                        tipo="PJ"
+                        documento={cliente.cnpj}
+                        telefone={formatPhone(cliente.telefone_whatsapp)}
+                        origem={getNomeOrigem(cliente.origem_id) || "Não informado"}
+                        parceiro={getNomeParceiro(cliente.parceiro_id)}
+                        processos={0} // Será implementado na função de processos
+                        status="Ativo" // Status padrão para novos clientes
+                      />
+                    ))}
                   </div>
                 </CardContent>
               </Card>
@@ -506,31 +514,32 @@ export default function ClientesPage() {
                   <div className="flex justify-between items-center">
                     <CardTitle className="text-lg font-sans">Clientes Pessoa Física</CardTitle>
                     <div className="text-sm text-muted-foreground">
-                      Mostrando 15 de 182 clientes
+                      Mostrando {clientesPF.length} cliente(s)
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
                   <div className="grid grid-cols-1 divide-y divide-background">
-                    <ClienteListItem 
-                      nome="Maria Silva"
-                      tipo="PF"
-                      documento="123.456.789-00" 
-                      telefone="(11) 98765-4321"
-                      origem="Indicação"
-                      processos={2}
-                      status="Ativo"
-                    />
-                    
-                    <ClienteListItem 
-                      nome="João Pereira"
-                      tipo="PF"
-                      documento="987.654.321-00" 
-                      telefone="(11) 91234-5678"
-                      origem="Site"
-                      processos={1}
-                      status="Ativo"
-                    />
+                    {clientesPF.length === 0 ? (
+                      <div className="p-8 text-center">
+                        <p className="text-muted-foreground">Nenhum cliente pessoa física cadastrado ainda.</p>
+                      </div>
+                    ) : (
+                      clientesPF.map((cliente: any) => (
+                        <ClienteListItem 
+                          key={`pf-tab-${cliente.id}`}
+                          id={cliente.id}
+                          nome={cliente.nome_completo}
+                          tipo="PF"
+                          documento={cliente.cpf}
+                          telefone={formatPhone(cliente.telefone_whatsapp)}
+                          origem={getNomeOrigem(cliente.origem_id) || "Não informado"}
+                          parceiro={getNomeParceiro(cliente.parceiro_id)}
+                          processos={0}
+                          status="Ativo"
+                        />
+                      ))
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -543,21 +552,32 @@ export default function ClientesPage() {
                   <div className="flex justify-between items-center">
                     <CardTitle className="text-lg font-sans">Clientes Pessoa Jurídica</CardTitle>
                     <div className="text-sm text-muted-foreground">
-                      Mostrando 10 de 64 clientes
+                      Mostrando {clientesPJ.length} cliente(s)
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
                   <div className="grid grid-cols-1 divide-y divide-background">
-                    <ClienteListItem 
-                      nome="Tech Inovações Ltda"
-                      tipo="PJ"
-                      documento="12.345.678/0001-90" 
-                      telefone="(11) 3456-7890"
-                      origem="Parceria"
-                      processos={3}
-                      status="Ativo"
-                    />
+                    {clientesPJ.length === 0 ? (
+                      <div className="p-8 text-center">
+                        <p className="text-muted-foreground">Nenhum cliente pessoa jurídica cadastrado ainda.</p>
+                      </div>
+                    ) : (
+                      clientesPJ.map((cliente: any) => (
+                        <ClienteListItem 
+                          key={`pj-tab-${cliente.id}`}
+                          id={cliente.id}
+                          nome={cliente.razao_social}
+                          tipo="PJ"
+                          documento={cliente.cnpj}
+                          telefone={formatPhone(cliente.telefone_whatsapp)}
+                          origem={getNomeOrigem(cliente.origem_id) || "Não informado"}
+                          parceiro={getNomeParceiro(cliente.parceiro_id)}
+                          processos={0}
+                          status="Ativo"
+                        />
+                      ))
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -576,15 +596,9 @@ export default function ClientesPage() {
                 </CardHeader>
                 <CardContent className="p-0">
                   <div className="grid grid-cols-1 divide-y divide-background">
-                    <ClienteListItem 
-                      nome="Pedro Alves"
-                      tipo="PF"
-                      documento="111.222.333-44" 
-                      telefone="(11) 98888-7777"
-                      origem="Indicação"
-                      processos={0}
-                      status="Arquivado"
-                    />
+                    <div className="p-8 text-center">
+                      <p className="text-muted-foreground">Nenhum cliente arquivado no momento.</p>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
