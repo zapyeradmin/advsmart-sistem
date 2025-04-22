@@ -92,6 +92,7 @@ interface ClientePF {
   cidade?: string;
   estado?: string;
   observacoes?: string;
+  arquivado?: boolean;
 }
 
 interface ClientePJ {
@@ -113,6 +114,7 @@ interface ClientePJ {
   cidade?: string;
   estado?: string;
   observacoes?: string;
+  arquivado?: boolean;
 }
 
 interface ClienteListItemProps {
@@ -578,15 +580,69 @@ export default function ClientesAtualizadoPage() {
                   <div className="flex justify-between items-center">
                     <CardTitle className="text-lg font-sans">Clientes Arquivados</CardTitle>
                     <div className="text-sm text-muted-foreground">
-                      Mostrando 0 cliente(s) arquivado(s)
+                      Mostrando {
+                        clientesPFArquivados.filter(c => c.arquivado).length + 
+                        clientesPJArquivados.filter(c => c.arquivado).length
+                      } cliente(s) arquivado(s)
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
                   <div className="grid grid-cols-1 divide-y divide-background">
-                    <div className="p-8 text-center">
-                      <p className="text-muted-foreground">Nenhum cliente arquivado no momento.</p>
-                    </div>
+                    {clientesPFArquivados.filter(c => c.arquivado).length === 0 && 
+                     clientesPJArquivados.filter(c => c.arquivado).length === 0 ? (
+                      <div className="p-8 text-center">
+                        <p className="text-muted-foreground">Nenhum cliente arquivado no momento.</p>
+                      </div>
+                    ) : (
+                      <>
+                        {/* Lista de clientes PF arquivados */}
+                        {clientesPFArquivados
+                          .filter(cliente => cliente.arquivado)
+                          .map((cliente) => (
+                            <ClienteListItem 
+                              key={`pf-arq-${cliente.id}`}
+                              id={cliente.id}
+                              nome={cliente.nome_completo}
+                              tipo="PF"
+                              documento={cliente.cpf}
+                              telefone={formatPhone(cliente.telefone_whatsapp)}
+                              origem={getNomeOrigem(cliente.origem_id) || "Não informado"}
+                              parceiro={getNomeParceiro(cliente.parceiro_id)}
+                              processos={0}
+                              status="Arquivado"
+                              origens={origens}
+                              parceiros={parceiros}
+                              sexos={sexos}
+                              estadosCivis={estadosCivis}
+                            />
+                          ))
+                        }
+                        
+                        {/* Lista de clientes PJ arquivados */}
+                        {clientesPJArquivados
+                          .filter(cliente => cliente.arquivado)
+                          .map((cliente) => (
+                            <ClienteListItem 
+                              key={`pj-arq-${cliente.id}`}
+                              id={cliente.id}
+                              nome={cliente.razao_social}
+                              tipo="PJ"
+                              documento={cliente.cnpj}
+                              telefone={formatPhone(cliente.telefone_whatsapp)}
+                              origem={getNomeOrigem(cliente.origem_id) || "Não informado"}
+                              parceiro={getNomeParceiro(cliente.parceiro_id)}
+                              processos={0}
+                              status="Arquivado"
+                              origens={origens}
+                              parceiros={parceiros}
+                              sexos={sexos}
+                              estadosCivis={estadosCivis}
+                            />
+                          ))
+                        }
+                      </>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -1165,6 +1221,44 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
     }
   });
   
+  const desarquivarClienteMutation = useMutation({
+    mutationFn: async () => {
+      if (!id) throw new Error("ID do cliente não especificado");
+      const endpoint = tipo === "PF" ? `/api/clientes/pf/${id}/arquivo` : `/api/clientes/pj/${id}/arquivo`;
+      const res = await apiRequest("PATCH", endpoint, { arquivar: false });
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Erro ao desarquivar cliente");
+      }
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Cliente desarquivado",
+        description: `O cliente ${nome} foi desarquivado com sucesso.`,
+        variant: "default",
+      });
+      
+      // Recarregar a lista de clientes
+      if (tipo === "PF") {
+        queryClient.invalidateQueries({queryKey: ["/api/clientes/pf"]});
+      } else {
+        queryClient.invalidateQueries({queryKey: ["/api/clientes/pj"]});
+      }
+      
+      // Recarregar a lista de clientes arquivados
+      queryClient.invalidateQueries({queryKey: ["/api/clientes/pf", { arquivados: true }]});
+      queryClient.invalidateQueries({queryKey: ["/api/clientes/pj", { arquivados: true }]});
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erro ao desarquivar cliente",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+  
   // Funções para ações nos clientes
   const confirmarAcao = (acao: "excluir" | "arquivar") => {
     setAcaoConfirmacao(acao);
@@ -1253,15 +1347,27 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
               WhatsApp
             </Button>
             
-            <Button 
-              variant="ghost" 
-              size="sm"
-              onClick={() => confirmarAcao("arquivar")}
-              className="text-xs h-8 px-2 text-amber-500"
-            >
-              <Archive className="h-3.5 w-3.5 mr-1" />
-              Arquivar
-            </Button>
+            {status === "Arquivado" ? (
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => desarquivarClienteMutation.mutate()}
+                className="text-xs h-8 px-2 text-emerald-500"
+              >
+                <Archive className="h-3.5 w-3.5 mr-1" />
+                Ativar
+              </Button>
+            ) : (
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => confirmarAcao("arquivar")}
+                className="text-xs h-8 px-2 text-amber-500"
+              >
+                <Archive className="h-3.5 w-3.5 mr-1" />
+                Arquivar
+              </Button>
+            )}
             
             <Button 
               variant="ghost" 
