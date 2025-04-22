@@ -3,14 +3,189 @@ import { Sidebar } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Users, Plus, Search, Filter, Download, Phone } from "lucide-react";
+import { 
+  Users, Plus, Search, Filter, Download, Phone, Upload, Calendar, User,
+  Building2, Mail, MapPin, AtSign, Hash, FileText, Briefcase
+} from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { 
+  Dialog, DialogContent, DialogDescription, DialogFooter, 
+  DialogHeader, DialogTitle, DialogTrigger 
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { formatCurrency, formatCPF, formatCNPJ, formatPhone, formatCEP } from "@/lib/utils";
+import { estadoCivilEnum, sexoEnum, origemClienteEnum } from "@shared/schema";
+
+// Opções para os selects
+const opcoesEstadoCivil = [
+  { value: "solteiro", label: "Solteiro(a)" },
+  { value: "casado", label: "Casado(a)" },
+  { value: "separado", label: "Separado(a)" },
+  { value: "divorciado", label: "Divorciado(a)" },
+  { value: "viuvo", label: "Viúvo(a)" },
+  { value: "uniao_estavel", label: "União Estável" }
+];
+
+const opcoesSexo = [
+  { value: "mulher", label: "Mulher" },
+  { value: "homem", label: "Homem" },
+  { value: "mulher_trans", label: "Mulher Trans" },
+  { value: "travesti", label: "Travesti" },
+  { value: "homem_trans", label: "Homem Trans" },
+  { value: "nao_binario", label: "Não-Binário" },
+  { value: "outros", label: "Outros" }
+];
+
+const opcoesOrigemCliente = [
+  { value: "parceiro_advogado", label: "Parceiro Advogado" },
+  { value: "captador", label: "Captador" },
+  { value: "ltv", label: "LTV" },
+  { value: "redes_sociais", label: "Redes Sociais" },
+  { value: "anuncio", label: "Anúncio" },
+  { value: "outras", label: "Outras" }
+];
+
+// Lista de parceiros para o exemplo
+const opcoesParceiros = [
+  { value: "1", label: "Parceiro Advogado 1" },
+  { value: "2", label: "Parceiro Advogado 2" },
+  { value: "3", label: "Captador 1" },
+  { value: "4", label: "Captador 2" }
+];
+
+// Lista dos estados brasileiros
+const estadosBrasileiros = [
+  { valor: "AC", nome: "Acre" },
+  { valor: "AL", nome: "Alagoas" },
+  { valor: "AP", nome: "Amapá" },
+  { valor: "AM", nome: "Amazonas" },
+  { valor: "BA", nome: "Bahia" },
+  { valor: "CE", nome: "Ceará" },
+  { valor: "DF", nome: "Distrito Federal" },
+  { valor: "ES", nome: "Espírito Santo" },
+  { valor: "GO", nome: "Goiás" },
+  { valor: "MA", nome: "Maranhão" },
+  { valor: "MT", nome: "Mato Grosso" },
+  { valor: "MS", nome: "Mato Grosso do Sul" },
+  { valor: "MG", nome: "Minas Gerais" },
+  { valor: "PA", nome: "Pará" },
+  { valor: "PB", nome: "Paraíba" },
+  { valor: "PR", nome: "Paraná" },
+  { valor: "PE", nome: "Pernambuco" },
+  { valor: "PI", nome: "Piauí" },
+  { valor: "RJ", nome: "Rio de Janeiro" },
+  { valor: "RN", nome: "Rio Grande do Norte" },
+  { valor: "RS", nome: "Rio Grande do Sul" },
+  { valor: "RO", nome: "Rondônia" },
+  { valor: "RR", nome: "Roraima" },
+  { valor: "SC", nome: "Santa Catarina" },
+  { valor: "SP", nome: "São Paulo" },
+  { valor: "SE", nome: "Sergipe" },
+  { valor: "TO", nome: "Tocantins" }
+];
 
 export default function ClientesPage() {
   const [activeTab, setActiveTab] = useState("todos");
+  
+  // Estados para os diálogos de cadastro
+  const [dialogNovoClientePF, setDialogNovoClientePF] = useState(false);
+  const [dialogNovoClientePJ, setDialogNovoClientePJ] = useState(false);
+  const [tipoClienteEscolhido, setTipoClienteEscolhido] = useState<"PF" | "PJ" | null>(null);
+  
+  // Estado para o formulário de pessoa física
+  const [formPF, setFormPF] = useState({
+    foto: "",
+    cpf: "",
+    nome_completo: "",
+    origem_id: "",
+    parceiro_id: "",
+    renda: "",
+    nome_mae: "",
+    naturalidade: "",
+    documentos: "",
+    anotacoes: "",
+    rg: "",
+    data_nascimento: "",
+    estado_civil_id: "",
+    profissao: "",
+    sexo_id: "",
+    nacionalidade: "",
+    telefone_whatsapp: "",
+    email: "",
+    cep: "",
+    pais: "Brasil",
+    endereco: "",
+    cidade: "",
+    estado: ""
+  });
+  
+  // Estado para o formulário de pessoa jurídica
+  const [formPJ, setFormPJ] = useState({
+    foto: "",
+    cnpj: "",
+    razao_social: "",
+    nome_fantasia: "",
+    nome_empresario: "",
+    cpf_empresario: "",
+    ramo_atividade: "",
+    origem_id: "",
+    parceiro_id: "",
+    faturamento: "",
+    data_constituicao: "",
+    documentos: "",
+    anotacoes: "",
+    telefone_whatsapp: "",
+    email: "",
+    cep: "",
+    pais: "Brasil",
+    endereco: "",
+    cidade: "",
+    estado: ""
+  });
+  
+  // Função para abrir o diálogo de novo cliente
+  const abrirDialogNovoCliente = () => {
+    setTipoClienteEscolhido(null);
+  };
+  
+  // Função para selecionar o tipo de cliente e abrir o formulário adequado
+  const selecionarTipoCliente = (tipo: "PF" | "PJ") => {
+    setTipoClienteEscolhido(tipo);
+    if (tipo === "PF") {
+      setDialogNovoClientePF(true);
+    } else {
+      setDialogNovoClientePJ(true);
+    }
+  };
+  
+  // Função para lidar com o envio do formulário de pessoa física
+  const handleSubmitPF = (e: React.FormEvent) => {
+    e.preventDefault();
+    console.log("Dados do formulário PF:", formPF);
+    // Aqui você enviaria os dados para o backend
+    setDialogNovoClientePF(false);
+  };
+  
+  // Função para lidar com o envio do formulário de pessoa jurídica
+  const handleSubmitPJ = (e: React.FormEvent) => {
+    e.preventDefault();
+    console.log("Dados do formulário PJ:", formPJ);
+    // Aqui você enviaria os dados para o backend
+    setDialogNovoClientePJ(false);
+  };
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -32,10 +207,44 @@ export default function ClientesPage() {
                 <Download className="h-4 w-4" />
                 <span>Exportar</span>
               </Button>
-              <Button className="flex items-center gap-2">
-                <Plus className="h-4 w-4" />
-                <span>Novo Cliente</span>
-              </Button>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button className="flex items-center gap-2" onClick={abrirDialogNovoCliente}>
+                    <Plus className="h-4 w-4" />
+                    <span>Novo Cliente</span>
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Adicionar Novo Cliente</DialogTitle>
+                    <DialogDescription>
+                      Selecione o tipo de cliente que deseja cadastrar
+                    </DialogDescription>
+                  </DialogHeader>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                    <Button 
+                      onClick={() => selecionarTipoCliente("PF")} 
+                      variant="outline" 
+                      className="h-auto py-8 flex flex-col gap-4 hover:bg-accent/10"
+                    >
+                      <User className="h-10 w-10 text-accent" />
+                      <span className="font-medium text-lg">Pessoa Física</span>
+                      <span className="text-sm text-muted-foreground">Cadastrar um cliente pessoa física</span>
+                    </Button>
+                    
+                    <Button 
+                      onClick={() => selecionarTipoCliente("PJ")} 
+                      variant="outline" 
+                      className="h-auto py-8 flex flex-col gap-4 hover:bg-accent/10"
+                    >
+                      <Building2 className="h-10 w-10 text-accent" />
+                      <span className="font-medium text-lg">Pessoa Jurídica</span>
+                      <span className="text-sm text-muted-foreground">Cadastrar um cliente pessoa jurídica</span>
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
             </div>
           </div>
         </header>
@@ -221,6 +430,706 @@ export default function ClientesPage() {
           </Tabs>
         </div>
       </main>
+      
+      {/* Modal para cadastro de Pessoa Física */}
+      <Dialog open={dialogNovoClientePF} onOpenChange={setDialogNovoClientePF}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Cadastro de Cliente - Pessoa Física</DialogTitle>
+            <DialogDescription>
+              Preencha os dados do cliente pessoa física para cadastro
+            </DialogDescription>
+          </DialogHeader>
+          
+          <form onSubmit={handleSubmitPF} className="space-y-6 py-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Coluna 1 - Dados Pessoais */}
+              <div className="space-y-4">
+                <div className="font-medium text-base mb-4 flex items-center gap-2">
+                  <User className="h-5 w-5 text-accent" />
+                  <span>Dados Pessoais</span>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="foto">Foto (jpg, png - até 3MB)</Label>
+                  <Input 
+                    id="foto" 
+                    type="file" 
+                    accept=".jpg,.jpeg,.png" 
+                    onChange={(e) => {
+                      // Em um caso real, você enviaria a imagem para um servidor
+                      // e armazenaria a URL da imagem
+                      const file = e.target.files?.[0];
+                      if (file && file.size <= 3 * 1024 * 1024) {
+                        console.log("Arquivo selecionado:", file.name);
+                      } else if (file) {
+                        alert("O arquivo deve ter no máximo 3MB");
+                      }
+                    }}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="cpf">CPF (apenas números)</Label>
+                  <Input 
+                    id="cpf" 
+                    placeholder="00000000000" 
+                    maxLength={11}
+                    value={formPF.cpf}
+                    onChange={(e) => {
+                      const value = e.target.value.replace(/\D/g, '');
+                      setFormPF({...formPF, cpf: value});
+                    }}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="nome_completo">Nome Completo</Label>
+                  <Input 
+                    id="nome_completo" 
+                    placeholder="Nome completo" 
+                    value={formPF.nome_completo}
+                    onChange={(e) => setFormPF({...formPF, nome_completo: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="data_nascimento">Data de Nascimento</Label>
+                  <Input 
+                    id="data_nascimento" 
+                    type="date" 
+                    value={formPF.data_nascimento}
+                    onChange={(e) => setFormPF({...formPF, data_nascimento: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="sexo_id">Sexo</Label>
+                  <Select 
+                    value={formPF.sexo_id}
+                    onValueChange={(value) => setFormPF({...formPF, sexo_id: value})}
+                    required
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {opcoesSexo.map((opcao) => (
+                        <SelectItem key={opcao.value} value={opcao.value}>
+                          {opcao.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="estado_civil_id">Estado Civil</Label>
+                  <Select 
+                    value={formPF.estado_civil_id}
+                    onValueChange={(value) => setFormPF({...formPF, estado_civil_id: value})}
+                    required
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {opcoesEstadoCivil.map((opcao) => (
+                        <SelectItem key={opcao.value} value={opcao.value}>
+                          {opcao.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="rg">Número do RG</Label>
+                  <Input 
+                    id="rg" 
+                    placeholder="Número do RG" 
+                    value={formPF.rg}
+                    onChange={(e) => setFormPF({...formPF, rg: e.target.value})}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="nome_mae">Nome da Mãe</Label>
+                  <Input 
+                    id="nome_mae" 
+                    placeholder="Nome completo da mãe" 
+                    value={formPF.nome_mae}
+                    onChange={(e) => setFormPF({...formPF, nome_mae: e.target.value})}
+                  />
+                </div>
+              </div>
+              
+              {/* Coluna 2 - Informações Adicionais */}
+              <div className="space-y-4">
+                <div className="font-medium text-base mb-4 flex items-center gap-2">
+                  <FileText className="h-5 w-5 text-accent" />
+                  <span>Informações Adicionais</span>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="naturalidade">Naturalidade</Label>
+                  <Input 
+                    id="naturalidade" 
+                    placeholder="Cidade de nascimento" 
+                    value={formPF.naturalidade}
+                    onChange={(e) => setFormPF({...formPF, naturalidade: e.target.value})}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="nacionalidade">Nacionalidade</Label>
+                  <Input 
+                    id="nacionalidade" 
+                    placeholder="País de origem" 
+                    value={formPF.nacionalidade}
+                    onChange={(e) => setFormPF({...formPF, nacionalidade: e.target.value})}
+                    defaultValue="Brasileira"
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="profissao">Profissão</Label>
+                  <Input 
+                    id="profissao" 
+                    placeholder="Profissão atual" 
+                    value={formPF.profissao}
+                    onChange={(e) => setFormPF({...formPF, profissao: e.target.value})}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="origem_id">Origem do Cliente</Label>
+                  <Select 
+                    value={formPF.origem_id}
+                    onValueChange={(value) => setFormPF({...formPF, origem_id: value})}
+                    required
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {opcoesOrigemCliente.map((opcao) => (
+                        <SelectItem key={opcao.value} value={opcao.value}>
+                          {opcao.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="parceiro_id">Parceiro</Label>
+                  <Select 
+                    value={formPF.parceiro_id}
+                    onValueChange={(value) => setFormPF({...formPF, parceiro_id: value})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {opcoesParceiros.map((opcao) => (
+                        <SelectItem key={opcao.value} value={opcao.value}>
+                          {opcao.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="renda">Renda do Cliente (R$)</Label>
+                  <Input 
+                    id="renda" 
+                    placeholder="0,00" 
+                    value={formPF.renda}
+                    onChange={(e) => {
+                      // Formatação para moeda
+                      const value = e.target.value.replace(/\D/g, '');
+                      const valueFormatted = (Number(value) / 100).toFixed(2);
+                      setFormPF({...formPF, renda: valueFormatted});
+                    }}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="documentos">Anexar Documentos</Label>
+                  <Input 
+                    id="documentos" 
+                    type="file" 
+                    accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" 
+                    multiple
+                    onChange={(e) => {
+                      // Em um caso real, você enviaria os documentos para um servidor
+                      const files = e.target.files;
+                      if (files) {
+                        console.log("Documentos selecionados:", files.length);
+                      }
+                    }}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Permitidos: JPG, PNG, PDF ou Word. Máximo 5MB cada.
+                  </p>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="anotacoes">Anotações Gerais</Label>
+                  <Textarea 
+                    id="anotacoes" 
+                    placeholder="Informações adicionais sobre o cliente" 
+                    className="min-h-[120px]"
+                    value={formPF.anotacoes}
+                    onChange={(e) => setFormPF({...formPF, anotacoes: e.target.value})}
+                  />
+                </div>
+              </div>
+              
+              {/* Coluna 3 - Contato e Endereço */}
+              <div className="space-y-4">
+                <div className="font-medium text-base mb-4 flex items-center gap-2">
+                  <MapPin className="h-5 w-5 text-accent" />
+                  <span>Contato e Endereço</span>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="telefone_whatsapp">Telefone/WhatsApp</Label>
+                  <Input 
+                    id="telefone_whatsapp" 
+                    placeholder="+5500000000000" 
+                    value={formPF.telefone_whatsapp}
+                    onChange={(e) => {
+                      // Formatar para o formato +55XX9XXXXYYYY
+                      const value = e.target.value.replace(/\D/g, '');
+                      setFormPF({...formPF, telefone_whatsapp: value});
+                    }}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="email">E-mail</Label>
+                  <Input 
+                    id="email" 
+                    type="email" 
+                    placeholder="email@exemplo.com" 
+                    value={formPF.email}
+                    onChange={(e) => setFormPF({...formPF, email: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="cep">CEP</Label>
+                  <Input 
+                    id="cep" 
+                    placeholder="00000-000" 
+                    value={formPF.cep}
+                    onChange={(e) => {
+                      // Formatar para o formato XXXXX-XXX
+                      const value = e.target.value.replace(/\D/g, '');
+                      setFormPF({...formPF, cep: value});
+                    }}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="pais">País</Label>
+                  <Input 
+                    id="pais" 
+                    placeholder="País" 
+                    value={formPF.pais}
+                    onChange={(e) => setFormPF({...formPF, pais: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="endereco">Endereço</Label>
+                  <Input 
+                    id="endereco" 
+                    placeholder="Rua, número, complemento" 
+                    value={formPF.endereco}
+                    onChange={(e) => setFormPF({...formPF, endereco: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="cidade">Cidade</Label>
+                  <Input 
+                    id="cidade" 
+                    placeholder="Cidade" 
+                    value={formPF.cidade}
+                    onChange={(e) => setFormPF({...formPF, cidade: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="estado">Estado (UF)</Label>
+                  <Select 
+                    value={formPF.estado}
+                    onValueChange={(value) => setFormPF({...formPF, estado: value})}
+                    required
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {estadosBrasileiros.map((estado) => (
+                        <SelectItem key={estado.valor} value={estado.valor}>
+                          {estado.nome} ({estado.valor})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+            
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setDialogNovoClientePF(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">Cadastrar Cliente</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Modal para cadastro de Pessoa Jurídica */}
+      <Dialog open={dialogNovoClientePJ} onOpenChange={setDialogNovoClientePJ}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Cadastro de Cliente - Pessoa Jurídica</DialogTitle>
+            <DialogDescription>
+              Preencha os dados da empresa para cadastro
+            </DialogDescription>
+          </DialogHeader>
+          
+          <form onSubmit={handleSubmitPJ} className="space-y-6 py-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {/* Coluna 1 - Dados da Empresa */}
+              <div className="space-y-4">
+                <div className="font-medium text-base mb-4 flex items-center gap-2">
+                  <Building2 className="h-5 w-5 text-accent" />
+                  <span>Dados da Empresa</span>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="foto_pj">Logo (jpg, png - até 3MB)</Label>
+                  <Input 
+                    id="foto_pj" 
+                    type="file" 
+                    accept=".jpg,.jpeg,.png" 
+                    onChange={(e) => {
+                      // Em um caso real, você enviaria a imagem para um servidor
+                      const file = e.target.files?.[0];
+                      if (file && file.size <= 3 * 1024 * 1024) {
+                        console.log("Arquivo selecionado:", file.name);
+                      } else if (file) {
+                        alert("O arquivo deve ter no máximo 3MB");
+                      }
+                    }}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="cnpj">CNPJ (apenas números)</Label>
+                  <Input 
+                    id="cnpj" 
+                    placeholder="00000000000000" 
+                    maxLength={14}
+                    value={formPJ.cnpj}
+                    onChange={(e) => {
+                      const value = e.target.value.replace(/\D/g, '');
+                      setFormPJ({...formPJ, cnpj: value});
+                    }}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="razao_social">Razão Social</Label>
+                  <Input 
+                    id="razao_social" 
+                    placeholder="Razão social completa" 
+                    value={formPJ.razao_social}
+                    onChange={(e) => setFormPJ({...formPJ, razao_social: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="nome_fantasia">Nome Fantasia</Label>
+                  <Input 
+                    id="nome_fantasia" 
+                    placeholder="Nome fantasia" 
+                    value={formPJ.nome_fantasia}
+                    onChange={(e) => setFormPJ({...formPJ, nome_fantasia: e.target.value})}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="data_constituicao">Data de Constituição</Label>
+                  <Input 
+                    id="data_constituicao" 
+                    type="date" 
+                    value={formPJ.data_constituicao}
+                    onChange={(e) => setFormPJ({...formPJ, data_constituicao: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="ramo_atividade">Ramo de Atividade</Label>
+                  <Input 
+                    id="ramo_atividade" 
+                    placeholder="Segmento de atuação" 
+                    value={formPJ.ramo_atividade}
+                    onChange={(e) => setFormPJ({...formPJ, ramo_atividade: e.target.value})}
+                  />
+                </div>
+              </div>
+              
+              {/* Coluna 2 - Informações Adicionais */}
+              <div className="space-y-4">
+                <div className="font-medium text-base mb-4 flex items-center gap-2">
+                  <FileText className="h-5 w-5 text-accent" />
+                  <span>Informações Adicionais</span>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="nome_empresario">Nome do Empresário</Label>
+                  <Input 
+                    id="nome_empresario" 
+                    placeholder="Nome completo do responsável" 
+                    value={formPJ.nome_empresario}
+                    onChange={(e) => setFormPJ({...formPJ, nome_empresario: e.target.value})}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="cpf_empresario">CPF do Empresário</Label>
+                  <Input 
+                    id="cpf_empresario" 
+                    placeholder="00000000000" 
+                    maxLength={11}
+                    value={formPJ.cpf_empresario}
+                    onChange={(e) => {
+                      const value = e.target.value.replace(/\D/g, '');
+                      setFormPJ({...formPJ, cpf_empresario: value});
+                    }}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="origem_id_pj">Origem do Cliente</Label>
+                  <Select 
+                    value={formPJ.origem_id}
+                    onValueChange={(value) => setFormPJ({...formPJ, origem_id: value})}
+                    required
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {opcoesOrigemCliente.map((opcao) => (
+                        <SelectItem key={opcao.value} value={opcao.value}>
+                          {opcao.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="parceiro_id_pj">Parceiro</Label>
+                  <Select 
+                    value={formPJ.parceiro_id}
+                    onValueChange={(value) => setFormPJ({...formPJ, parceiro_id: value})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {opcoesParceiros.map((opcao) => (
+                        <SelectItem key={opcao.value} value={opcao.value}>
+                          {opcao.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="faturamento">Faturamento (R$)</Label>
+                  <Input 
+                    id="faturamento" 
+                    placeholder="0,00" 
+                    value={formPJ.faturamento}
+                    onChange={(e) => {
+                      // Formatação para moeda
+                      const value = e.target.value.replace(/\D/g, '');
+                      const valueFormatted = (Number(value) / 100).toFixed(2);
+                      setFormPJ({...formPJ, faturamento: valueFormatted});
+                    }}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="documentos_pj">Anexar Documentos</Label>
+                  <Input 
+                    id="documentos_pj" 
+                    type="file" 
+                    accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" 
+                    multiple
+                    onChange={(e) => {
+                      // Em um caso real, você enviaria os documentos para um servidor
+                      const files = e.target.files;
+                      if (files) {
+                        console.log("Documentos selecionados:", files.length);
+                      }
+                    }}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Permitidos: JPG, PNG, PDF ou Word. Máximo 5MB cada.
+                  </p>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="anotacoes_pj">Anotações Gerais</Label>
+                  <Textarea 
+                    id="anotacoes_pj" 
+                    placeholder="Informações adicionais sobre a empresa" 
+                    className="min-h-[120px]"
+                    value={formPJ.anotacoes}
+                    onChange={(e) => setFormPJ({...formPJ, anotacoes: e.target.value})}
+                  />
+                </div>
+              </div>
+              
+              {/* Coluna 3 - Contato e Endereço */}
+              <div className="space-y-4">
+                <div className="font-medium text-base mb-4 flex items-center gap-2">
+                  <MapPin className="h-5 w-5 text-accent" />
+                  <span>Contato e Endereço</span>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="telefone_whatsapp_pj">Telefone/WhatsApp</Label>
+                  <Input 
+                    id="telefone_whatsapp_pj" 
+                    placeholder="+5500000000000" 
+                    value={formPJ.telefone_whatsapp}
+                    onChange={(e) => {
+                      // Formatar para o formato +55XX9XXXXYYYY
+                      const value = e.target.value.replace(/\D/g, '');
+                      setFormPJ({...formPJ, telefone_whatsapp: value});
+                    }}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="email_pj">E-mail</Label>
+                  <Input 
+                    id="email_pj" 
+                    type="email" 
+                    placeholder="empresa@exemplo.com" 
+                    value={formPJ.email}
+                    onChange={(e) => setFormPJ({...formPJ, email: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="cep_pj">CEP</Label>
+                  <Input 
+                    id="cep_pj" 
+                    placeholder="00000-000" 
+                    value={formPJ.cep}
+                    onChange={(e) => {
+                      // Formatar para o formato XXXXX-XXX
+                      const value = e.target.value.replace(/\D/g, '');
+                      setFormPJ({...formPJ, cep: value});
+                    }}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="pais_pj">País</Label>
+                  <Input 
+                    id="pais_pj" 
+                    placeholder="País" 
+                    value={formPJ.pais}
+                    onChange={(e) => setFormPJ({...formPJ, pais: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="endereco_pj">Endereço</Label>
+                  <Input 
+                    id="endereco_pj" 
+                    placeholder="Rua, número, complemento" 
+                    value={formPJ.endereco}
+                    onChange={(e) => setFormPJ({...formPJ, endereco: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="cidade_pj">Cidade</Label>
+                  <Input 
+                    id="cidade_pj" 
+                    placeholder="Cidade" 
+                    value={formPJ.cidade}
+                    onChange={(e) => setFormPJ({...formPJ, cidade: e.target.value})}
+                    required
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="estado_pj">Estado (UF)</Label>
+                  <Select 
+                    value={formPJ.estado}
+                    onValueChange={(value) => setFormPJ({...formPJ, estado: value})}
+                    required
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {estadosBrasileiros.map((estado) => (
+                        <SelectItem key={estado.valor} value={estado.valor}>
+                          {estado.nome} ({estado.valor})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+            
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setDialogNovoClientePJ(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">Cadastrar Cliente</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
