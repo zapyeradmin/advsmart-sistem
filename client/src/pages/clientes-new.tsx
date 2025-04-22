@@ -635,7 +635,7 @@ function ClientesPage() {
                     <SelectContent>
                       {sexos.map((opcao: any) => (
                         <SelectItem key={opcao.id} value={String(opcao.id)}>
-                          {opcao.nome}
+                          {opcao.nome_completo} ({opcao.papel})
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -655,7 +655,7 @@ function ClientesPage() {
                     <SelectContent>
                       {estadosCivis.map((opcao: any) => (
                         <SelectItem key={opcao.id} value={String(opcao.id)}>
-                          {opcao.nome}
+                          {opcao.nome_completo} ({opcao.papel})
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -734,7 +734,7 @@ function ClientesPage() {
                     <SelectContent>
                       {origens.map((opcao: any) => (
                         <SelectItem key={opcao.id} value={String(opcao.id)}>
-                          {opcao.nome}
+                          {opcao.nome_completo} ({opcao.papel})
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -753,7 +753,7 @@ function ClientesPage() {
                     <SelectContent>
                       {parceiros.map((opcao: any) => (
                         <SelectItem key={opcao.id} value={String(opcao.id)}>
-                          {opcao.nome}
+                          {opcao.nome_completo} ({opcao.papel})
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -1069,7 +1069,7 @@ function ClientesPage() {
                     <SelectContent>
                       {origens.map((opcao: any) => (
                         <SelectItem key={opcao.id} value={String(opcao.id)}>
-                          {opcao.nome}
+                          {opcao.nome_completo} ({opcao.papel})
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -1088,7 +1088,7 @@ function ClientesPage() {
                     <SelectContent>
                       {parceiros.map((opcao: any) => (
                         <SelectItem key={opcao.id} value={String(opcao.id)}>
-                          {opcao.nome}
+                          {opcao.nome_completo} ({opcao.papel})
                         </SelectItem>
                       ))}
                     </SelectContent>

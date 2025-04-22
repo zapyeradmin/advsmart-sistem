@@ -223,10 +223,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/referencias/parceiros", async (_req, res) => {
     try {
-      // Buscar os parceiros no banco de dados
+      // Buscar os parceiros no banco de dados (agora busca usuários)
       const { db } = await import("./db");
-      const parceiros = await db.query.parceiros.findMany();
-      res.status(200).json(parceiros);
+      const users = await db.query.users.findMany({
+        columns: {
+          id: true,
+          nome_completo: true,
+          papel: true
+        }
+      });
+      res.status(200).json(users);
     } catch (error) {
       console.error("Erro ao buscar parceiros:", error);
       res.status(500).json({ error: "Erro ao buscar parceiros." });
