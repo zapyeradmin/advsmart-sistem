@@ -213,6 +213,75 @@ export default function ClientesAtualizadoPage() {
     criarClientePJMutation.mutate(data);
   });
   
+  // Função para exportar lista de clientes para Excel
+  const exportarClientesExcel = () => {
+    // Importação dinâmica para não afetar performance inicial da página
+    import('xlsx').then(XLSX => {
+      // Preparar dados para exportação
+      const dadosExportacao = [
+        // Cabeçalho
+        ["Tipo", "Nome/Razão Social", "CPF/CNPJ", "Telefone", "Email", "Origem", "Parceiro", "Status"],
+        // Dados de pessoa física
+        ...clientesPF.map(c => [
+          "Pessoa Física",
+          c.nome_completo,
+          formatCPF(c.cpf),
+          formatPhone(c.telefone_whatsapp),
+          c.email || "",
+          getNomeOrigem(c.origem_id) || "Não informado",
+          getNomeParceiro(c.parceiro_id) || "Não informado",
+          "Ativo"
+        ]),
+        // Dados de pessoa jurídica
+        ...clientesPJ.map(c => [
+          "Pessoa Jurídica",
+          c.razao_social,
+          formatCNPJ(c.cnpj),
+          formatPhone(c.telefone_whatsapp),
+          c.email || "",
+          getNomeOrigem(c.origem_id) || "Não informado",
+          getNomeParceiro(c.parceiro_id) || "Não informado",
+          "Ativo"
+        ])
+      ];
+      
+      // Criar planilha
+      const ws = XLSX.utils.aoa_to_sheet(dadosExportacao);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Clientes");
+      
+      // Ajustar largura das colunas
+      const wscols = [
+        { wch: 15 },  // Tipo
+        { wch: 30 },  // Nome/Razão Social
+        { wch: 20 },  // CPF/CNPJ
+        { wch: 20 },  // Telefone
+        { wch: 30 },  // Email
+        { wch: 20 },  // Origem
+        { wch: 20 },  // Parceiro
+        { wch: 10 },  // Status
+      ];
+      ws['!cols'] = wscols;
+      
+      // Baixar arquivo
+      XLSX.writeFile(wb, "clientes_advocacia_juridtech.xlsx");
+      
+      // Feedback ao usuário
+      toast({
+        title: "Exportação concluída",
+        description: "A lista de clientes foi exportada para Excel com sucesso",
+        variant: "default",
+      });
+    }).catch(error => {
+      console.error("Erro ao exportar clientes:", error);
+      toast({
+        title: "Erro na exportação",
+        description: "Não foi possível exportar a lista de clientes",
+        variant: "destructive",
+      });
+    });
+  };
+  
   // Usar React Query para buscar as opções do banco de dados
   const { data: estadosCivis = [] } = useQuery<EstadoCivil[]>({
     queryKey: ["/api/referencias/estados-civis"],
@@ -277,7 +346,11 @@ export default function ClientesAtualizadoPage() {
               <p className="text-muted-foreground">Gerencie todos os seus clientes em um só lugar</p>
             </div>
             <div className="flex items-center gap-3">
-              <Button variant="outline" className="flex items-center gap-2">
+              <Button 
+                variant="outline" 
+                className="flex items-center gap-2"
+                onClick={exportarClientesExcel}
+              >
                 <Download className="h-4 w-4" />
                 <span>Exportar</span>
               </Button>
@@ -910,6 +983,13 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
   const [dialogConfirmacao, setDialogConfirmacao] = useState(false);
   const [acaoConfirmacao, setAcaoConfirmacao] = useState<"excluir" | "arquivar" | null>(null);
   const { toast } = useToast();
+  
+  // Carregar dados detalhados do cliente quando o modal é aberto
+  const { data: clienteDetalhado, isLoading: isLoadingCliente } = useQuery({
+    queryKey: [tipo === "PF" ? "/api/clientes/pf" : "/api/clientes/pj", id],
+    queryFn: getQueryFn({ on401: "returnNull" }),
+    enabled: (dialogDetalhes || dialogEditar) && !!id, // Só carrega quando um dos modais estiver aberto
+  });
   
   // Função para formatar o documento com pontuação
   const formatarDocumento = (doc: string, tipoDoc: "PF" | "PJ") => {
