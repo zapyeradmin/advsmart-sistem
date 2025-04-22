@@ -130,12 +130,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const clienteToInsert: any = {
         ...clienteData.data,
         // Converter origem_id e parceiro_id para números, se não forem null
-        origem_id: clienteData.data.origem_id ? parseInt(clienteData.data.origem_id) : null,
-        parceiro_id: clienteData.data.parceiro_id ? parseInt(clienteData.data.parceiro_id) : null,
-        estado_civil_id: clienteData.data.estado_civil_id ? parseInt(clienteData.data.estado_civil_id) : null,
-        sexo_id: clienteData.data.sexo_id ? parseInt(clienteData.data.sexo_id) : null,
+        origem_id: clienteData.data.origem_id ? 
+          (typeof clienteData.data.origem_id === 'string' ? parseInt(clienteData.data.origem_id as string) : clienteData.data.origem_id) : null,
+        parceiro_id: clienteData.data.parceiro_id ? 
+          (typeof clienteData.data.parceiro_id === 'string' ? parseInt(clienteData.data.parceiro_id as string) : clienteData.data.parceiro_id) : null,
+        estado_civil_id: clienteData.data.estado_civil_id ? 
+          (typeof clienteData.data.estado_civil_id === 'string' ? parseInt(clienteData.data.estado_civil_id as string) : clienteData.data.estado_civil_id) : null,
+        sexo_id: clienteData.data.sexo_id ? 
+          (typeof clienteData.data.sexo_id === 'string' ? parseInt(clienteData.data.sexo_id as string) : clienteData.data.sexo_id) : null,
         // Converter renda para decimal se não for null
-        renda: clienteData.data.renda ? parseFloat(clienteData.data.renda) : null,
+        renda: clienteData.data.renda ? 
+          (typeof clienteData.data.renda === 'string' ? parseFloat(clienteData.data.renda as string) : clienteData.data.renda) : null,
       };
       
       // Criar o cliente
@@ -200,10 +205,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const clienteToInsert: any = {
         ...clienteData.data,
         // Converter origem_id e parceiro_id para números, se não forem null
-        origem_id: clienteData.data.origem_id ? parseInt(clienteData.data.origem_id) : null,
-        parceiro_id: clienteData.data.parceiro_id ? parseInt(clienteData.data.parceiro_id) : null,
+        origem_id: clienteData.data.origem_id ? 
+          (typeof clienteData.data.origem_id === 'string' ? parseInt(clienteData.data.origem_id as string) : clienteData.data.origem_id) : null,
+        parceiro_id: clienteData.data.parceiro_id ? 
+          (typeof clienteData.data.parceiro_id === 'string' ? parseInt(clienteData.data.parceiro_id as string) : clienteData.data.parceiro_id) : null,
         // Converter faturamento para decimal se não for null
-        faturamento: clienteData.data.faturamento ? parseFloat(clienteData.data.faturamento) : null,
+        faturamento: clienteData.data.faturamento ? 
+          (typeof clienteData.data.faturamento === 'string' ? parseFloat(clienteData.data.faturamento as string) : clienteData.data.faturamento) : null,
       };
       
       // Criar o cliente
@@ -268,6 +276,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Erro ao buscar sexos:", error);
       res.status(500).json({ error: "Erro ao buscar sexos." });
+    }
+  });
+  
+  // Endpoint para verificar se um CPF já está cadastrado
+  app.get("/api/verifica/cpf/:cpf", async (req, res) => {
+    try {
+      const cpf = req.params.cpf;
+      const cliente = await storage.getClientePFByCPF(cpf);
+      res.status(200).json({ existe: !!cliente });
+    } catch (error) {
+      console.error("Erro ao verificar CPF:", error);
+      res.status(500).json({ error: "Erro ao verificar CPF." });
+    }
+  });
+  
+  // Endpoint para verificar se um CNPJ já está cadastrado
+  app.get("/api/verifica/cnpj/:cnpj", async (req, res) => {
+    try {
+      const cnpj = req.params.cnpj;
+      const cliente = await storage.getClientePJByCNPJ(cnpj);
+      res.status(200).json({ existe: !!cliente });
+    } catch (error) {
+      console.error("Erro ao verificar CNPJ:", error);
+      res.status(500).json({ error: "Erro ao verificar CNPJ." });
     }
   });
 
