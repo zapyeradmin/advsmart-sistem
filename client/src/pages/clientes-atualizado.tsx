@@ -9,7 +9,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { 
   Users, Plus, Search, Filter, Download, Phone, Upload, Calendar, User,
   Building2, Mail, MapPin, AtSign, Hash, FileText, Briefcase,
-  BadgeCheck, Pencil, MessageCircle, MoreVertical, Archive, Trash2
+  BadgeCheck, Pencil, MessageCircle, MoreVertical, Archive, Trash2,
+  Loader2
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
@@ -326,6 +327,20 @@ export default function ClientesAtualizadoPage() {
     if (!origemId) return null;
     const origem = origens.find(o => o.id === Number(origemId));
     return origem ? origem.nome : null;
+  };
+  
+  // Função para obter o nome do estado civil pelo ID
+  const getNomeEstadoCivil = (estadoCivilId: string | number | null | undefined) => {
+    if (!estadoCivilId) return null;
+    const estadoCivil = estadosCivis.find(e => e.id === Number(estadoCivilId));
+    return estadoCivil ? estadoCivil.nome : null;
+  };
+  
+  // Função para obter o nome do sexo pelo ID
+  const getNomeSexo = (sexoId: string | number | null | undefined) => {
+    if (!sexoId) return null;
+    const sexo = sexos.find(s => s.id === Number(sexoId));
+    return sexo ? sexo.nome : null;
   };
 
   // Lista dos estados brasileiros
@@ -987,7 +1002,12 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
   // Carregar dados detalhados do cliente quando o modal é aberto
   const { data: clienteDetalhado, isLoading: isLoadingCliente } = useQuery({
     queryKey: [tipo === "PF" ? "/api/clientes/pf" : "/api/clientes/pj", id],
-    queryFn: getQueryFn({ on401: "returnNull" }),
+    queryFn: () => fetch(`${tipo === "PF" ? "/api/clientes/pf" : "/api/clientes/pj"}/${id}`).then(res => {
+      if (!res.ok) {
+        throw new Error("Erro ao carregar dados do cliente");
+      }
+      return res.json();
+    }),
     enabled: (dialogDetalhes || dialogEditar) && !!id, // Só carrega quando um dos modais estiver aberto
   });
   
@@ -1210,80 +1230,109 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
               </TabsList>
               
               <TabsContent value="informacoes" className="space-y-4 mt-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Dados Pessoais */}
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base font-medium">Dados Pessoais</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <div className="grid grid-cols-2 gap-2 text-sm">
-                        <span className="text-muted-foreground">Nome:</span>
-                        <span>{nome}</span>
-                        
-                        <span className="text-muted-foreground">{tipo === "PF" ? "CPF" : "CNPJ"}:</span>
-                        <span>{formatarDocumento(documento, tipo)}</span>
-                        
-                        <span className="text-muted-foreground">Origem:</span>
-                        <span>{origem}</span>
-                        
-                        <span className="text-muted-foreground">Parceiro:</span>
-                        <span>{parceiro || "Não informado"}</span>
-                        
-                        <span className="text-muted-foreground">Status:</span>
-                        <span>{status}</span>
-                        
-                        {tipo === "PF" && (
-                          <>
-                            <span className="text-muted-foreground">Data de Nascimento:</span>
-                            <span>01/01/1990</span>
-                            
-                            <span className="text-muted-foreground">Estado Civil:</span>
-                            <span>Não informado</span>
-                          </>
-                        )}
-                        
-                        {tipo === "PJ" && (
-                          <>
-                            <span className="text-muted-foreground">Razão Social:</span>
-                            <span>{nome}</span>
-                            
-                            <span className="text-muted-foreground">Nome Fantasia:</span>
-                            <span>Não informado</span>
-                          </>
-                        )}
-                      </div>
-                    </CardContent>
+                {isLoadingCliente ? (
+                  <div className="flex justify-center items-center py-8">
+                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                  </div>
+                ) : clienteDetalhado ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Dados Pessoais */}
+                    <Card>
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-base font-medium">Dados Pessoais</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        <div className="grid grid-cols-2 gap-2 text-sm">
+                          {tipo === "PF" ? (
+                            <>
+                              <span className="text-muted-foreground">Nome:</span>
+                              <span>{clienteDetalhado.nome_completo}</span>
+                              
+                              <span className="text-muted-foreground">CPF:</span>
+                              <span>{formatarDocumento(clienteDetalhado.cpf, "PF")}</span>
+                              
+                              <span className="text-muted-foreground">Data de Nascimento:</span>
+                              <span>{clienteDetalhado.data_nascimento || "Não informado"}</span>
+                              
+                              <span className="text-muted-foreground">Estado Civil:</span>
+                              <span>{clienteDetalhado.estado_civil_id ? getNomeEstadoCivil(clienteDetalhado.estado_civil_id) : "Não informado"}</span>
+                              
+                              <span className="text-muted-foreground">Sexo:</span>
+                              <span>{clienteDetalhado.sexo_id ? getNomeSexo(clienteDetalhado.sexo_id) : "Não informado"}</span>
+                              
+                              <span className="text-muted-foreground">Profissão:</span>
+                              <span>{clienteDetalhado.profissao || "Não informado"}</span>
+                            </>
+                          ) : (
+                            <>
+                              <span className="text-muted-foreground">Razão Social:</span>
+                              <span>{clienteDetalhado.razao_social}</span>
+                              
+                              <span className="text-muted-foreground">CNPJ:</span>
+                              <span>{formatarDocumento(clienteDetalhado.cnpj, "PJ")}</span>
+                              
+                              <span className="text-muted-foreground">Nome Fantasia:</span>
+                              <span>{clienteDetalhado.nome_fantasia || "Não informado"}</span>
+                              
+                              <span className="text-muted-foreground">Ramo de Atividade:</span>
+                              <span>{clienteDetalhado.ramo_atividade || "Não informado"}</span>
+                              
+                              <span className="text-muted-foreground">Inscrição Estadual:</span>
+                              <span>{clienteDetalhado.inscricao_estadual || "Não informado"}</span>
+                            </>
+                          )}
+                          
+                          <span className="text-muted-foreground">Origem:</span>
+                          <span>{getNomeOrigem(clienteDetalhado.origem_id) || "Não informado"}</span>
+                          
+                          <span className="text-muted-foreground">Parceiro:</span>
+                          <span>{getNomeParceiro(clienteDetalhado.parceiro_id) || "Não informado"}</span>
+                          
+                          <span className="text-muted-foreground">Status:</span>
+                          <span>Ativo</span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                    
+                    {/* Contato */}
+                    <Card>
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-base font-medium">Contato</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        <div className="grid grid-cols-2 gap-2 text-sm">
+                          <span className="text-muted-foreground">Telefone:</span>
+                          <span>{formatPhone(clienteDetalhado.telefone_whatsapp)}</span>
+                          
+                          <span className="text-muted-foreground">Email:</span>
+                          <span>{clienteDetalhado.email || "Não informado"}</span>
+                          
+                          <span className="text-muted-foreground">Endereço:</span>
+                          <span>{clienteDetalhado.endereco || "Não informado"}</span>
+                          
+                          <span className="text-muted-foreground">Complemento:</span>
+                          <span>{clienteDetalhado.complemento || "Não informado"}</span>
+                          
+                          <span className="text-muted-foreground">Bairro:</span>
+                          <span>{clienteDetalhado.bairro || "Não informado"}</span>
+                          
+                          <span className="text-muted-foreground">Cidade:</span>
+                          <span>{clienteDetalhado.cidade || "Não informado"}</span>
+                          
+                          <span className="text-muted-foreground">Estado:</span>
+                          <span>{clienteDetalhado.estado || "Não informado"}</span>
+                          
+                          <span className="text-muted-foreground">CEP:</span>
+                          <span>{clienteDetalhado.cep ? formatCEP(clienteDetalhado.cep) : "Não informado"}</span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                ) : (
+                  <Card className="p-6">
+                    <p className="text-center text-muted-foreground">Erro ao carregar os dados do cliente.</p>
                   </Card>
-                  
-                  {/* Contato */}
-                  <Card>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base font-medium">Contato</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <div className="grid grid-cols-2 gap-2 text-sm">
-                        <span className="text-muted-foreground">Telefone:</span>
-                        <span>{telefone}</span>
-                        
-                        <span className="text-muted-foreground">Email:</span>
-                        <span>cliente@exemplo.com</span>
-                        
-                        <span className="text-muted-foreground">Endereço:</span>
-                        <span>Rua Exemplo, 123</span>
-                        
-                        <span className="text-muted-foreground">Cidade:</span>
-                        <span>São Paulo</span>
-                        
-                        <span className="text-muted-foreground">Estado:</span>
-                        <span>SP</span>
-                        
-                        <span className="text-muted-foreground">CEP:</span>
-                        <span>00000-000</span>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </div>
+                )}
                 
                 {/* Anotações */}
                 <Card>
