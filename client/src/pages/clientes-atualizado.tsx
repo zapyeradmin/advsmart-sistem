@@ -1014,6 +1014,30 @@ export default function ClientesAtualizadoPage() {
 
 // Componente para exibir cada cliente na lista
 function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, status, parceiro, id, origens, parceiros, sexos, estadosCivis }: ClienteListItemProps) {
+  // Funções auxiliares locais para obtenção de nomes a partir de IDs
+  const getNomeEstadoCivil = (estadoCivilId: string | number | null | undefined) => {
+    if (!estadoCivilId || !estadosCivis) return null;
+    const estadoCivil = estadosCivis.find(e => e.id === Number(estadoCivilId));
+    return estadoCivil ? estadoCivil.nome : null;
+  };
+  
+  const getNomeSexo = (sexoId: string | number | null | undefined) => {
+    if (!sexoId || !sexos) return null;
+    const sexo = sexos.find(s => s.id === Number(sexoId));
+    return sexo ? sexo.nome : null;
+  };
+  
+  const getNomeOrigem = (origemId: string | number | null | undefined) => {
+    if (!origemId || !origens) return null;
+    const origem = origens.find(o => o.id === Number(origemId));
+    return origem ? origem.nome : null;
+  };
+  
+  const getNomeParceiro = (parceiroId: string | number | null | undefined) => {
+    if (!parceiroId || !parceiros) return null;
+    const parceiro = parceiros.find(p => p.id === Number(parceiroId));
+    return parceiro ? parceiro.nome_completo : null;
+  };
   const [dialogDetalhes, setDialogDetalhes] = useState(false);
   const [dialogEditar, setDialogEditar] = useState(false);
   const [dialogConfirmacao, setDialogConfirmacao] = useState(false);
@@ -1276,10 +1300,10 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
                               <span>{clienteDetalhado.data_nascimento || "Não informado"}</span>
                               
                               <span className="text-muted-foreground">Estado Civil:</span>
-                              <span>{clienteDetalhado.estado_civil_id ? getNomeEstadoCivil(clienteDetalhado.estado_civil_id) : "Não informado"}</span>
+                              <span>{clienteDetalhado.estado_civil_id && getNomeEstadoCivil(clienteDetalhado.estado_civil_id) || "Não informado"}</span>
                               
                               <span className="text-muted-foreground">Sexo:</span>
-                              <span>{clienteDetalhado.sexo_id ? getNomeSexo(clienteDetalhado.sexo_id) : "Não informado"}</span>
+                              <span>{clienteDetalhado.sexo_id && getNomeSexo(clienteDetalhado.sexo_id) || "Não informado"}</span>
                               
                               <span className="text-muted-foreground">Profissão:</span>
                               <span>{clienteDetalhado.profissao || "Não informado"}</span>
@@ -1304,10 +1328,10 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
                           )}
                           
                           <span className="text-muted-foreground">Origem:</span>
-                          <span>{getNomeOrigem(clienteDetalhado.origem_id) || "Não informado"}</span>
+                          <span>{clienteDetalhado.origem_id && getNomeOrigem(clienteDetalhado.origem_id) || "Não informado"}</span>
                           
                           <span className="text-muted-foreground">Parceiro:</span>
-                          <span>{getNomeParceiro(clienteDetalhado.parceiro_id) || "Não informado"}</span>
+                          <span>{clienteDetalhado.parceiro_id && getNomeParceiro(clienteDetalhado.parceiro_id) || "Não informado"}</span>
                           
                           <span className="text-muted-foreground">Status:</span>
                           <span>Ativo</span>
