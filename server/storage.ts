@@ -1,10 +1,13 @@
-import { users, type User, type InsertUser } from "@shared/schema";
+import { users, type User, type InsertUser, clientesPF, clientesPJ, type ClientePF, type ClientePJ } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 import session from "express-session";
-import createMemoryStore from "memorystore";
+import connectPg from "connect-pg-simple";
+import { pool } from "./db";
 import { scrypt, randomBytes } from "crypto";
 import { promisify } from "util";
 
-const MemoryStore = createMemoryStore(session);
+const PostgresSessionStore = connectPg(session);
 const scryptAsync = promisify(scrypt);
 
 // Função para hash de senha, igual à do auth.ts
@@ -14,25 +17,37 @@ async function hashPassword(password: string) {
   return `${buf.toString("hex")}.${salt}`;
 }
 
-// modify the interface with any CRUD methods
-// you might need
+// Interface para operações de armazenamento
 export interface IStorage {
+  // Usuários
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  sessionStore: any; // Tipo simplificado para evitar problemas com session.SessionStore
+  
+  // Clientes Pessoa Física
+  getClientePF(id: number): Promise<ClientePF | undefined>;
+  getClientePFByCPF(cpf: string): Promise<ClientePF | undefined>;
+  getAllClientesPF(): Promise<ClientePF[]>;
+  createClientePF(cliente: Omit<ClientePF, "id">): Promise<ClientePF>;
+  
+  // Clientes Pessoa Jurídica
+  getClientePJ(id: number): Promise<ClientePJ | undefined>;
+  getClientePJByCNPJ(cnpj: string): Promise<ClientePJ | undefined>;
+  getAllClientesPJ(): Promise<ClientePJ[]>;
+  createClientePJ(cliente: Omit<ClientePJ, "id">): Promise<ClientePJ>;
+  
+  // Armazenamento de sessão
+  sessionStore: any;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  currentId: number;
-  sessionStore: any; // Simplificado para evitar problemas de tipo
-
+// Implementação de armazenamento usando banco de dados
+export class DatabaseStorage implements IStorage {
+  sessionStore: any;
+  
   constructor() {
-    this.users = new Map();
-    this.currentId = 1;
-    this.sessionStore = new MemoryStore({
-      checkPeriod: 86400000, // prune expired entries every 24h
+    this.sessionStore = new PostgresSessionStore({ 
+      pool, 
+      createTableIfMissing: true 
     });
     
     // Criar usuário admin padrão
@@ -62,29 +77,67 @@ export class MemStorage implements IStorage {
       console.error("Erro ao criar usuário admin:", error);
     }
   }
-
+  
+  // Implementação de métodos para usuários
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.currentId++;
-    // Garante que papel tem um valor padrão
     const userWithDefaults = {
       ...insertUser,
       papel: insertUser.papel || 'usuario',
     };
     
-    const user: User = { ...userWithDefaults, id };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(userWithDefaults).returning();
     return user;
+  }
+  
+  // Implementação de métodos para clientes pessoa física
+  async getClientePF(id: number): Promise<ClientePF | undefined> {
+    const [cliente] = await db.select().from(clientesPF).where(eq(clientesPF.id, id));
+    return cliente || undefined;
+  }
+  
+  async getClientePFByCPF(cpf: string): Promise<ClientePF | undefined> {
+    const [cliente] = await db.select().from(clientesPF).where(eq(clientesPF.cpf, cpf));
+    return cliente || undefined;
+  }
+  
+  async getAllClientesPF(): Promise<ClientePF[]> {
+    return await db.select().from(clientesPF);
+  }
+  
+  async createClientePF(cliente: Omit<ClientePF, "id">): Promise<ClientePF> {
+    const [newCliente] = await db.insert(clientesPF).values(cliente).returning();
+    return newCliente;
+  }
+  
+  // Implementação de métodos para clientes pessoa jurídica
+  async getClientePJ(id: number): Promise<ClientePJ | undefined> {
+    const [cliente] = await db.select().from(clientesPJ).where(eq(clientesPJ.id, id));
+    return cliente || undefined;
+  }
+  
+  async getClientePJByCNPJ(cnpj: string): Promise<ClientePJ | undefined> {
+    const [cliente] = await db.select().from(clientesPJ).where(eq(clientesPJ.cnpj, cnpj));
+    return cliente || undefined;
+  }
+  
+  async getAllClientesPJ(): Promise<ClientePJ[]> {
+    return await db.select().from(clientesPJ);
+  }
+  
+  async createClientePJ(cliente: Omit<ClientePJ, "id">): Promise<ClientePJ> {
+    const [newCliente] = await db.insert(clientesPJ).values(cliente).returning();
+    return newCliente;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
