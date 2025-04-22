@@ -79,9 +79,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // API para clientes pessoa física
-  app.get("/api/clientes/pf", async (_req, res) => {
+  app.get("/api/clientes/pf", async (req, res) => {
     try {
-      const clientes = await storage.getAllClientesPF();
+      const incluirArquivados = req.query.incluirArquivados === 'true';
+      const clientes = await storage.getAllClientesPF(incluirArquivados);
       res.status(200).json(clientes);
     } catch (error) {
       console.error("Erro ao buscar clientes PF:", error);
@@ -154,9 +155,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // API para clientes pessoa jurídica
-  app.get("/api/clientes/pj", async (_req, res) => {
+  app.get("/api/clientes/pj", async (req, res) => {
     try {
-      const clientes = await storage.getAllClientesPJ();
+      const incluirArquivados = req.query.incluirArquivados === 'true';
+      const clientes = await storage.getAllClientesPJ(incluirArquivados);
       res.status(200).json(clientes);
     } catch (error) {
       console.error("Erro ao buscar clientes PJ:", error);
@@ -300,6 +302,178 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Erro ao verificar CNPJ:", error);
       res.status(500).json({ error: "Erro ao verificar CNPJ." });
+    }
+  });
+  
+  // Endpoints para atualizar clientes PF
+  app.put("/api/clientes/pf/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Primeiro verifica se o cliente existe
+      const clienteExistente = await storage.getClientePF(id);
+      if (!clienteExistente) {
+        return res.status(404).json({ error: "Cliente não encontrado." });
+      }
+      
+      // Atualiza o cliente
+      const clienteAtualizado = await storage.updateClientePF(id, req.body);
+      if (!clienteAtualizado) {
+        return res.status(500).json({ error: "Erro ao atualizar cliente." });
+      }
+      
+      res.status(200).json(clienteAtualizado);
+    } catch (error) {
+      console.error("Erro ao atualizar cliente PF:", error);
+      res.status(500).json({ error: "Erro ao atualizar cliente." });
+    }
+  });
+  
+  // Endpoint para excluir cliente PF
+  app.delete("/api/clientes/pf/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Primeiro verifica se o cliente existe
+      const clienteExistente = await storage.getClientePF(id);
+      if (!clienteExistente) {
+        return res.status(404).json({ error: "Cliente não encontrado." });
+      }
+      
+      // Exclui o cliente
+      const sucesso = await storage.deleteClientePF(id);
+      if (!sucesso) {
+        return res.status(500).json({ error: "Erro ao excluir cliente." });
+      }
+      
+      res.status(200).json({ message: "Cliente excluído com sucesso." });
+    } catch (error) {
+      console.error("Erro ao excluir cliente PF:", error);
+      res.status(500).json({ error: "Erro ao excluir cliente." });
+    }
+  });
+  
+  // Endpoint para arquivar/desarquivar cliente PF
+  app.patch("/api/clientes/pf/:id/arquivo", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      const { arquivar } = req.body;
+      if (typeof arquivar !== 'boolean') {
+        return res.status(400).json({ error: "Parâmetro 'arquivar' deve ser um booleano." });
+      }
+      
+      // Primeiro verifica se o cliente existe
+      const clienteExistente = await storage.getClientePF(id);
+      if (!clienteExistente) {
+        return res.status(404).json({ error: "Cliente não encontrado." });
+      }
+      
+      // Arquiva/desarquiva o cliente
+      const clienteAtualizado = await storage.archiveClientePF(id, arquivar);
+      if (!clienteAtualizado) {
+        return res.status(500).json({ error: "Erro ao arquivar cliente." });
+      }
+      
+      res.status(200).json(clienteAtualizado);
+    } catch (error) {
+      console.error("Erro ao arquivar cliente PF:", error);
+      res.status(500).json({ error: "Erro ao arquivar cliente." });
+    }
+  });
+  
+  // Endpoints para atualizar clientes PJ
+  app.put("/api/clientes/pj/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Primeiro verifica se o cliente existe
+      const clienteExistente = await storage.getClientePJ(id);
+      if (!clienteExistente) {
+        return res.status(404).json({ error: "Cliente não encontrado." });
+      }
+      
+      // Atualiza o cliente
+      const clienteAtualizado = await storage.updateClientePJ(id, req.body);
+      if (!clienteAtualizado) {
+        return res.status(500).json({ error: "Erro ao atualizar cliente." });
+      }
+      
+      res.status(200).json(clienteAtualizado);
+    } catch (error) {
+      console.error("Erro ao atualizar cliente PJ:", error);
+      res.status(500).json({ error: "Erro ao atualizar cliente." });
+    }
+  });
+  
+  // Endpoint para excluir cliente PJ
+  app.delete("/api/clientes/pj/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Primeiro verifica se o cliente existe
+      const clienteExistente = await storage.getClientePJ(id);
+      if (!clienteExistente) {
+        return res.status(404).json({ error: "Cliente não encontrado." });
+      }
+      
+      // Exclui o cliente
+      const sucesso = await storage.deleteClientePJ(id);
+      if (!sucesso) {
+        return res.status(500).json({ error: "Erro ao excluir cliente." });
+      }
+      
+      res.status(200).json({ message: "Cliente excluído com sucesso." });
+    } catch (error) {
+      console.error("Erro ao excluir cliente PJ:", error);
+      res.status(500).json({ error: "Erro ao excluir cliente." });
+    }
+  });
+  
+  // Endpoint para arquivar/desarquivar cliente PJ
+  app.patch("/api/clientes/pj/:id/arquivo", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      const { arquivar } = req.body;
+      if (typeof arquivar !== 'boolean') {
+        return res.status(400).json({ error: "Parâmetro 'arquivar' deve ser um booleano." });
+      }
+      
+      // Primeiro verifica se o cliente existe
+      const clienteExistente = await storage.getClientePJ(id);
+      if (!clienteExistente) {
+        return res.status(404).json({ error: "Cliente não encontrado." });
+      }
+      
+      // Arquiva/desarquiva o cliente
+      const clienteAtualizado = await storage.archiveClientePJ(id, arquivar);
+      if (!clienteAtualizado) {
+        return res.status(500).json({ error: "Erro ao arquivar cliente." });
+      }
+      
+      res.status(200).json(clienteAtualizado);
+    } catch (error) {
+      console.error("Erro ao arquivar cliente PJ:", error);
+      res.status(500).json({ error: "Erro ao arquivar cliente." });
     }
   });
 
