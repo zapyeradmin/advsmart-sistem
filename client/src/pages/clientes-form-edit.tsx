@@ -12,6 +12,43 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 
+// Tipos para as tabelas de referência
+interface Origem {
+  id: number;
+  nome: string;
+}
+
+interface Parceiro {
+  id: number;
+  nome_completo: string;
+  papel: string;
+}
+
+interface Sexo {
+  id: number;
+  nome: string;
+}
+
+interface EstadoCivil {
+  id: number;
+  nome: string;
+}
+
+// Interface para as propriedades do componente
+interface ClienteFormEditProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  nome: string;
+  tipo: "PF" | "PJ";
+  clienteDetalhado: any; // Idealmente seria o tipo específico ClientePF | ClientePJ
+  isLoading: boolean;
+  origens?: Origem[];
+  parceiros?: Parceiro[];
+  sexos?: Sexo[];
+  estadosCivis?: EstadoCivil[];
+  onSave?: () => void;
+}
+
 // O componente principal de edição de cliente
 export default function ClienteFormEdit({
   open,
@@ -25,7 +62,7 @@ export default function ClienteFormEdit({
   sexos = [],
   estadosCivis = [],
   onSave
-}) {
+}: ClienteFormEditProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">

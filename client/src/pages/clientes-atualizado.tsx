@@ -1013,7 +1013,7 @@ export default function ClientesAtualizadoPage() {
 }
 
 // Componente para exibir cada cliente na lista
-function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, status, parceiro, id }: ClienteListItemProps) {
+function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, status, parceiro, id, origens, parceiros, sexos, estadosCivis }: ClienteListItemProps) {
   const [dialogDetalhes, setDialogDetalhes] = useState(false);
   const [dialogEditar, setDialogEditar] = useState(false);
   const [dialogConfirmacao, setDialogConfirmacao] = useState(false);
