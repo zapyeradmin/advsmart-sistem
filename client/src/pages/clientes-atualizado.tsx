@@ -105,6 +105,8 @@ interface ClienteListItemProps {
 // Componente principal da página
 export default function ClientesAtualizadoPage() {
   const [activeTab, setActiveTab] = useState("todos");
+  const [dialogNovoCliente, setDialogNovoCliente] = useState(false);
+  const [tipoNovoCliente, setTipoNovoCliente] = useState<"PF" | "PJ">("PF");
   const { toast } = useToast();
   
   // Usar React Query para buscar as opções do banco de dados
@@ -175,7 +177,10 @@ export default function ClientesAtualizadoPage() {
                 <Download className="h-4 w-4" />
                 <span>Exportar</span>
               </Button>
-              <Button className="flex items-center gap-2">
+              <Button 
+                className="flex items-center gap-2"
+                onClick={() => setDialogNovoCliente(true)}
+              >
                 <Plus className="h-4 w-4" />
                 <span>Novo Cliente</span>
               </Button>
@@ -363,6 +368,331 @@ export default function ClientesAtualizadoPage() {
           </Tabs>
         </div>
       </main>
+      
+      {/* Diálogo para criar novo cliente */}
+      <Dialog open={dialogNovoCliente} onOpenChange={setDialogNovoCliente}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl flex items-center gap-2">
+              <Plus className="h-5 w-5 text-accent" />
+              Novo Cliente
+            </DialogTitle>
+            <DialogDescription>
+              Cadastre um novo cliente no sistema
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="flex justify-center gap-4 mb-6">
+              <Button
+                type="button"
+                variant={tipoNovoCliente === "PF" ? "default" : "outline"}
+                className="flex items-center gap-2 w-40"
+                onClick={() => setTipoNovoCliente("PF")}
+              >
+                <User className="h-4 w-4" />
+                Pessoa Física
+              </Button>
+              
+              <Button
+                type="button"
+                variant={tipoNovoCliente === "PJ" ? "default" : "outline"}
+                className="flex items-center gap-2 w-40"
+                onClick={() => setTipoNovoCliente("PJ")}
+              >
+                <Building2 className="h-4 w-4" />
+                Pessoa Jurídica
+              </Button>
+            </div>
+            
+            <Tabs defaultValue="dados_cliente">
+              <TabsList className="grid grid-cols-3">
+                <TabsTrigger value="dados_cliente">
+                  {tipoNovoCliente === "PF" ? "Dados Pessoais" : "Dados da Empresa"}
+                </TabsTrigger>
+                <TabsTrigger value="contato">Contato</TabsTrigger>
+                <TabsTrigger value="outros">Outros Dados</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="dados_cliente" className="space-y-4 mt-4">
+                {tipoNovoCliente === "PF" ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="new_nome">Nome Completo</Label>
+                      <Input id="new_nome" placeholder="Nome completo do cliente" />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_cpf">CPF</Label>
+                      <Input id="new_cpf" placeholder="000.000.000-00" />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_data_nascimento">Data de Nascimento</Label>
+                      <Input id="new_data_nascimento" type="date" />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_sexo">Sexo</Label>
+                      <Select>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {sexos.map((sexo) => (
+                            <SelectItem key={sexo.id} value={sexo.id.toString()}>
+                              {sexo.nome}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_estado_civil">Estado Civil</Label>
+                      <Select>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {estadosCivis.map((estado) => (
+                            <SelectItem key={estado.id} value={estado.id.toString()}>
+                              {estado.nome}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_profissao">Profissão</Label>
+                      <Input id="new_profissao" placeholder="Profissão" />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_origem">Origem do Cliente</Label>
+                      <Select>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {origens.map((origem) => (
+                            <SelectItem key={origem.id} value={origem.id.toString()}>
+                              {origem.nome}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_parceiro">Parceiro</Label>
+                      <Select>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {parceiros.map((parceiro) => (
+                            <SelectItem key={parceiro.id} value={parceiro.id.toString()}>
+                              {parceiro.nome_completo}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="new_razao">Razão Social</Label>
+                      <Input id="new_razao" placeholder="Razão social da empresa" />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_cnpj">CNPJ</Label>
+                      <Input id="new_cnpj" placeholder="00.000.000/0000-00" />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_nome_fantasia">Nome Fantasia</Label>
+                      <Input id="new_nome_fantasia" placeholder="Nome fantasia (opcional)" />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_inscricao_estadual">Inscrição Estadual</Label>
+                      <Input id="new_inscricao_estadual" placeholder="Inscrição estadual (opcional)" />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_ramo_atividade">Ramo de Atividade</Label>
+                      <Input id="new_ramo_atividade" placeholder="Ramo de atividade" />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_data_fundacao">Data de Fundação</Label>
+                      <Input id="new_data_fundacao" type="date" />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_origem">Origem do Cliente</Label>
+                      <Select>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {origens.map((origem) => (
+                            <SelectItem key={origem.id} value={origem.id.toString()}>
+                              {origem.nome}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_parceiro">Parceiro</Label>
+                      <Select>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {parceiros.map((parceiro) => (
+                            <SelectItem key={parceiro.id} value={parceiro.id.toString()}>
+                              {parceiro.nome_completo}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                )}
+              </TabsContent>
+              
+              <TabsContent value="contato" className="space-y-4 mt-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="new_telefone">Telefone/WhatsApp</Label>
+                    <Input id="new_telefone" placeholder="+55 (00) 00000-0000" />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="new_email">E-mail</Label>
+                    <Input id="new_email" type="email" placeholder="email@exemplo.com" />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="new_cep">CEP</Label>
+                    <Input id="new_cep" placeholder="00000-000" />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="new_endereco">Endereço</Label>
+                    <Input id="new_endereco" placeholder="Rua, número" />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="new_complemento">Complemento</Label>
+                    <Input id="new_complemento" placeholder="Apto, sala, conjunto, etc." />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="new_bairro">Bairro</Label>
+                    <Input id="new_bairro" placeholder="Bairro" />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="new_cidade">Cidade</Label>
+                    <Input id="new_cidade" placeholder="Cidade" />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="new_estado">Estado</Label>
+                    <Select>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="AC">Acre</SelectItem>
+                        <SelectItem value="AL">Alagoas</SelectItem>
+                        <SelectItem value="AP">Amapá</SelectItem>
+                        <SelectItem value="AM">Amazonas</SelectItem>
+                        <SelectItem value="BA">Bahia</SelectItem>
+                        <SelectItem value="CE">Ceará</SelectItem>
+                        <SelectItem value="DF">Distrito Federal</SelectItem>
+                        <SelectItem value="ES">Espírito Santo</SelectItem>
+                        <SelectItem value="GO">Goiás</SelectItem>
+                        <SelectItem value="MA">Maranhão</SelectItem>
+                        <SelectItem value="MT">Mato Grosso</SelectItem>
+                        <SelectItem value="MS">Mato Grosso do Sul</SelectItem>
+                        <SelectItem value="MG">Minas Gerais</SelectItem>
+                        <SelectItem value="PA">Pará</SelectItem>
+                        <SelectItem value="PB">Paraíba</SelectItem>
+                        <SelectItem value="PR">Paraná</SelectItem>
+                        <SelectItem value="PE">Pernambuco</SelectItem>
+                        <SelectItem value="PI">Piauí</SelectItem>
+                        <SelectItem value="RJ">Rio de Janeiro</SelectItem>
+                        <SelectItem value="RN">Rio Grande do Norte</SelectItem>
+                        <SelectItem value="RS">Rio Grande do Sul</SelectItem>
+                        <SelectItem value="RO">Rondônia</SelectItem>
+                        <SelectItem value="RR">Roraima</SelectItem>
+                        <SelectItem value="SC">Santa Catarina</SelectItem>
+                        <SelectItem value="SP">São Paulo</SelectItem>
+                        <SelectItem value="SE">Sergipe</SelectItem>
+                        <SelectItem value="TO">Tocantins</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </TabsContent>
+              
+              <TabsContent value="outros" className="space-y-4 mt-4">
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="new_anotacoes">Anotações</Label>
+                    <Textarea 
+                      id="new_anotacoes" 
+                      placeholder="Informações adicionais sobre o cliente" 
+                      className="min-h-[150px]" 
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="new_documento">Anexar Documento</Label>
+                    <div className="border border-input rounded-md p-3">
+                      <Input id="new_documento" type="file" className="border-0 p-0 shadow-none" />
+                      <p className="text-xs text-muted-foreground mt-2">
+                        Formatos aceitos: JPG, PNG, PDF (máx. 3MB)
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
+          </div>
+          
+          <DialogFooter className="gap-2">
+            <Button 
+              variant="outline" 
+              onClick={() => setDialogNovoCliente(false)}
+            >
+              Cancelar
+            </Button>
+            <Button 
+              type="button"
+              onClick={() => {
+                toast({
+                  title: "Cliente criado",
+                  description: "O novo cliente foi criado com sucesso.",
+                  variant: "default",
+                });
+                setDialogNovoCliente(false);
+              }}
+            >
+              Cadastrar Cliente
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
