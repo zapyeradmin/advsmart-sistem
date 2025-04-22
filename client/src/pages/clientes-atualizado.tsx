@@ -12,6 +12,7 @@ import {
   BadgeCheck, Pencil, MessageCircle, MoreVertical, Archive, Trash2,
   Loader2
 } from "lucide-react";
+import ClienteFormEdit from "@/pages/clientes-form-edit";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
   Dialog, DialogContent, DialogDescription, DialogFooter, 
@@ -1440,224 +1441,25 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
         </AlertDialogContent>
       </AlertDialog>
       
-      {/* Dialog de edição do cliente */}
-      <Dialog open={dialogEditar} onOpenChange={setDialogEditar}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-xl flex items-center gap-2">
-              <Pencil className="h-5 w-5 text-accent" />
-              Editar Cliente
-            </DialogTitle>
-            <DialogDescription>
-              Altere as informações do cliente {nome}
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-4 py-4">
-            <Tabs defaultValue={tipo === "PF" ? "dados_pessoais" : "dados_empresa"}>
-              <TabsList className="grid grid-cols-3">
-                <TabsTrigger value={tipo === "PF" ? "dados_pessoais" : "dados_empresa"}>
-                  {tipo === "PF" ? "Dados Pessoais" : "Dados da Empresa"}
-                </TabsTrigger>
-                <TabsTrigger value="contato">Contato</TabsTrigger>
-                <TabsTrigger value="outros">Outros Dados</TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value={tipo === "PF" ? "dados_pessoais" : "dados_empresa"} className="space-y-4 mt-4">
-                {tipo === "PF" ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="edit_nome">Nome Completo</Label>
-                      <Input id="edit_nome" defaultValue={nome} />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="edit_cpf">CPF</Label>
-                      <Input id="edit_cpf" defaultValue={documento} disabled />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="edit_origem">Origem do Cliente</Label>
-                      <Select defaultValue="1">
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="1">Parceiro Advogado</SelectItem>
-                          <SelectItem value="2">Captador</SelectItem>
-                          <SelectItem value="3">Redes Sociais</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="edit_parceiro">Parceiro</Label>
-                      <Select>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="1">Admin (Administrador)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="edit_razao">Razão Social</Label>
-                      <Input id="edit_razao" defaultValue={nome} />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="edit_cnpj">CNPJ</Label>
-                      <Input id="edit_cnpj" defaultValue={documento} disabled />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="edit_origem">Origem do Cliente</Label>
-                      <Select defaultValue="1">
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="1">Parceiro Advogado</SelectItem>
-                          <SelectItem value="2">Captador</SelectItem>
-                          <SelectItem value="3">Redes Sociais</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="edit_parceiro">Parceiro</Label>
-                      <Select>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="1">Admin (Administrador)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                )}
-              </TabsContent>
-              
-              <TabsContent value="contato" className="space-y-4 mt-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="edit_telefone">Telefone/WhatsApp</Label>
-                    <Input id="edit_telefone" defaultValue={telefone} />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="edit_email">E-mail</Label>
-                    <Input id="edit_email" type="email" defaultValue="cliente@exemplo.com" />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="edit_cep">CEP</Label>
-                    <Input id="edit_cep" defaultValue="00000-000" />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="edit_endereco">Endereço</Label>
-                    <Input id="edit_endereco" defaultValue="Rua Exemplo, 123" />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="edit_cidade">Cidade</Label>
-                    <Input id="edit_cidade" defaultValue="São Paulo" />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="edit_estado">Estado</Label>
-                    <Select defaultValue="SP">
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="AC">Acre</SelectItem>
-                        <SelectItem value="AL">Alagoas</SelectItem>
-                        <SelectItem value="AP">Amapá</SelectItem>
-                        <SelectItem value="AM">Amazonas</SelectItem>
-                        <SelectItem value="BA">Bahia</SelectItem>
-                        <SelectItem value="CE">Ceará</SelectItem>
-                        <SelectItem value="DF">Distrito Federal</SelectItem>
-                        <SelectItem value="ES">Espírito Santo</SelectItem>
-                        <SelectItem value="GO">Goiás</SelectItem>
-                        <SelectItem value="MA">Maranhão</SelectItem>
-                        <SelectItem value="MT">Mato Grosso</SelectItem>
-                        <SelectItem value="MS">Mato Grosso do Sul</SelectItem>
-                        <SelectItem value="MG">Minas Gerais</SelectItem>
-                        <SelectItem value="PA">Pará</SelectItem>
-                        <SelectItem value="PB">Paraíba</SelectItem>
-                        <SelectItem value="PR">Paraná</SelectItem>
-                        <SelectItem value="PE">Pernambuco</SelectItem>
-                        <SelectItem value="PI">Piauí</SelectItem>
-                        <SelectItem value="RJ">Rio de Janeiro</SelectItem>
-                        <SelectItem value="RN">Rio Grande do Norte</SelectItem>
-                        <SelectItem value="RS">Rio Grande do Sul</SelectItem>
-                        <SelectItem value="RO">Rondônia</SelectItem>
-                        <SelectItem value="RR">Roraima</SelectItem>
-                        <SelectItem value="SC">Santa Catarina</SelectItem>
-                        <SelectItem value="SP">São Paulo</SelectItem>
-                        <SelectItem value="SE">Sergipe</SelectItem>
-                        <SelectItem value="TO">Tocantins</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </TabsContent>
-              
-              <TabsContent value="outros" className="space-y-4 mt-4">
-                <div className="space-y-3">
-                  <div className="space-y-2">
-                    <Label htmlFor="edit_anotacoes">Anotações</Label>
-                    <Textarea id="edit_anotacoes" placeholder="Informações adicionais sobre o cliente" className="min-h-[150px]" />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="edit_status">Status</Label>
-                    <Select defaultValue="Ativo">
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecione" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Ativo">Ativo</SelectItem>
-                        <SelectItem value="Inativo">Inativo</SelectItem>
-                        <SelectItem value="Arquivado">Arquivado</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </TabsContent>
-            </Tabs>
-          </div>
-          
-          <DialogFooter className="gap-2">
-            <Button 
-              variant="outline" 
-              onClick={() => setDialogEditar(false)}
-            >
-              Cancelar
-            </Button>
-            <Button 
-              type="button"
-              onClick={() => {
-                toast({
-                  title: "Cliente atualizado",
-                  description: `Os dados do cliente ${nome} foram atualizados com sucesso.`,
-                  variant: "default",
-                });
-                setDialogEditar(false);
-              }}
-            >
-              Salvar Alterações
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Usando o componente de edição refatorado */}
+      <ClienteFormEdit 
+        open={dialogEditar}
+        onOpenChange={setDialogEditar}
+        nome={nome}
+        tipo={tipo}
+        clienteDetalhado={clienteDetalhado}
+        isLoading={isLoadingCliente}
+        origens={origens}
+        parceiros={parceiros}
+        sexos={sexos}
+        estadosCivis={estadosCivis}
+        onSave={() => {
+          // Aqui pode-se implementar uma lógica adicional após salvar
+          queryClient.invalidateQueries({ 
+            queryKey: [tipo === "PF" ? "/api/clientes/pf" : "/api/clientes/pj"]
+          });
+        }}
+      />
     </>
   );
 }
