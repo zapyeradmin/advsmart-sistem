@@ -6,7 +6,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarDays, Plus, Search, Filter, CheckCircle2, Clock, AlertCircle, Calendar as CalendarIcon, Users, MoreVertical } from "lucide-react";
+import { 
+  CalendarDays, 
+  Plus, 
+  Search, 
+  Filter, 
+  CheckCircle2, 
+  Clock, 
+  AlertCircle, 
+  Calendar as CalendarIcon, 
+  Users, 
+  MoreVertical 
+} from "lucide-react";
 import { 
   Select,
   SelectContent,
@@ -78,6 +89,122 @@ const compromissos = [
     notas: "Preparar cliente para depoimento"
   }
 ];
+
+// Componente para exibir um compromisso
+interface Compromisso {
+  id: number;
+  titulo: string;
+  data: string;
+  tipo: string;
+  cliente: string;
+  local: string;
+  prioridade: string;
+  notas: string;
+}
+
+interface CompromissoItemProps {
+  compromisso: Compromisso;
+}
+
+function CompromissoItem({ compromisso }: CompromissoItemProps) {
+  const data = new Date(compromisso.data);
+  const hora = format(data, "HH:mm");
+  
+  // Define cores e ícones baseados no tipo
+  const getTipoConfig = (tipo: string) => {
+    switch (tipo) {
+      case "audiencia":
+        return {
+          label: "Audiência",
+          color: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+          icon: <CalendarIcon className="h-4 w-4" />
+        };
+      case "prazo":
+        return {
+          label: "Prazo",
+          color: "bg-red-500/10 text-red-500 border-red-500/20",
+          icon: <Clock className="h-4 w-4" />
+        };
+      case "reuniao":
+        return {
+          label: "Reunião",
+          color: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
+          icon: <Users className="h-4 w-4" />
+        };
+      default:
+        return {
+          label: "Evento",
+          color: "bg-accent/10 text-accent border-accent/20",
+          icon: <CalendarDays className="h-4 w-4" />
+        };
+    }
+  };
+  
+  const tipoConfig = getTipoConfig(compromisso.tipo);
+  
+  return (
+    <div className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex items-start gap-4">
+        <div className="h-12 w-12 flex-shrink-0 rounded-full bg-secondary flex items-center justify-center">
+          <span className="text-lg font-medium">{hora}</span>
+        </div>
+        
+        <div>
+          <div className="font-medium flex flex-wrap items-center gap-2">
+            {compromisso.titulo}
+            <Badge 
+              variant="outline" 
+              className={tipoConfig.color}
+            >
+              <span className="flex items-center gap-1">
+                {tipoConfig.icon}
+                {tipoConfig.label}
+              </span>
+            </Badge>
+            
+            {compromisso.prioridade === "alta" && (
+              <Badge variant="outline" className="bg-red-500/10 text-red-500 border-red-500/20">
+                Urgente
+              </Badge>
+            )}
+          </div>
+          
+          <div className="text-sm text-muted-foreground mt-1">
+            <span className="font-medium">Cliente:</span> {compromisso.cliente} | 
+            <span className="font-medium ml-2">Local:</span> {compromisso.local}
+          </div>
+          
+          {compromisso.notas && (
+            <div className="text-sm mt-2 bg-secondary p-2 rounded-md">
+              {compromisso.notas}
+            </div>
+          )}
+        </div>
+      </div>
+      
+      <div className="flex items-center gap-2 md:flex-shrink-0">
+        <Button variant="outline" size="sm">Editar</Button>
+        <Button variant="outline" size="icon" className="h-8 w-8">
+          <CheckCircle2 className="h-4 w-4" />
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="h-8 w-8">
+              <MoreVertical className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem>Reagendar</DropdownMenuItem>
+            <DropdownMenuItem>Compartilhar</DropdownMenuItem>
+            <DropdownMenuItem>Adicionar lembrete</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-destructive">Cancelar</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </div>
+  );
+}
 
 export default function AgendaPage() {
   const [activeTab, setActiveTab] = useState("calendario");
@@ -468,122 +595,6 @@ export default function AgendaPage() {
           </Tabs>
         </div>
       </main>
-    </div>
-  );
-}
-
-// Componente para exibir um compromisso
-interface Compromisso {
-  id: number;
-  titulo: string;
-  data: string;
-  tipo: string;
-  cliente: string;
-  local: string;
-  prioridade: string;
-  notas: string;
-}
-
-interface CompromissoItemProps {
-  compromisso: Compromisso;
-}
-
-function CompromissoItem({ compromisso }: CompromissoItemProps) {
-  const data = new Date(compromisso.data);
-  const hora = format(data, "HH:mm");
-  
-  // Define cores e ícones baseados no tipo
-  const getTipoConfig = (tipo: string) => {
-    switch (tipo) {
-      case "audiencia":
-        return {
-          label: "Audiência",
-          color: "bg-blue-500/10 text-blue-500 border-blue-500/20",
-          icon: <CalendarIcon className="h-4 w-4" />
-        };
-      case "prazo":
-        return {
-          label: "Prazo",
-          color: "bg-red-500/10 text-red-500 border-red-500/20",
-          icon: <Clock className="h-4 w-4" />
-        };
-      case "reuniao":
-        return {
-          label: "Reunião",
-          color: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-          icon: <Users className="h-4 w-4" />
-        };
-      default:
-        return {
-          label: "Evento",
-          color: "bg-accent/10 text-accent border-accent/20",
-          icon: <CalendarDays className="h-4 w-4" />
-        };
-    }
-  };
-  
-  const tipoConfig = getTipoConfig(compromisso.tipo);
-  
-  return (
-    <div className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div className="flex items-start gap-4">
-        <div className="h-12 w-12 flex-shrink-0 rounded-full bg-secondary flex items-center justify-center">
-          <span className="text-lg font-medium">{hora}</span>
-        </div>
-        
-        <div>
-          <div className="font-medium flex flex-wrap items-center gap-2">
-            {compromisso.titulo}
-            <Badge 
-              variant="outline" 
-              className={tipoConfig.color}
-            >
-              <span className="flex items-center gap-1">
-                {tipoConfig.icon}
-                {tipoConfig.label}
-              </span>
-            </Badge>
-            
-            {compromisso.prioridade === "alta" && (
-              <Badge variant="outline" className="bg-red-500/10 text-red-500 border-red-500/20">
-                Urgente
-              </Badge>
-            )}
-          </div>
-          
-          <div className="text-sm text-muted-foreground mt-1">
-            <span className="font-medium">Cliente:</span> {compromisso.cliente} | 
-            <span className="font-medium ml-2">Local:</span> {compromisso.local}
-          </div>
-          
-          {compromisso.notas && (
-            <div className="text-sm mt-2 bg-secondary p-2 rounded-md">
-              {compromisso.notas}
-            </div>
-          )}
-        </div>
-      </div>
-      
-      <div className="flex items-center gap-2 md:flex-shrink-0">
-        <Button variant="outline" size="sm">Editar</Button>
-        <Button variant="outline" size="icon" className="h-8 w-8">
-          <CheckCircle2 className="h-4 w-4" />
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <MoreVertical className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem>Reagendar</DropdownMenuItem>
-            <DropdownMenuItem>Compartilhar</DropdownMenuItem>
-            <DropdownMenuItem>Adicionar lembrete</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive">Cancelar</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
     </div>
   );
 }
