@@ -154,35 +154,6 @@ export default function ClientesAtualizadoPage() {
   };
 
   // Lista dos estados brasileiros
-  const estadosBrasileiros = [
-    { valor: "AC", nome: "Acre" },
-    { valor: "AL", nome: "Alagoas" },
-    { valor: "AP", nome: "Amapá" },
-    { valor: "AM", nome: "Amazonas" },
-    { valor: "BA", nome: "Bahia" },
-    { valor: "CE", nome: "Ceará" },
-    { valor: "DF", nome: "Distrito Federal" },
-    { valor: "ES", nome: "Espírito Santo" },
-    { valor: "GO", nome: "Goiás" },
-    { valor: "MA", nome: "Maranhão" },
-    { valor: "MT", nome: "Mato Grosso" },
-    { valor: "MS", nome: "Mato Grosso do Sul" },
-    { valor: "MG", nome: "Minas Gerais" },
-    { valor: "PA", nome: "Pará" },
-    { valor: "PB", nome: "Paraíba" },
-    { valor: "PR", nome: "Paraná" },
-    { valor: "PE", nome: "Pernambuco" },
-    { valor: "PI", nome: "Piauí" },
-    { valor: "RJ", nome: "Rio de Janeiro" },
-    { valor: "RN", nome: "Rio Grande do Norte" },
-    { valor: "RS", nome: "Rio Grande do Sul" },
-    { valor: "RO", nome: "Rondônia" },
-    { valor: "RR", nome: "Roraima" },
-    { valor: "SC", nome: "Santa Catarina" },
-    { valor: "SP", nome: "São Paulo" },
-    { valor: "SE", nome: "Sergipe" },
-    { valor: "TO", nome: "Tocantins" }
-  ];
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -941,11 +912,33 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
                         <SelectValue placeholder="Selecione" />
                       </SelectTrigger>
                       <SelectContent>
-                        {estadosBrasileiros.map((estado) => (
-                          <SelectItem key={estado.valor} value={estado.valor}>
-                            {estado.nome}
-                          </SelectItem>
-                        ))}
+                        <SelectItem value="AC">Acre</SelectItem>
+                        <SelectItem value="AL">Alagoas</SelectItem>
+                        <SelectItem value="AP">Amapá</SelectItem>
+                        <SelectItem value="AM">Amazonas</SelectItem>
+                        <SelectItem value="BA">Bahia</SelectItem>
+                        <SelectItem value="CE">Ceará</SelectItem>
+                        <SelectItem value="DF">Distrito Federal</SelectItem>
+                        <SelectItem value="ES">Espírito Santo</SelectItem>
+                        <SelectItem value="GO">Goiás</SelectItem>
+                        <SelectItem value="MA">Maranhão</SelectItem>
+                        <SelectItem value="MT">Mato Grosso</SelectItem>
+                        <SelectItem value="MS">Mato Grosso do Sul</SelectItem>
+                        <SelectItem value="MG">Minas Gerais</SelectItem>
+                        <SelectItem value="PA">Pará</SelectItem>
+                        <SelectItem value="PB">Paraíba</SelectItem>
+                        <SelectItem value="PR">Paraná</SelectItem>
+                        <SelectItem value="PE">Pernambuco</SelectItem>
+                        <SelectItem value="PI">Piauí</SelectItem>
+                        <SelectItem value="RJ">Rio de Janeiro</SelectItem>
+                        <SelectItem value="RN">Rio Grande do Norte</SelectItem>
+                        <SelectItem value="RS">Rio Grande do Sul</SelectItem>
+                        <SelectItem value="RO">Rondônia</SelectItem>
+                        <SelectItem value="RR">Roraima</SelectItem>
+                        <SelectItem value="SC">Santa Catarina</SelectItem>
+                        <SelectItem value="SP">São Paulo</SelectItem>
+                        <SelectItem value="SE">Sergipe</SelectItem>
+                        <SelectItem value="TO">Tocantins</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
