@@ -40,233 +40,186 @@ export default function ClientesPage() {
           </div>
         </header>
         
-        {/* Tabs + Search Bar */}
-        <div className="mt-6 flex flex-col md:flex-row justify-between gap-4">
-          <Tabs defaultValue="todos" className="w-full" onValueChange={setActiveTab}>
-            <TabsList>
-              <TabsTrigger value="todos">Todos</TabsTrigger>
-              <TabsTrigger value="pessoa_fisica">Pessoa Física</TabsTrigger>
-              <TabsTrigger value="pessoa_juridica">Pessoa Jurídica</TabsTrigger>
-              <TabsTrigger value="arquivados">Arquivados</TabsTrigger>
-            </TabsList>
-          </Tabs>
-          
-          <div className="flex gap-2">
-            <div className="relative flex-1 min-w-[200px]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input 
-                type="text" 
-                placeholder="Buscar clientes..." 
-                className="pl-10"
-              />
+        {/* Tabs e conteúdo */}
+        <div className="mt-6">
+          <Tabs defaultValue="todos" onValueChange={setActiveTab}>
+            <div className="flex flex-col md:flex-row justify-between gap-4">
+              <TabsList>
+                <TabsTrigger value="todos">Todos</TabsTrigger>
+                <TabsTrigger value="pessoa_fisica">Pessoa Física</TabsTrigger>
+                <TabsTrigger value="pessoa_juridica">Pessoa Jurídica</TabsTrigger>
+                <TabsTrigger value="arquivados">Arquivados</TabsTrigger>
+              </TabsList>
+              
+              <div className="flex gap-2">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input 
+                    type="text" 
+                    placeholder="Buscar clientes..." 
+                    className="pl-10"
+                  />
+                </div>
+                <Button variant="outline" size="icon">
+                  <Filter className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
-            <Button variant="outline" size="icon">
-              <Filter className="h-4 w-4" />
-            </Button>
-          </div>
+              
+            {/* Tab Content: Todos */}
+            <TabsContent value="todos" className="mt-6 space-y-4">
+              <Card className="overflow-hidden">
+                <CardHeader className="py-4">
+                  <div className="flex justify-between items-center">
+                    <CardTitle className="text-lg font-sans">Listagem de Clientes</CardTitle>
+                    <div className="text-sm text-muted-foreground">
+                      Mostrando 25 de 246 clientes
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="grid grid-cols-1 divide-y divide-background">
+                    {/* Example clients - will be replaced with actual data */}
+                    <ClienteListItem 
+                      nome="Maria Silva"
+                      tipo="PF"
+                      documento="123.456.789-00" 
+                      telefone="(11) 98765-4321"
+                      origem="Indicação"
+                      processos={2}
+                      status="Ativo"
+                    />
+                    
+                    <ClienteListItem 
+                      nome="João Pereira"
+                      tipo="PF"
+                      documento="987.654.321-00" 
+                      telefone="(11) 91234-5678"
+                      origem="Site"
+                      processos={1}
+                      status="Ativo"
+                    />
+                    
+                    <ClienteListItem 
+                      nome="Tech Inovações Ltda"
+                      tipo="PJ"
+                      documento="12.345.678/0001-90" 
+                      telefone="(11) 3456-7890"
+                      origem="Parceria"
+                      processos={3}
+                      status="Ativo"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+              
+              <div className="flex justify-center mt-6">
+                <nav className="flex items-center space-x-2">
+                  <Button variant="outline" size="icon" disabled>
+                    &lt;
+                  </Button>
+                  <Button variant="outline" size="sm" className="bg-accent text-accent-foreground">1</Button>
+                  <Button variant="outline" size="sm">2</Button>
+                  <Button variant="outline" size="sm">3</Button>
+                  <Button variant="outline" size="icon">
+                    &gt;
+                  </Button>
+                </nav>
+              </div>
+            </TabsContent>
+            
+            {/* Tab Content: Pessoa Física */}
+            <TabsContent value="pessoa_fisica" className="mt-6">
+              <Card className="overflow-hidden">
+                <CardHeader className="py-4">
+                  <div className="flex justify-between items-center">
+                    <CardTitle className="text-lg font-sans">Clientes Pessoa Física</CardTitle>
+                    <div className="text-sm text-muted-foreground">
+                      Mostrando 15 de 182 clientes
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="grid grid-cols-1 divide-y divide-background">
+                    <ClienteListItem 
+                      nome="Maria Silva"
+                      tipo="PF"
+                      documento="123.456.789-00" 
+                      telefone="(11) 98765-4321"
+                      origem="Indicação"
+                      processos={2}
+                      status="Ativo"
+                    />
+                    
+                    <ClienteListItem 
+                      nome="João Pereira"
+                      tipo="PF"
+                      documento="987.654.321-00" 
+                      telefone="(11) 91234-5678"
+                      origem="Site"
+                      processos={1}
+                      status="Ativo"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+            
+            {/* Tab Content: Pessoa Jurídica */}
+            <TabsContent value="pessoa_juridica" className="mt-6">
+              <Card className="overflow-hidden">
+                <CardHeader className="py-4">
+                  <div className="flex justify-between items-center">
+                    <CardTitle className="text-lg font-sans">Clientes Pessoa Jurídica</CardTitle>
+                    <div className="text-sm text-muted-foreground">
+                      Mostrando 10 de 64 clientes
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="grid grid-cols-1 divide-y divide-background">
+                    <ClienteListItem 
+                      nome="Tech Inovações Ltda"
+                      tipo="PJ"
+                      documento="12.345.678/0001-90" 
+                      telefone="(11) 3456-7890"
+                      origem="Parceria"
+                      processos={3}
+                      status="Ativo"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+            
+            {/* Tab Content: Arquivados */}
+            <TabsContent value="arquivados" className="mt-6">
+              <Card className="overflow-hidden">
+                <CardHeader className="py-4">
+                  <div className="flex justify-between items-center">
+                    <CardTitle className="text-lg font-sans">Clientes Arquivados</CardTitle>
+                    <div className="text-sm text-muted-foreground">
+                      Mostrando 5 de 12 clientes arquivados
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="grid grid-cols-1 divide-y divide-background">
+                    <ClienteListItem 
+                      nome="Pedro Alves"
+                      tipo="PF"
+                      documento="111.222.333-44" 
+                      telefone="(11) 98888-7777"
+                      origem="Indicação"
+                      processos={0}
+                      status="Arquivado"
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
         </div>
-        
-        {/* Content */}
-        <TabsContent value="todos" className="mt-6 space-y-4">
-          <Card className="overflow-hidden">
-            <CardHeader className="py-4">
-              <div className="flex justify-between items-center">
-                <CardTitle className="text-lg font-sans">Listagem de Clientes</CardTitle>
-                <div className="text-sm text-muted-foreground">
-                  Mostrando 25 de 246 clientes
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="grid grid-cols-1 divide-y divide-background">
-                {/* Example clients - will be replaced with actual data */}
-                <ClienteListItem 
-                  nome="Maria Silva"
-                  tipo="PF"
-                  documento="123.456.789-00" 
-                  telefone="(11) 98765-4321"
-                  origem="Indicação"
-                  processos={2}
-                  status="Ativo"
-                />
-                
-                <ClienteListItem 
-                  nome="João Pereira"
-                  tipo="PF"
-                  documento="987.654.321-00" 
-                  telefone="(11) 91234-5678"
-                  origem="Site"
-                  processos={1}
-                  status="Ativo"
-                />
-                
-                <ClienteListItem 
-                  nome="Tech Inovações Ltda"
-                  tipo="PJ"
-                  documento="12.345.678/0001-90" 
-                  telefone="(11) 3456-7890"
-                  origem="Parceria"
-                  processos={3}
-                  status="Ativo"
-                />
-                
-                <ClienteListItem 
-                  nome="Ana Costa"
-                  tipo="PF"
-                  documento="456.789.123-00" 
-                  telefone="(11) 97890-1234"
-                  origem="Redes Sociais"
-                  processos={1}
-                  status="Inativo"
-                />
-                
-                <ClienteListItem 
-                  nome="Comércio Paulista Ltda"
-                  tipo="PJ"
-                  documento="98.765.432/0001-10" 
-                  telefone="(11) 2345-6789"
-                  origem="Indicação"
-                  processos={2}
-                  status="Ativo"
-                />
-              </div>
-            </CardContent>
-          </Card>
-          
-          <div className="flex justify-center mt-6">
-            <nav className="flex items-center space-x-2">
-              <Button variant="outline" size="icon" disabled>
-                &lt;
-              </Button>
-              <Button variant="outline" size="sm" className="bg-accent text-accent-foreground">1</Button>
-              <Button variant="outline" size="sm">2</Button>
-              <Button variant="outline" size="sm">3</Button>
-              <Button variant="outline" size="icon">
-                &gt;
-              </Button>
-            </nav>
-          </div>
-        </TabsContent>
-        
-        <TabsContent value="pessoa_fisica" className="mt-6">
-          {/* Conteúdo similar ao da aba "todos", mas filtrado para pessoa física */}
-          <Card className="overflow-hidden">
-            <CardHeader className="py-4">
-              <div className="flex justify-between items-center">
-                <CardTitle className="text-lg font-sans">Clientes Pessoa Física</CardTitle>
-                <div className="text-sm text-muted-foreground">
-                  Mostrando 15 de 182 clientes
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="grid grid-cols-1 divide-y divide-background">
-                <ClienteListItem 
-                  nome="Maria Silva"
-                  tipo="PF"
-                  documento="123.456.789-00" 
-                  telefone="(11) 98765-4321"
-                  origem="Indicação"
-                  processos={2}
-                  status="Ativo"
-                />
-                
-                <ClienteListItem 
-                  nome="João Pereira"
-                  tipo="PF"
-                  documento="987.654.321-00" 
-                  telefone="(11) 91234-5678"
-                  origem="Site"
-                  processos={1}
-                  status="Ativo"
-                />
-                
-                <ClienteListItem 
-                  nome="Ana Costa"
-                  tipo="PF"
-                  documento="456.789.123-00" 
-                  telefone="(11) 97890-1234"
-                  origem="Redes Sociais"
-                  processos={1}
-                  status="Inativo"
-                />
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-        
-        <TabsContent value="pessoa_juridica" className="mt-6">
-          {/* Conteúdo similar ao da aba "todos", mas filtrado para pessoa jurídica */}
-          <Card className="overflow-hidden">
-            <CardHeader className="py-4">
-              <div className="flex justify-between items-center">
-                <CardTitle className="text-lg font-sans">Clientes Pessoa Jurídica</CardTitle>
-                <div className="text-sm text-muted-foreground">
-                  Mostrando 10 de 64 clientes
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="grid grid-cols-1 divide-y divide-background">
-                <ClienteListItem 
-                  nome="Tech Inovações Ltda"
-                  tipo="PJ"
-                  documento="12.345.678/0001-90" 
-                  telefone="(11) 3456-7890"
-                  origem="Parceria"
-                  processos={3}
-                  status="Ativo"
-                />
-                
-                <ClienteListItem 
-                  nome="Comércio Paulista Ltda"
-                  tipo="PJ"
-                  documento="98.765.432/0001-10" 
-                  telefone="(11) 2345-6789"
-                  origem="Indicação"
-                  processos={2}
-                  status="Ativo"
-                />
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-        
-        <TabsContent value="arquivados" className="mt-6">
-          <Card className="overflow-hidden">
-            <CardHeader className="py-4">
-              <div className="flex justify-between items-center">
-                <CardTitle className="text-lg font-sans">Clientes Arquivados</CardTitle>
-                <div className="text-sm text-muted-foreground">
-                  Mostrando 5 de 12 clientes arquivados
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="grid grid-cols-1 divide-y divide-background">
-                <ClienteListItem 
-                  nome="Pedro Alves"
-                  tipo="PF"
-                  documento="111.222.333-44" 
-                  telefone="(11) 98888-7777"
-                  origem="Indicação"
-                  processos={0}
-                  status="Arquivado"
-                />
-                
-                <ClienteListItem 
-                  nome="Antiga Comércio Ltda"
-                  tipo="PJ"
-                  documento="11.222.333/0001-44" 
-                  telefone="(11) 2222-3333"
-                  origem="Site"
-                  processos={0}
-                  status="Arquivado"
-                />
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
       </main>
     </div>
   );
