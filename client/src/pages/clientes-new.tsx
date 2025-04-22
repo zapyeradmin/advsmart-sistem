@@ -31,24 +31,89 @@ import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, getQueryFn, queryClient } from "@/lib/queryClient";
 
+// Definição de interfaces para tipos de dados
+interface EstadoCivil {
+  id: number;
+  nome: string;
+}
+
+interface Sexo {
+  id: number;
+  nome: string;
+}
+
+interface Origem {
+  id: number;
+  nome: string;
+}
+
+interface Parceiro {
+  id: number;
+  nome_completo: string;
+  papel: string;
+}
+
+// Interfaces para os clientes
+interface ClientePF {
+  id: number;
+  cpf: string;
+  nome_completo: string;
+  origem_id: number | null;
+  parceiro_id: number | null;
+  telefone_whatsapp: string;
+  email?: string;
+  data_nascimento?: string;
+  sexo_id?: number;
+  estado_civil_id?: number;
+  profissao?: string;
+  cep?: string;
+  endereco?: string;
+  complemento?: string;
+  bairro?: string;
+  cidade?: string;
+  estado?: string;
+  observacoes?: string;
+}
+
+interface ClientePJ {
+  id: number;
+  cnpj: string;
+  razao_social: string;
+  origem_id: number | null;
+  parceiro_id: number | null;
+  telefone_whatsapp: string;
+  email?: string;
+  nome_fantasia?: string;
+  inscricao_estadual?: string;
+  ramo_atividade?: string;
+  data_fundacao?: string;
+  cep?: string;
+  endereco?: string;
+  complemento?: string;
+  bairro?: string;
+  cidade?: string;
+  estado?: string;
+  observacoes?: string;
+}
+
 function ClientesPage() {
   // Usar React Query para buscar as opções do banco de dados
-  const { data: estadosCivis = [] } = useQuery({
+  const { data: estadosCivis = [] } = useQuery<EstadoCivil[]>({
     queryKey: ["/api/referencias/estados-civis"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
 
-  const { data: sexos = [] } = useQuery({
+  const { data: sexos = [] } = useQuery<Sexo[]>({
     queryKey: ["/api/referencias/sexos"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
 
-  const { data: origens = [] } = useQuery({
+  const { data: origens = [] } = useQuery<Origem[]>({
     queryKey: ["/api/referencias/origens"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
 
-  const { data: parceiros = [] } = useQuery({
+  const { data: parceiros = [] } = useQuery<Parceiro[]>({
     queryKey: ["/api/referencias/parceiros"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
@@ -257,12 +322,12 @@ function ClientesPage() {
   });
   
   // Consultas para buscar listas de clientes
-  const { data: clientesPF = [] } = useQuery({
+  const { data: clientesPF = [] } = useQuery<ClientePF[]>({
     queryKey: ["/api/clientes/pf"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
   
-  const { data: clientesPJ = [] } = useQuery({
+  const { data: clientesPJ = [] } = useQuery<ClientePJ[]>({
     queryKey: ["/api/clientes/pj"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
