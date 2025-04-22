@@ -27,7 +27,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { formatCurrency, formatCPF, formatCNPJ, formatPhone, formatCEP } from "@/lib/utils";
-import { estadoCivilEnum, sexoEnum, origemClienteEnum } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, getQueryFn, queryClient } from "@/lib/queryClient";
 
 // Opções para os selects
 const opcoesEstadoCivil = [
@@ -171,20 +173,170 @@ export default function ClientesPage() {
     }
   };
   
+  // React Query mutations para cadastrar clientes
+  const { toast } = useToast();
+  const { mutate: cadastrarClientePF, isPending: isPendingPF } = useMutation({
+    mutationFn: async (clienteData: typeof formPF) => {
+      const res = await apiRequest("POST", "/api/clientes/pf", clienteData);
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Cliente cadastrado com sucesso",
+        description: "O cliente pessoa física foi registrado no sistema",
+        variant: "default",
+      });
+      setDialogNovoClientePF(false);
+      // Limpar o formulário
+      setFormPF({
+        foto: "",
+        cpf: "",
+        nome_completo: "",
+        origem_id: "",
+        parceiro_id: "",
+        renda: "",
+        nome_mae: "",
+        naturalidade: "",
+        documentos: "",
+        anotacoes: "",
+        rg: "",
+        data_nascimento: "",
+        estado_civil_id: "",
+        profissao: "",
+        sexo_id: "",
+        nacionalidade: "",
+        telefone_whatsapp: "",
+        email: "",
+        cep: "",
+        pais: "Brasil",
+        endereco: "",
+        cidade: "",
+        estado: ""
+      });
+      // Atualizar a lista de clientes
+      queryClient.invalidateQueries({ queryKey: ["/api/clientes/pf"] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erro ao cadastrar cliente",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+  
+  const { mutate: cadastrarClientePJ, isPending: isPendingPJ } = useMutation({
+    mutationFn: async (clienteData: typeof formPJ) => {
+      const res = await apiRequest("POST", "/api/clientes/pj", clienteData);
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Cliente cadastrado com sucesso",
+        description: "O cliente pessoa jurídica foi registrado no sistema",
+        variant: "default",
+      });
+      setDialogNovoClientePJ(false);
+      // Limpar o formulário
+      setFormPJ({
+        foto: "",
+        cnpj: "",
+        razao_social: "",
+        nome_fantasia: "",
+        nome_empresario: "",
+        cpf_empresario: "",
+        ramo_atividade: "",
+        origem_id: "",
+        parceiro_id: "",
+        faturamento: "",
+        data_constituicao: "",
+        documentos: "",
+        anotacoes: "",
+        telefone_whatsapp: "",
+        email: "",
+        cep: "",
+        pais: "Brasil",
+        endereco: "",
+        cidade: "",
+        estado: ""
+      });
+      // Atualizar a lista de clientes
+      queryClient.invalidateQueries({ queryKey: ["/api/clientes/pj"] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erro ao cadastrar cliente",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+  
+  // Consultas para buscar listas de clientes
+  const { data: clientesPF = [] } = useQuery({
+    queryKey: ["/api/clientes/pf"],
+    queryFn: getQueryFn({ on401: "returnNull" }),
+  });
+  
+  const { data: clientesPJ = [] } = useQuery({
+    queryKey: ["/api/clientes/pj"],
+    queryFn: getQueryFn({ on401: "returnNull" }),
+  });
+  
   // Função para lidar com o envio do formulário de pessoa física
   const handleSubmitPF = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Dados do formulário PF:", formPF);
-    // Aqui você enviaria os dados para o backend
-    setDialogNovoClientePF(false);
+    
+    // Validar CPF (deve ter 11 dígitos)
+    if (formPF.cpf.length !== 11) {
+      toast({
+        title: "CPF inválido",
+        description: "O CPF deve ter 11 dígitos",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Validar e-mail
+    if (!formPF.email.includes('@') || !formPF.email.includes('.')) {
+      toast({
+        title: "E-mail inválido",
+        description: "Informe um endereço de e-mail válido",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Enviar para o backend
+    cadastrarClientePF(formPF);
   };
   
   // Função para lidar com o envio do formulário de pessoa jurídica
   const handleSubmitPJ = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Dados do formulário PJ:", formPJ);
-    // Aqui você enviaria os dados para o backend
-    setDialogNovoClientePJ(false);
+    
+    // Validar CNPJ (deve ter 14 dígitos)
+    if (formPJ.cnpj.length !== 14) {
+      toast({
+        title: "CNPJ inválido",
+        description: "O CNPJ deve ter 14 dígitos",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Validar e-mail
+    if (!formPJ.email.includes('@') || !formPJ.email.includes('.')) {
+      toast({
+        title: "E-mail inválido",
+        description: "Informe um endereço de e-mail válido",
+        variant: "destructive",
+      });
+      return;
+    }
+    
+    // Enviar para o backend
+    cadastrarClientePJ(formPJ);
   };
 
   return (
@@ -796,10 +948,19 @@ export default function ClientesPage() {
             </div>
             
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setDialogNovoClientePF(false)}>
+              <Button type="button" variant="outline" onClick={() => setDialogNovoClientePF(false)} disabled={isPendingPF}>
                 Cancelar
               </Button>
-              <Button type="submit">Cadastrar Cliente</Button>
+              <Button type="submit" disabled={isPendingPF}>
+                {isPendingPF ? (
+                  <>
+                    <span className="mr-2">Cadastrando...</span>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-background border-t-transparent"></span>
+                  </>
+                ) : (
+                  "Cadastrar Cliente"
+                )}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -1122,10 +1283,19 @@ export default function ClientesPage() {
             </div>
             
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setDialogNovoClientePJ(false)}>
+              <Button type="button" variant="outline" onClick={() => setDialogNovoClientePJ(false)} disabled={isPendingPJ}>
                 Cancelar
               </Button>
-              <Button type="submit">Cadastrar Cliente</Button>
+              <Button type="submit" disabled={isPendingPJ}>
+                {isPendingPJ ? (
+                  <>
+                    <span className="mr-2">Cadastrando...</span>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-background border-t-transparent"></span>
+                  </>
+                ) : (
+                  "Cadastrar Cliente"
+                )}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>
