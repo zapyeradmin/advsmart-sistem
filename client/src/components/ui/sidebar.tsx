@@ -32,16 +32,16 @@ interface SidebarLinkProps {
 const SidebarLink = ({ href, icon, children, active, onClick }: SidebarLinkProps) => {
   return (
     <Link href={href}>
-      <a
+      <div
         className={cn(
-          "flex items-center px-4 py-3 hover:bg-background rounded-r-lg font-medium transition-colors",
+          "flex items-center px-4 py-3 hover:bg-background rounded-r-lg font-medium transition-colors cursor-pointer",
           active ? "bg-accent text-accent-foreground" : "text-foreground"
         )}
         onClick={onClick}
       >
         <div className="w-5 text-center mr-3">{icon}</div>
         <span>{children}</span>
-      </a>
+      </div>
     </Link>
   );
 };
