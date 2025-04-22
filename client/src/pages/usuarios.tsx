@@ -279,13 +279,13 @@ const UsuariosPage: React.FC = () => {
     }
     
     // Filtro de cargo
-    if (cargoFiltro) {
-      resultado = resultado.filter(usuario => usuario.cargo === cargoFiltro);
+    if (cargoFiltro && cargoFiltro !== "todos_cargos") {
+      resultado = resultado.filter(usuario => usuario.cargo === cargoFiltro as CargoTipo);
     }
     
     // Filtro de status
-    if (statusFiltro) {
-      resultado = resultado.filter(usuario => usuario.status === statusFiltro);
+    if (statusFiltro && statusFiltro !== "todos_status") {
+      resultado = resultado.filter(usuario => usuario.status === statusFiltro as StatusUsuario);
     }
     
     // Ordenação
