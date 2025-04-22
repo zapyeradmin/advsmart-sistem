@@ -349,6 +349,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Converte campos numéricos se necessário
       const dadosAtualizados: any = { ...req.body };
       
+      // Sempre manter o CPF original
+      if (dadosAtualizados.cpf === "" || dadosAtualizados.cpf === null || dadosAtualizados.cpf === undefined) {
+        dadosAtualizados.cpf = clienteExistente.cpf;
+      }
+      
       // Conversão de campos numéricos que podem vir como string
       if (dadosAtualizados.origem_id !== undefined) {
         dadosAtualizados.origem_id = dadosAtualizados.origem_id === null ? null : 
@@ -485,6 +490,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Converte campos numéricos se necessário
       const dadosAtualizados: any = { ...req.body };
+      
+      // Sempre manter o CNPJ original
+      if (dadosAtualizados.cnpj === "" || dadosAtualizados.cnpj === null || dadosAtualizados.cnpj === undefined) {
+        dadosAtualizados.cnpj = clienteExistente.cnpj;
+      }
       
       // Conversão de campos numéricos que podem vir como string
       if (dadosAtualizados.origem_id !== undefined) {

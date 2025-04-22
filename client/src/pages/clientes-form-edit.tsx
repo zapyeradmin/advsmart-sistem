@@ -124,6 +124,7 @@ export default function ClienteFormEdit({
     defaultValues: clienteDetalhado && tipo === "PF" ? {
       ...clienteDetalhado,
       // Converter valores para o formato correto
+      cpf: clienteDetalhado.cpf, // Garantir que o CPF seja mantido
       data_nascimento: clienteDetalhado.data_nascimento || "",
       sexo_id: clienteDetalhado.sexo_id || undefined,
       estado_civil_id: clienteDetalhado.estado_civil_id || undefined,
@@ -143,6 +144,7 @@ export default function ClienteFormEdit({
     defaultValues: clienteDetalhado && tipo === "PJ" ? {
       ...clienteDetalhado,
       // Converter valores para o formato correto
+      cnpj: clienteDetalhado.cnpj, // Garantir que o CNPJ seja mantido
       nome_fantasia: clienteDetalhado.nome_fantasia || "",
       inscricao_estadual: clienteDetalhado.inscricao_estadual || "",
       ramo_atividade: clienteDetalhado.ramo_atividade || "",
