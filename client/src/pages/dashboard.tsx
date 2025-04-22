@@ -1,0 +1,544 @@
+import { useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { Sidebar } from "@/components/ui/sidebar";
+import { StatCard } from "@/components/ui/stat-card";
+import { Button } from "@/components/ui/button";
+import { 
+  ChartCard, 
+  CustomAreaChart, 
+  CustomPieChart, 
+  CustomLineChart
+} from "@/components/ui/chart";
+import { 
+  Users, 
+  Briefcase, 
+  BanknoteIcon, 
+  File, 
+  Download, 
+  Plus, 
+  MoreVertical,
+  ChevronRight
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+
+// Sample data for charts (will be replaced with real data in Phase 2)
+const financialData = [
+  { month: "Jan", receitas: 68000, despesas: 38000 },
+  { month: "Fev", receitas: 72000, despesas: 42000 },
+  { month: "Mar", receitas: 80000, despesas: 45000 },
+  { month: "Abr", receitas: 85000, despesas: 43000 },
+  { month: "Mai", receitas: 92000, despesas: 48000 },
+  { month: "Jun", receitas: 100000, despesas: 52000 },
+  { month: "Jul", receitas: 98000, despesas: 58000 },
+  { month: "Ago", receitas: 95000, despesas: 61000 },
+  { month: "Set", receitas: 110000, despesas: 64000 },
+  { month: "Out", receitas: 115000, despesas: 62000 },
+  { month: "Nov", receitas: 120000, despesas: 68000 },
+  { month: "Dez", receitas: 125000, despesas: 72000 }
+];
+
+const statusProcessos = [
+  { name: "Em andamento", value: 64 },
+  { name: "Aguardando", value: 41 },
+  { name: "Em arquivo", value: 28 },
+  { name: "Urgentes", value: 19 }
+];
+
+export default function Dashboard() {
+  const { user } = useAuth();
+
+  return (
+    <div className="flex h-screen overflow-hidden">
+      <Sidebar />
+      
+      <main className="flex-1 overflow-y-auto pt-0 md:pt-0 pb-10 px-4 md:px-6">
+        {/* Header */}
+        <header className="sticky top-0 z-20 backdrop-blur-md bg-background/95 pt-16 md:pt-6 pb-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl md:text-3xl font-sans font-bold">
+                Bem-vindo, {user?.nome_completo?.split(' ')[0] || "Advogado"}
+              </h1>
+              <p className="text-muted-foreground">Resumo de atividades do escritório</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Button variant="outline" className="flex items-center gap-2">
+                <Download className="h-4 w-4" />
+                <span>Exportar dados</span>
+              </Button>
+              <Button className="flex items-center gap-2">
+                <Plus className="h-4 w-4" />
+                <span>Novo processo</span>
+              </Button>
+            </div>
+          </div>
+        </header>
+        
+        {/* Stat Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+          <StatCard
+            title="Clientes ativos"
+            value="246"
+            icon={<Users className="h-4 w-4" />}
+            trend={{ value: 12.4, direction: "up" }}
+            progress={{ current: 246, max: 300, label: "Meta: 300" }}
+            variant="success"
+          />
+          
+          <StatCard
+            title="Processos ativos"
+            value="152"
+            icon={<Briefcase className="h-4 w-4" />}
+            trend={{ value: 8.7, direction: "up" }}
+            footer={
+              <div className="flex justify-between items-center text-sm">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center">
+                    <div className="w-2 h-2 rounded-full bg-emerald-500 mr-1"></div>
+                    <span className="text-muted-foreground">Em andamento</span>
+                  </div>
+                  <div className="flex items-center">
+                    <div className="w-2 h-2 rounded-full bg-accent mr-1"></div>
+                    <span className="text-muted-foreground">Concluídos</span>
+                  </div>
+                </div>
+              </div>
+            }
+          />
+          
+          <StatCard
+            title="Receita mensal"
+            value="R$ 87.350"
+            icon={<BanknoteIcon className="h-4 w-4" />}
+            trend={{ value: 3.2, direction: "down" }}
+          />
+          
+          <StatCard
+            title="Pagamentos pendentes"
+            value="R$ 32.780"
+            icon={<File className="h-4 w-4" />}
+            trend={{ value: 12, direction: "neutral" }}
+            footer={
+              <div className="flex justify-between items-center text-sm">
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center">
+                    <div className="w-2 h-2 rounded-full bg-amber-500 mr-1"></div>
+                    <span className="text-muted-foreground">A vencer</span>
+                  </div>
+                  <div className="flex items-center">
+                    <div className="w-2 h-2 rounded-full bg-red-500 mr-1"></div>
+                    <span className="text-muted-foreground">Atrasados</span>
+                  </div>
+                </div>
+              </div>
+            }
+            variant="warning"
+          />
+        </div>
+        
+        {/* Financial & Process Charts */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
+          <ChartCard 
+            title="Desempenho financeiro" 
+            description="Receitas e despesas dos últimos 12 meses"
+            className="lg:col-span-2"
+          >
+            <div className="flex gap-4 mb-4 flex-wrap">
+              <div className="flex items-center">
+                <div className="w-3 h-3 rounded-full bg-accent mr-2"></div>
+                <span className="text-sm">Receitas</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-3 h-3 rounded-full bg-sky-500 mr-2"></div>
+                <span className="text-sm">Despesas</span>
+              </div>
+            </div>
+            
+            <CustomAreaChart 
+              data={financialData} 
+              xAxisDataKey="month"
+              areas={[
+                { dataKey: "receitas", fill: "rgba(15, 155, 226, 0.1)", stroke: "#0f9be2" },
+                { dataKey: "despesas", fill: "rgba(0, 207, 232, 0.1)", stroke: "#00cfe8" }
+              ]}
+            />
+          </ChartCard>
+          
+          <ChartCard 
+            title="Status dos processos" 
+            action={
+              <Button variant="ghost" size="icon">
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            }
+          >
+            <div className="flex justify-center my-8">
+              <div className="relative w-44 h-44">
+                <CustomPieChart 
+                  data={statusProcessos}
+                  dataKey="value"
+                  nameKey="name"
+                  colors={["#28c76f", "#0f9be2", "#ff9f43", "#ea5455"]}
+                  innerRadius={60}
+                  outerRadius={80}
+                  height={180}
+                />
+                <div className="absolute inset-0 flex items-center justify-center flex-col">
+                  <span className="text-2xl font-bold">152</span>
+                  <span className="text-xs text-muted-foreground">Total</span>
+                </div>
+              </div>
+            </div>
+            
+            <div className="space-y-3 mt-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <div className="w-3 h-3 rounded-full bg-emerald-500 mr-3"></div>
+                  <span>Em andamento</span>
+                </div>
+                <div className="flex items-center">
+                  <span className="font-medium">64</span>
+                  <span className="text-muted-foreground text-sm ml-2">42%</span>
+                </div>
+              </div>
+              
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <div className="w-3 h-3 rounded-full bg-accent mr-3"></div>
+                  <span>Aguardando</span>
+                </div>
+                <div className="flex items-center">
+                  <span className="font-medium">41</span>
+                  <span className="text-muted-foreground text-sm ml-2">27%</span>
+                </div>
+              </div>
+              
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <div className="w-3 h-3 rounded-full bg-amber-500 mr-3"></div>
+                  <span>Em arquivo</span>
+                </div>
+                <div className="flex items-center">
+                  <span className="font-medium">28</span>
+                  <span className="text-muted-foreground text-sm ml-2">18%</span>
+                </div>
+              </div>
+              
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <div className="w-3 h-3 rounded-full bg-red-500 mr-3"></div>
+                  <span>Urgentes</span>
+                </div>
+                <div className="flex items-center">
+                  <span className="font-medium">19</span>
+                  <span className="text-muted-foreground text-sm ml-2">13%</span>
+                </div>
+              </div>
+            </div>
+          </ChartCard>
+        </div>
+        
+        {/* Recent Clients & Pending Payments */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
+          <Card className="bg-secondary shadow-lg">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-lg font-sans font-bold">Clientes recentes</CardTitle>
+              <Button variant="link" className="text-accent h-8 p-0">
+                Ver todos
+              </Button>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <div className="space-y-4">
+                <div className="flex items-center p-3 hover:bg-background/40 rounded-lg transition-colors">
+                  <Avatar className="h-10 w-10 bg-background">
+                    <AvatarFallback className="text-accent">MS</AvatarFallback>
+                  </Avatar>
+                  <div className="ml-3 flex-1">
+                    <p className="font-medium">Maria Silva</p>
+                    <p className="text-xs text-muted-foreground">Pessoa Física • Previdenciário</p>
+                  </div>
+                  <Badge variant="outline" className="bg-accent/10 text-accent">Novo</Badge>
+                </div>
+                
+                <div className="flex items-center p-3 hover:bg-background/40 rounded-lg transition-colors">
+                  <Avatar className="h-10 w-10 bg-background">
+                    <AvatarFallback className="text-amber-500">TI</AvatarFallback>
+                  </Avatar>
+                  <div className="ml-3 flex-1">
+                    <p className="font-medium">Tech Inovações Ltda</p>
+                    <p className="text-xs text-muted-foreground">Pessoa Jurídica • Direito Empresarial</p>
+                  </div>
+                  <Badge variant="outline" className="bg-amber-500/10 text-amber-500">Em andamento</Badge>
+                </div>
+                
+                <div className="flex items-center p-3 hover:bg-background/40 rounded-lg transition-colors">
+                  <Avatar className="h-10 w-10 bg-background">
+                    <AvatarFallback className="text-sky-500">JP</AvatarFallback>
+                  </Avatar>
+                  <div className="ml-3 flex-1">
+                    <p className="font-medium">João Pereira</p>
+                    <p className="text-xs text-muted-foreground">Pessoa Física • Trabalhista</p>
+                  </div>
+                  <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500">Ativo</Badge>
+                </div>
+                
+                <div className="flex items-center p-3 hover:bg-background/40 rounded-lg transition-colors">
+                  <Avatar className="h-10 w-10 bg-background">
+                    <AvatarFallback className="text-red-500">CS</AvatarFallback>
+                  </Avatar>
+                  <div className="ml-3 flex-1">
+                    <p className="font-medium">Construções Santos S.A.</p>
+                    <p className="text-xs text-muted-foreground">Pessoa Jurídica • Tributário</p>
+                  </div>
+                  <Badge variant="outline" className="bg-amber-500/10 text-amber-500">Em análise</Badge>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="bg-secondary shadow-lg lg:col-span-2">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-lg font-sans font-bold">Pagamentos pendentes</CardTitle>
+              <div className="flex items-center gap-2">
+                <select className="bg-background border-0 text-sm rounded-lg py-1.5 pl-3 pr-8 text-foreground">
+                  <option>Este mês</option>
+                  <option>Próximo mês</option>
+                  <option>Todos</option>
+                </select>
+                <Button variant="link" className="text-accent h-8 p-0">
+                  Ver todos
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="text-left text-muted-foreground text-sm border-b border-background/60">
+                      <th className="pb-3 font-medium">Cliente</th>
+                      <th className="pb-3 font-medium">Processo</th>
+                      <th className="pb-3 font-medium">Valor</th>
+                      <th className="pb-3 font-medium">Vencimento</th>
+                      <th className="pb-3 font-medium">Status</th>
+                      <th className="pb-3 font-medium text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-b border-background/30 hover:bg-background/20">
+                      <td className="py-3">
+                        <div className="flex items-center">
+                          <Avatar className="h-8 w-8 bg-background">
+                            <AvatarFallback className="text-accent">MS</AvatarFallback>
+                          </Avatar>
+                          <span className="ml-2 font-medium">Maria Silva</span>
+                        </div>
+                      </td>
+                      <td className="py-3 text-sm">
+                        <div className="flex flex-col">
+                          <span>Previdenciário</span>
+                          <span className="text-muted-foreground text-xs">CNJ: 0000123-45.2022</span>
+                        </div>
+                      </td>
+                      <td className="py-3 font-medium">R$ 2.500,00</td>
+                      <td className="py-3 text-sm">15/07/2023</td>
+                      <td className="py-3">
+                        <Badge variant="outline" className="bg-amber-500/10 text-amber-500">Vence hoje</Badge>
+                      </td>
+                      <td className="py-3 text-right">
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </td>
+                    </tr>
+                    
+                    <tr className="border-b border-background/30 hover:bg-background/20">
+                      <td className="py-3">
+                        <div className="flex items-center">
+                          <Avatar className="h-8 w-8 bg-background">
+                            <AvatarFallback className="text-amber-500">TI</AvatarFallback>
+                          </Avatar>
+                          <span className="ml-2 font-medium">Tech Inovações</span>
+                        </div>
+                      </td>
+                      <td className="py-3 text-sm">
+                        <div className="flex flex-col">
+                          <span>Empresarial</span>
+                          <span className="text-muted-foreground text-xs">CNJ: 0000875-32.2023</span>
+                        </div>
+                      </td>
+                      <td className="py-3 font-medium">R$ 5.800,00</td>
+                      <td className="py-3 text-sm">12/07/2023</td>
+                      <td className="py-3">
+                        <Badge variant="outline" className="bg-red-500/10 text-red-500">Em atraso</Badge>
+                      </td>
+                      <td className="py-3 text-right">
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </td>
+                    </tr>
+                    
+                    <tr className="border-b border-background/30 hover:bg-background/20">
+                      <td className="py-3">
+                        <div className="flex items-center">
+                          <Avatar className="h-8 w-8 bg-background">
+                            <AvatarFallback className="text-sky-500">JP</AvatarFallback>
+                          </Avatar>
+                          <span className="ml-2 font-medium">João Pereira</span>
+                        </div>
+                      </td>
+                      <td className="py-3 text-sm">
+                        <div className="flex flex-col">
+                          <span>Trabalhista</span>
+                          <span className="text-muted-foreground text-xs">CNJ: 0000432-78.2023</span>
+                        </div>
+                      </td>
+                      <td className="py-3 font-medium">R$ 1.750,00</td>
+                      <td className="py-3 text-sm">22/07/2023</td>
+                      <td className="py-3">
+                        <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500">Em dia</Badge>
+                      </td>
+                      <td className="py-3 text-right">
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </td>
+                    </tr>
+                    
+                    <tr className="border-b border-background/30 hover:bg-background/20">
+                      <td className="py-3">
+                        <div className="flex items-center">
+                          <Avatar className="h-8 w-8 bg-background">
+                            <AvatarFallback className="text-red-500">CS</AvatarFallback>
+                          </Avatar>
+                          <span className="ml-2 font-medium">Construções Santos</span>
+                        </div>
+                      </td>
+                      <td className="py-3 text-sm">
+                        <div className="flex flex-col">
+                          <span>Tributário</span>
+                          <span className="text-muted-foreground text-xs">CNJ: 0000654-21.2023</span>
+                        </div>
+                      </td>
+                      <td className="py-3 font-medium">R$ 7.200,00</td>
+                      <td className="py-3 text-sm">30/07/2023</td>
+                      <td className="py-3">
+                        <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500">Em dia</Badge>
+                      </td>
+                      <td className="py-3 text-right">
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+        
+        {/* Upcoming Deadlines & Quick Actions */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
+          <Card className="bg-secondary shadow-lg lg:col-span-2">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-lg font-sans font-bold">Prazos próximos</CardTitle>
+              <Button variant="link" className="text-accent h-8 p-0">
+                Ver calendário
+              </Button>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <div className="space-y-3">
+                <div className="flex items-center p-3 hover:bg-background/40 rounded-lg border-l-4 border-red-500">
+                  <div className="ml-2 flex-1">
+                    <div className="flex items-center justify-between">
+                      <p className="font-medium">Audiência - Maria Silva</p>
+                      <span className="text-xs text-red-500 font-medium">Hoje</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">Processo n° 0000123-45.2022 - 15:30h</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center p-3 hover:bg-background/40 rounded-lg border-l-4 border-amber-500">
+                  <div className="ml-2 flex-1">
+                    <div className="flex items-center justify-between">
+                      <p className="font-medium">Prazo Recursal - Tech Inovações</p>
+                      <span className="text-xs text-amber-500 font-medium">Amanhã</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">Processo n° 0000875-32.2023</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center p-3 hover:bg-background/40 rounded-lg border-l-4 border-sky-500">
+                  <div className="ml-2 flex-1">
+                    <div className="flex items-center justify-between">
+                      <p className="font-medium">Entrega documentos - Construções Santos</p>
+                      <span className="text-xs text-sky-500 font-medium">Em 3 dias</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">Processo n° 0000654-21.2023</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center p-3 hover:bg-background/40 rounded-lg border-l-4 border-accent">
+                  <div className="ml-2 flex-1">
+                    <div className="flex items-center justify-between">
+                      <p className="font-medium">Perícia - João Pereira</p>
+                      <span className="text-xs text-accent font-medium">Em 5 dias</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">Processo n° 0000432-78.2023 - 09:00h</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="bg-secondary shadow-lg">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg font-sans font-bold">Ações rápidas</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <div className="grid grid-cols-2 gap-3">
+                <Button variant="outline" className="h-auto py-4 bg-background hover:bg-accent/10 flex flex-col items-center">
+                  <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center text-accent mb-2">
+                    <Users className="h-5 w-5" />
+                  </div>
+                  <span className="text-sm font-medium">Novo cliente</span>
+                </Button>
+                
+                <Button variant="outline" className="h-auto py-4 bg-background hover:bg-accent/10 flex flex-col items-center">
+                  <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center text-accent mb-2">
+                    <Briefcase className="h-5 w-5" />
+                  </div>
+                  <span className="text-sm font-medium">Novo processo</span>
+                </Button>
+                
+                <Button variant="outline" className="h-auto py-4 bg-background hover:bg-accent/10 flex flex-col items-center">
+                  <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center text-accent mb-2">
+                    <Calendar className="h-5 w-5" />
+                  </div>
+                  <span className="text-sm font-medium">Agendar</span>
+                </Button>
+                
+                <Button variant="outline" className="h-auto py-4 bg-background hover:bg-accent/10 flex flex-col items-center">
+                  <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center text-accent mb-2">
+                    <File className="h-5 w-5" />
+                  </div>
+                  <span className="text-sm font-medium">Lançar pagto.</span>
+                </Button>
+                
+                <Button variant="outline" className="h-auto py-4 bg-background hover:bg-accent/10 flex flex-col items-center col-span-2">
+                  <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center text-accent mb-2">
+                    <PieChart className="h-5 w-5" />
+                  </div>
+                  <span className="text-sm font-medium">Relatórios</span>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </main>
+    </div>
+  );
+}

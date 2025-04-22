@@ -1,0 +1,313 @@
+import { 
+  pgTable, 
+  text, 
+  serial, 
+  integer, 
+  boolean, 
+  decimal, 
+  date, 
+  pgEnum,
+  varchar,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+import { relations } from "drizzle-orm";
+
+// Users table for authentication
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+  nome_completo: text("nome_completo").notNull(),
+  email: text("email").notNull().unique(),
+  papel: text("papel").default("usuario").notNull(),
+});
+
+export const insertUserSchema = createInsertSchema(users).pick({
+  username: true,
+  password: true,
+  nome_completo: true,
+  email: true,
+  papel: true,
+});
+
+// Enum tables
+export const estadoCivilEnum = pgEnum("estado_civil", [
+  "solteiro", "casado", "separado", "divorciado", "viuvo", "uniao_estavel"
+]);
+
+export const sexoEnum = pgEnum("sexo", [
+  "mulher", "homem", "mulher_trans", "travesti", "homem_trans", "nao_binario", "outros"
+]);
+
+export const origemClienteEnum = pgEnum("origem_cliente", [
+  "parceiro_advogado", "captador", "ltv", "redes_sociais", "anuncio", "outras"
+]);
+
+export const situacaoPagamentoEnum = pgEnum("situacao_pagamento", [
+  "em_dia", "proxima_pagamento", "vence_hoje", "em_atraso", "super_atrasada", "quitada"
+]);
+
+export const tipoProcessoEnum = pgEnum("tipo_processo", [
+  "processo", "processo_exito", "processo_hibrido"
+]);
+
+// Supporting tables
+export const estadoCivil = pgTable("estado_civil", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 50 }).notNull(),
+});
+
+export const sexo = pgTable("sexo", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 50 }).notNull(),
+});
+
+export const origemCliente = pgTable("origem_cliente", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 50 }).notNull(),
+});
+
+export const parceiros = pgTable("parceiros", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 100 }).notNull(),
+});
+
+export const destino = pgTable("destino", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 50 }).notNull(),
+});
+
+export const grupoAcao = pgTable("grupo_acao", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 50 }).notNull(),
+});
+
+export const especie = pgTable("especie", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 100 }).notNull(),
+  grupo_acao_id: integer("grupo_acao_id").references(() => grupoAcao.id),
+});
+
+export const escritorio = pgTable("escritorio", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 50 }).notNull(),
+});
+
+export const tipoAcao = pgTable("tipo_acao", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 100 }).notNull(),
+});
+
+export const fase = pgTable("fase", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 100 }).notNull(),
+});
+
+export const etapa = pgTable("etapa", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 100 }).notNull(),
+});
+
+export const andamentoProcesso = pgTable("andamento_processo", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 100 }).notNull(),
+});
+
+export const tipoPagamento = pgTable("tipo_pagamento", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 100 }).notNull(),
+});
+
+export const formaPagamento = pgTable("forma_pagamento", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 100 }).notNull(),
+});
+
+export const opcaoPagamento = pgTable("opcao_pagamento", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 100 }).notNull(),
+});
+
+export const opcaoBancariaRecebimento = pgTable("opcao_bancaria_recebimento", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 100 }).notNull(),
+});
+
+export const opcaoBancariaPagamento = pgTable("opcao_bancaria_pagamento", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 100 }).notNull(),
+});
+
+// Main tables
+export const clientesPF = pgTable("clientes_pf", {
+  id: serial("id").primaryKey(),
+  foto: text("foto"),
+  cpf: varchar("cpf", { length: 11 }).notNull().unique(),
+  nome_completo: varchar("nome_completo", { length: 255 }).notNull(),
+  origem_id: integer("origem_id").references(() => origemCliente.id),
+  parceiro_id: integer("parceiro_id").references(() => parceiros.id),
+  renda: decimal("renda", { precision: 10, scale: 2 }),
+  nome_mae: varchar("nome_mae", { length: 255 }),
+  naturalidade: varchar("naturalidade", { length: 100 }),
+  documentos: text("documentos"),
+  anotacoes: text("anotacoes"),
+  rg: varchar("rg", { length: 20 }),
+  data_nascimento: date("data_nascimento"),
+  estado_civil_id: integer("estado_civil_id").references(() => estadoCivil.id),
+  profissao: varchar("profissao", { length: 100 }),
+  sexo_id: integer("sexo_id").references(() => sexo.id),
+  nacionalidade: varchar("nacionalidade", { length: 100 }),
+  telefone_whatsapp: varchar("telefone_whatsapp", { length: 15 }),
+  email: varchar("email", { length: 255 }),
+  cep: varchar("cep", { length: 9 }),
+  pais: varchar("pais", { length: 100 }),
+  endereco: varchar("endereco", { length: 255 }),
+  cidade: varchar("cidade", { length: 100 }),
+  estado: varchar("estado", { length: 2 }),
+});
+
+export const clientesPJ = pgTable("clientes_pj", {
+  id: serial("id").primaryKey(),
+  foto: text("foto"),
+  cnpj: varchar("cnpj", { length: 14 }).notNull().unique(),
+  razao_social: varchar("razao_social", { length: 255 }).notNull(),
+  nome_fantasia: varchar("nome_fantasia", { length: 255 }),
+  nome_empresario: varchar("nome_empresario", { length: 255 }),
+  cpf_empresario: varchar("cpf_empresario", { length: 11 }).unique(),
+  ramo_atividade: varchar("ramo_atividade", { length: 100 }),
+  origem_id: integer("origem_id").references(() => origemCliente.id),
+  parceiro_id: integer("parceiro_id").references(() => parceiros.id),
+  faturamento: decimal("faturamento", { precision: 10, scale: 2 }),
+  data_constituicao: date("data_constituicao"),
+  documentos: text("documentos"),
+  anotacoes: text("anotacoes"),
+  telefone_whatsapp: varchar("telefone_whatsapp", { length: 15 }),
+  email: varchar("email", { length: 255 }),
+  cep: varchar("cep", { length: 9 }),
+  pais: varchar("pais", { length: 100 }),
+  endereco: varchar("endereco", { length: 255 }),
+  cidade: varchar("cidade", { length: 100 }),
+  estado: varchar("estado", { length: 2 }),
+});
+
+export const processos = pgTable("processos", {
+  id: serial("id").primaryKey(),
+  tipo_processo: text("tipo_processo", { enum: ["Processo", "Processo_Êxito", "Processo_Híbrido"] }).notNull(),
+  cliente_tipo: text("cliente_tipo", { enum: ["PF", "PJ"] }).notNull(),
+  cliente_id: integer("cliente_id").notNull(),
+  partes_envolvidas: text("partes_envolvidas"),
+  anotacoes: text("anotacoes"),
+  grupo_acao_id: integer("grupo_acao_id").references(() => grupoAcao.id),
+  especie_id: integer("especie_id").references(() => especie.id),
+  escritorio_id: integer("escritorio_id").references(() => escritorio.id),
+  destino_id: integer("destino_id").references(() => destino.id),
+  tipo_acao_id: integer("tipo_acao_id").references(() => tipoAcao.id),
+  fase_id: integer("fase_id").references(() => fase.id),
+  etapa_id: integer("etapa_id").references(() => etapa.id),
+  numero_cnj: varchar("numero_cnj", { length: 25 }).unique(),
+  numero_protocolo: varchar("numero_protocolo", { length: 50 }),
+  processo_originario: varchar("processo_originario", { length: 50 }),
+  data_requerimento: date("data_requerimento"),
+  documentos: text("documentos"),
+  valor_causa: decimal("valor_causa", { precision: 10, scale: 2 }),
+  valor_honorarios: decimal("valor_honorarios", { precision: 10, scale: 2 }),
+  percentual_exito: decimal("percentual_exito", { precision: 5, scale: 2 }),
+  valor_total_causa: decimal("valor_total_causa", { precision: 10, scale: 2 }),
+  tipo_pagamento_id: integer("tipo_pagamento_id").references(() => tipoPagamento.id),
+  forma_pagamento_id: integer("forma_pagamento_id").references(() => formaPagamento.id),
+  opcao_pagamento_id: integer("opcao_pagamento_id").references(() => opcaoPagamento.id),
+  data_vencimento_parcela_1: date("data_vencimento_parcela_1"),
+  data_pagamento_parcela_1: date("data_pagamento_parcela_1"),
+});
+
+export const pagamentos = pgTable("pagamentos", {
+  id: serial("id").primaryKey(),
+  processo_id: integer("processo_id").references(() => processos.id),
+  numero_parcela: integer("numero_parcela").notNull(),
+  valor_parcela: decimal("valor_parcela", { precision: 10, scale: 2 }).notNull(),
+  data_vencimento: date("data_vencimento").notNull(),
+  data_pagamento: date("data_pagamento"),
+  situacao: text("situacao", { enum: ["Em dia", "Próxima do Pagamento", "Vence Hoje", "Em atraso", "Super Atrasada", "Quitada"] }).notNull(),
+  forma_pagamento_id: integer("forma_pagamento_id").references(() => formaPagamento.id),
+  destino_id: integer("destino_id").references(() => destino.id),
+  opcao_bancaria_recebimento_id: integer("opcao_bancaria_recebimento_id").references(() => opcaoBancariaRecebimento.id),
+  comprovante: text("comprovante"),
+  anotacoes: text("anotacoes"),
+});
+
+// Relation definitions
+export const clientesPFRelations = relations(clientesPF, ({ many }) => ({
+  processos: many(processos),
+}));
+
+export const clientesPJRelations = relations(clientesPJ, ({ many }) => ({
+  processos: many(processos),
+}));
+
+export const processosRelations = relations(processos, ({ many, one }) => ({
+  pagamentos: many(pagamentos),
+  grupoAcao: one(grupoAcao, {
+    fields: [processos.grupo_acao_id],
+    references: [grupoAcao.id]
+  }),
+  especie: one(especie, {
+    fields: [processos.especie_id],
+    references: [especie.id]
+  }),
+  escritorio: one(escritorio, {
+    fields: [processos.escritorio_id],
+    references: [escritorio.id]
+  }),
+  destino: one(destino, {
+    fields: [processos.destino_id],
+    references: [destino.id]
+  }),
+  tipoAcao: one(tipoAcao, {
+    fields: [processos.tipo_acao_id],
+    references: [tipoAcao.id]
+  }),
+  fase: one(fase, {
+    fields: [processos.fase_id],
+    references: [fase.id]
+  }),
+  etapa: one(etapa, {
+    fields: [processos.etapa_id],
+    references: [etapa.id]
+  }),
+}));
+
+export const pagamentosRelations = relations(pagamentos, ({ one }) => ({
+  processo: one(processos, {
+    fields: [pagamentos.processo_id],
+    references: [processos.id]
+  }),
+  formaPagamento: one(formaPagamento, {
+    fields: [pagamentos.forma_pagamento_id],
+    references: [formaPagamento.id]
+  }),
+  destino: one(destino, {
+    fields: [pagamentos.destino_id],
+    references: [destino.id]
+  }),
+  opcaoBancariaRecebimento: one(opcaoBancariaRecebimento, {
+    fields: [pagamentos.opcao_bancaria_recebimento_id],
+    references: [opcaoBancariaRecebimento.id]
+  }),
+}));
+
+export const especieRelations = relations(especie, ({ one }) => ({
+  grupoAcao: one(grupoAcao, {
+    fields: [especie.grupo_acao_id],
+    references: [grupoAcao.id]
+  }),
+}));
+
+// Types
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof users.$inferSelect;
+export type ClientePF = typeof clientesPF.$inferSelect;
+export type ClientePJ = typeof clientesPJ.$inferSelect;
+export type Processo = typeof processos.$inferSelect;
+export type Pagamento = typeof pagamentos.$inferSelect;
