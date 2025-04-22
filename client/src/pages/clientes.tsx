@@ -47,10 +47,22 @@ const { data: origens = [] } = useQuery({
   queryFn: getQueryFn({ on401: "returnNull" }),
 });
 
+// Converter origens para o formato esperado pelos componentes Select
+const opcoesOrigemCliente = origens.map((origem: any) => ({
+  value: String(origem.id),
+  label: origem.nome
+}));
+
 const { data: parceiros = [] } = useQuery({
   queryKey: ["/api/referencias/parceiros"],
   queryFn: getQueryFn({ on401: "returnNull" }),
 });
+
+// Converter parceiros (usuários) para o formato esperado pelos componentes Select
+const opcoesParceiros = parceiros.map((parceiro: any) => ({
+  value: String(parceiro.id),
+  label: `${parceiro.nome_completo} (${parceiro.papel})`
+}));
 
 // Lista dos estados brasileiros
 const estadosBrasileiros = [
