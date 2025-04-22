@@ -11,6 +11,7 @@ import ClientesPage from "@/pages/clientes";
 import ProcessosPage from "@/pages/processos";
 import FinanceiroPage from "@/pages/financeiro";
 import RelatoriosPage from "@/pages/relatorios";
+import AgendaPage from "@/pages/agenda";
 import { ProtectedRoute } from "./lib/protected-route";
 import { ThemeProvider } from "next-themes";
 
@@ -24,6 +25,7 @@ function Router() {
       <Route path="/processos" component={ProcessosPage} />
       <Route path="/financeiro" component={FinanceiroPage} />
       <Route path="/relatorios" component={RelatoriosPage} />
+      <Route path="/agenda" component={AgendaPage} />
       <Route component={NotFound} />
     </Switch>
   );
