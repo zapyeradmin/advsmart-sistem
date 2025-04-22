@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { 
   Users as UsersIcon,
   UserPlus,
@@ -261,16 +262,49 @@ const UsuariosPage: React.FC = () => {
   const [ordem, setOrdem] = useState<"asc" | "desc">("asc");
   const [dialogNovoUsuario, setDialogNovoUsuario] = useState(false);
   const [dialogEditarUsuario, setDialogEditarUsuario] = useState(false);
+  const [dialogRedefinirSenha, setDialogRedefinirSenha] = useState(false);
+  const [dialogPermissoes, setDialogPermissoes] = useState(false);
   const [usuarioSelecionado, setUsuarioSelecionado] = useState<Usuario | null>(null);
   
-  // Campo de senha com visualização
+  // Campos de senha com visualização
   const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [mostrarNovaSenha, setMostrarNovaSenha] = useState(false);
+  
+  // Formulários
   const [novoUsuario, setNovoUsuario] = useState({
     nome: "",
     email: "",
     cargo: "assistente" as CargoTipo,
     senha: "",
     confirmarSenha: ""
+  });
+  
+  const [redefinirSenhaForm, setRedefinirSenhaForm] = useState({
+    novaSenha: "",
+    confirmarNovaSenha: ""
+  });
+  
+  // Estado para permissões
+  type Permissoes = {
+    gerenciarUsuarios: boolean;
+    gerenciarClientes: boolean;
+    gerenciarProcessos: boolean;
+    gerenciarFinanceiro: boolean;
+    gerenciarDocumentos: boolean;
+    visualizarRelatorios: boolean;
+    acessoAgenda: boolean;
+    configurarSistema: boolean;
+  };
+  
+  const [permissoes, setPermissoes] = useState<Permissoes>({
+    gerenciarUsuarios: false,
+    gerenciarClientes: false,
+    gerenciarProcessos: false,
+    gerenciarFinanceiro: false,
+    gerenciarDocumentos: false,
+    visualizarRelatorios: false,
+    acessoAgenda: false,
+    configurarSistema: false
   });
 
   // Funções para filtrar e ordenar usuários
@@ -397,6 +431,95 @@ const UsuariosPage: React.FC = () => {
   const abrirDialogEdicao = (usuario: Usuario) => {
     setUsuarioSelecionado(usuario);
     setDialogEditarUsuario(true);
+  };
+  
+  // Abrir dialog para redefinir senha
+  const abrirDialogRedefinirSenha = (usuario: Usuario) => {
+    setUsuarioSelecionado(usuario);
+    setRedefinirSenhaForm({
+      novaSenha: "",
+      confirmarNovaSenha: ""
+    });
+    setDialogRedefinirSenha(true);
+  };
+  
+  // Abrir dialog para gerenciar permissões
+  const abrirDialogPermissoes = (usuario: Usuario) => {
+    setUsuarioSelecionado(usuario);
+    // Aqui em uma aplicação real você carregaria as permissões do usuário do backend
+    // Simulando permissões padrão com base no cargo
+    let permissoesIniciais = {
+      gerenciarUsuarios: false,
+      gerenciarClientes: false,
+      gerenciarProcessos: false,
+      gerenciarFinanceiro: false,
+      gerenciarDocumentos: false,
+      visualizarRelatorios: false,
+      acessoAgenda: false,
+      configurarSistema: false
+    };
+    
+    if (usuario.cargo === "administrador") {
+      // Administrador tem todas as permissões
+      permissoesIniciais = {
+        gerenciarUsuarios: true,
+        gerenciarClientes: true,
+        gerenciarProcessos: true,
+        gerenciarFinanceiro: true,
+        gerenciarDocumentos: true,
+        visualizarRelatorios: true,
+        acessoAgenda: true,
+        configurarSistema: true
+      };
+    } else if (usuario.cargo === "advogado") {
+      // Advogados têm algumas permissões específicas
+      permissoesIniciais.gerenciarClientes = true;
+      permissoesIniciais.gerenciarProcessos = true;
+      permissoesIniciais.gerenciarDocumentos = true;
+      permissoesIniciais.visualizarRelatorios = true;
+      permissoesIniciais.acessoAgenda = true;
+    } else if (usuario.cargo === "financeiro") {
+      // Financeiro tem permissões financeiras
+      permissoesIniciais.gerenciarFinanceiro = true;
+      permissoesIniciais.visualizarRelatorios = true;
+    }
+    
+    setPermissoes(permissoesIniciais);
+    setDialogPermissoes(true);
+  };
+  
+  // Salvar redefinição de senha
+  const salvarRedefinicaoSenha = () => {
+    if (redefinirSenhaForm.novaSenha !== redefinirSenhaForm.confirmarNovaSenha) {
+      // Em uma aplicação real você mostraria um toast de erro aqui
+      console.error("As senhas não coincidem");
+      return;
+    }
+    
+    if (redefinirSenhaForm.novaSenha.length < 6) {
+      // Em uma aplicação real você mostraria um toast de erro aqui
+      console.error("A senha deve ter pelo menos 6 caracteres");
+      return;
+    }
+    
+    // Aqui em uma aplicação real você enviaria a nova senha para o backend
+    console.log(`Senha do usuário ${usuarioSelecionado?.nome} redefinida com sucesso`);
+    
+    // Limpar formulário e fechar dialog
+    setRedefinirSenhaForm({
+      novaSenha: "",
+      confirmarNovaSenha: ""
+    });
+    setDialogRedefinirSenha(false);
+  };
+  
+  // Salvar permissões
+  const salvarPermissoes = () => {
+    // Aqui em uma aplicação real você enviaria as permissões para o backend
+    console.log(`Permissões do usuário ${usuarioSelecionado?.nome} atualizadas com sucesso`, permissoes);
+    
+    // Fechar dialog
+    setDialogPermissoes(false);
   };
 
   // Simular alteração de status de um usuário
@@ -677,11 +800,11 @@ const UsuariosPage: React.FC = () => {
                             <Edit className="h-4 w-4 mr-2" />
                             Editar
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => abrirDialogRedefinirSenha(usuario)}>
                             <KeyRound className="h-4 w-4 mr-2" />
                             Redefinir senha
                           </DropdownMenuItem>
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => abrirDialogPermissoes(usuario)}>
                             <Shield className="h-4 w-4 mr-2" />
                             Permissões
                           </DropdownMenuItem>
@@ -802,6 +925,178 @@ const UsuariosPage: React.FC = () => {
               </DialogFooter>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+      
+      {/* Dialog para redefinir senha */}
+      <Dialog open={dialogRedefinirSenha} onOpenChange={setDialogRedefinirSenha}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Redefinir senha</DialogTitle>
+            <DialogDescription>
+              {usuarioSelecionado && `Defina uma nova senha para ${usuarioSelecionado.nome}.`}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 mt-4">
+            <div className="space-y-2">
+              <Label htmlFor="novaSenha">Nova senha</Label>
+              <div className="relative">
+                <Input 
+                  id="novaSenha" 
+                  type={mostrarNovaSenha ? "text" : "password"}
+                  value={redefinirSenhaForm.novaSenha}
+                  onChange={(e) => setRedefinirSenhaForm({...redefinirSenhaForm, novaSenha: e.target.value})}
+                  placeholder="Digite a nova senha" 
+                  required 
+                />
+                <button
+                  type="button"
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground"
+                  onClick={() => setMostrarNovaSenha(!mostrarNovaSenha)}
+                >
+                  {mostrarNovaSenha ? 
+                    <EyeOff className="h-4 w-4" /> : 
+                    <Eye className="h-4 w-4" />
+                  }
+                </button>
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="confirmarNovaSenha">Confirmar nova senha</Label>
+              <Input 
+                id="confirmarNovaSenha" 
+                type="password"
+                value={redefinirSenhaForm.confirmarNovaSenha}
+                onChange={(e) => setRedefinirSenhaForm({...redefinirSenhaForm, confirmarNovaSenha: e.target.value})}
+                placeholder="Confirme a nova senha" 
+                required 
+              />
+            </div>
+            
+            <DialogFooter className="mt-6">
+              <Button type="button" variant="outline" onClick={() => setDialogRedefinirSenha(false)}>
+                Cancelar
+              </Button>
+              <Button onClick={salvarRedefinicaoSenha}>
+                Redefinir senha
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Dialog para permissões */}
+      <Dialog open={dialogPermissoes} onOpenChange={setDialogPermissoes}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Permissões de usuário</DialogTitle>
+            <DialogDescription>
+              {usuarioSelecionado && `Configure as permissões de acesso para ${usuarioSelecionado.nome}.`}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 mt-4">
+            <div className="grid gap-3">
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="gerenciarUsuarios" 
+                  checked={permissoes.gerenciarUsuarios}
+                  onCheckedChange={(checked) => 
+                    setPermissoes({...permissoes, gerenciarUsuarios: checked as boolean})
+                  }
+                />
+                <Label htmlFor="gerenciarUsuarios">Gerenciar usuários</Label>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="gerenciarClientes" 
+                  checked={permissoes.gerenciarClientes}
+                  onCheckedChange={(checked) => 
+                    setPermissoes({...permissoes, gerenciarClientes: checked as boolean})
+                  }
+                />
+                <Label htmlFor="gerenciarClientes">Gerenciar clientes</Label>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="gerenciarProcessos" 
+                  checked={permissoes.gerenciarProcessos}
+                  onCheckedChange={(checked) => 
+                    setPermissoes({...permissoes, gerenciarProcessos: checked as boolean})
+                  }
+                />
+                <Label htmlFor="gerenciarProcessos">Gerenciar processos</Label>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="gerenciarFinanceiro" 
+                  checked={permissoes.gerenciarFinanceiro}
+                  onCheckedChange={(checked) => 
+                    setPermissoes({...permissoes, gerenciarFinanceiro: checked as boolean})
+                  }
+                />
+                <Label htmlFor="gerenciarFinanceiro">Gerenciar financeiro</Label>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="gerenciarDocumentos" 
+                  checked={permissoes.gerenciarDocumentos}
+                  onCheckedChange={(checked) => 
+                    setPermissoes({...permissoes, gerenciarDocumentos: checked as boolean})
+                  }
+                />
+                <Label htmlFor="gerenciarDocumentos">Gerenciar documentos</Label>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="visualizarRelatorios" 
+                  checked={permissoes.visualizarRelatorios}
+                  onCheckedChange={(checked) => 
+                    setPermissoes({...permissoes, visualizarRelatorios: checked as boolean})
+                  }
+                />
+                <Label htmlFor="visualizarRelatorios">Visualizar relatórios</Label>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="acessoAgenda" 
+                  checked={permissoes.acessoAgenda}
+                  onCheckedChange={(checked) => 
+                    setPermissoes({...permissoes, acessoAgenda: checked as boolean})
+                  }
+                />
+                <Label htmlFor="acessoAgenda">Acesso à agenda</Label>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <Checkbox 
+                  id="configurarSistema" 
+                  checked={permissoes.configurarSistema}
+                  onCheckedChange={(checked) => 
+                    setPermissoes({...permissoes, configurarSistema: checked as boolean})
+                  }
+                />
+                <Label htmlFor="configurarSistema">Configurar sistema</Label>
+              </div>
+            </div>
+            
+            <DialogFooter className="mt-6">
+              <Button type="button" variant="outline" onClick={() => setDialogPermissoes(false)}>
+                Cancelar
+              </Button>
+              <Button onClick={salvarPermissoes}>
+                Salvar permissões
+              </Button>
+            </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
