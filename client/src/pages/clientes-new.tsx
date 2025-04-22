@@ -734,7 +734,7 @@ function ClientesPage() {
                     <SelectContent>
                       {origens.map((opcao: any) => (
                         <SelectItem key={opcao.id} value={String(opcao.id)}>
-                          {opcao.nome_completo} ({opcao.papel})
+                          {opcao.nome}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -1069,7 +1069,7 @@ function ClientesPage() {
                     <SelectContent>
                       {origens.map((opcao: any) => (
                         <SelectItem key={opcao.id} value={String(opcao.id)}>
-                          {opcao.nome_completo} ({opcao.papel})
+                          {opcao.nome}
                         </SelectItem>
                       ))}
                     </SelectContent>
