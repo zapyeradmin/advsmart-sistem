@@ -27,14 +27,20 @@ export interface IStorage {
   // Clientes Pessoa Física
   getClientePF(id: number): Promise<ClientePF | undefined>;
   getClientePFByCPF(cpf: string): Promise<ClientePF | undefined>;
-  getAllClientesPF(): Promise<ClientePF[]>;
+  getAllClientesPF(incluirArquivados?: boolean): Promise<ClientePF[]>;
   createClientePF(cliente: Omit<ClientePF, "id">): Promise<ClientePF>;
+  updateClientePF(id: number, cliente: Partial<ClientePF>): Promise<ClientePF | undefined>;
+  deleteClientePF(id: number): Promise<boolean>;
+  archiveClientePF(id: number, arquivar: boolean): Promise<ClientePF | undefined>;
   
   // Clientes Pessoa Jurídica
   getClientePJ(id: number): Promise<ClientePJ | undefined>;
   getClientePJByCNPJ(cnpj: string): Promise<ClientePJ | undefined>;
-  getAllClientesPJ(): Promise<ClientePJ[]>;
+  getAllClientesPJ(incluirArquivados?: boolean): Promise<ClientePJ[]>;
   createClientePJ(cliente: Omit<ClientePJ, "id">): Promise<ClientePJ>;
+  updateClientePJ(id: number, cliente: Partial<ClientePJ>): Promise<ClientePJ | undefined>;
+  deleteClientePJ(id: number): Promise<boolean>;
+  archiveClientePJ(id: number, arquivar: boolean): Promise<ClientePJ | undefined>;
   
   // Armazenamento de sessão
   sessionStore: any;
@@ -110,13 +116,58 @@ export class DatabaseStorage implements IStorage {
     return cliente || undefined;
   }
   
-  async getAllClientesPF(): Promise<ClientePF[]> {
-    return await db.select().from(clientesPF);
+  async getAllClientesPF(incluirArquivados: boolean = false): Promise<ClientePF[]> {
+    if (incluirArquivados) {
+      return await db.select().from(clientesPF);
+    } else {
+      return await db.select().from(clientesPF).where(eq(clientesPF.arquivado, false));
+    }
   }
   
   async createClientePF(cliente: Omit<ClientePF, "id">): Promise<ClientePF> {
     const [newCliente] = await db.insert(clientesPF).values(cliente).returning();
     return newCliente;
+  }
+  
+  async updateClientePF(id: number, cliente: Partial<ClientePF>): Promise<ClientePF | undefined> {
+    try {
+      const [updatedCliente] = await db
+        .update(clientesPF)
+        .set(cliente)
+        .where(eq(clientesPF.id, id))
+        .returning();
+      return updatedCliente;
+    } catch (error) {
+      console.error("Erro ao atualizar cliente PF:", error);
+      return undefined;
+    }
+  }
+  
+  async deleteClientePF(id: number): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(clientesPF)
+        .where(eq(clientesPF.id, id));
+      
+      return true; // Se não lançou exceção, consideramos que foi excluído com sucesso
+    } catch (error) {
+      console.error("Erro ao excluir cliente PF:", error);
+      return false;
+    }
+  }
+  
+  async archiveClientePF(id: number, arquivar: boolean): Promise<ClientePF | undefined> {
+    try {
+      const [updatedCliente] = await db
+        .update(clientesPF)
+        .set({ arquivado: arquivar })
+        .where(eq(clientesPF.id, id))
+        .returning();
+      return updatedCliente;
+    } catch (error) {
+      console.error("Erro ao arquivar cliente PF:", error);
+      return undefined;
+    }
   }
   
   // Implementação de métodos para clientes pessoa jurídica
@@ -130,13 +181,58 @@ export class DatabaseStorage implements IStorage {
     return cliente || undefined;
   }
   
-  async getAllClientesPJ(): Promise<ClientePJ[]> {
-    return await db.select().from(clientesPJ);
+  async getAllClientesPJ(incluirArquivados: boolean = false): Promise<ClientePJ[]> {
+    if (incluirArquivados) {
+      return await db.select().from(clientesPJ);
+    } else {
+      return await db.select().from(clientesPJ).where(eq(clientesPJ.arquivado, false));
+    }
   }
   
   async createClientePJ(cliente: Omit<ClientePJ, "id">): Promise<ClientePJ> {
     const [newCliente] = await db.insert(clientesPJ).values(cliente).returning();
     return newCliente;
+  }
+  
+  async updateClientePJ(id: number, cliente: Partial<ClientePJ>): Promise<ClientePJ | undefined> {
+    try {
+      const [updatedCliente] = await db
+        .update(clientesPJ)
+        .set(cliente)
+        .where(eq(clientesPJ.id, id))
+        .returning();
+      return updatedCliente;
+    } catch (error) {
+      console.error("Erro ao atualizar cliente PJ:", error);
+      return undefined;
+    }
+  }
+  
+  async deleteClientePJ(id: number): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(clientesPJ)
+        .where(eq(clientesPJ.id, id));
+      
+      return true; // Se não lançou exceção, consideramos que foi excluído com sucesso
+    } catch (error) {
+      console.error("Erro ao excluir cliente PJ:", error);
+      return false;
+    }
+  }
+  
+  async archiveClientePJ(id: number, arquivar: boolean): Promise<ClientePJ | undefined> {
+    try {
+      const [updatedCliente] = await db
+        .update(clientesPJ)
+        .set({ arquivado: arquivar })
+        .where(eq(clientesPJ.id, id))
+        .returning();
+      return updatedCliente;
+    } catch (error) {
+      console.error("Erro ao arquivar cliente PJ:", error);
+      return undefined;
+    }
   }
 }
 

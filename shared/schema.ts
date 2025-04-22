@@ -145,8 +145,12 @@ export const clientesPF = pgTable("clientes_pf", {
   cep: varchar("cep", { length: 9 }),
   pais: varchar("pais", { length: 100 }),
   endereco: varchar("endereco", { length: 255 }),
+  complemento: varchar("complemento", { length: 255 }),
+  bairro: varchar("bairro", { length: 100 }),
   cidade: varchar("cidade", { length: 100 }),
   estado: varchar("estado", { length: 2 }),
+  arquivado: boolean("arquivado").default(false).notNull(),
+  observacoes: text("observacoes"),
 });
 
 export const clientesPJ = pgTable("clientes_pj", {
@@ -162,15 +166,22 @@ export const clientesPJ = pgTable("clientes_pj", {
   parceiro_id: integer("parceiro_id").references(() => parceiros.id),
   faturamento: decimal("faturamento", { precision: 10, scale: 2 }),
   data_constituicao: date("data_constituicao"),
+  data_fundacao: date("data_fundacao"),
   documentos: text("documentos"),
   anotacoes: text("anotacoes"),
+  inscricao_estadual: varchar("inscricao_estadual", { length: 20 }),
+  inscricao_municipal: varchar("inscricao_municipal", { length: 20 }),
   telefone_whatsapp: varchar("telefone_whatsapp", { length: 15 }),
   email: varchar("email", { length: 255 }),
   cep: varchar("cep", { length: 9 }),
   pais: varchar("pais", { length: 100 }),
   endereco: varchar("endereco", { length: 255 }),
+  complemento: varchar("complemento", { length: 255 }),
+  bairro: varchar("bairro", { length: 100 }),
   cidade: varchar("cidade", { length: 100 }),
   estado: varchar("estado", { length: 2 }),
+  arquivado: boolean("arquivado").default(false).notNull(),
+  observacoes: text("observacoes"),
 });
 
 export const processos = pgTable("processos", {
