@@ -8,6 +8,7 @@ import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/auth-page";
 import Dashboard from "@/pages/dashboard";
 import ClientesPage from "@/pages/clientes-new";
+import ClientesAtualizadoPage from "@/pages/clientes-atualizado";
 import ProcessosPage from "@/pages/processos";
 import FinanceiroPage from "@/pages/financeiro";
 import RelatoriosPage from "@/pages/relatorios";
@@ -25,6 +26,7 @@ function Router() {
       <Route path="/" component={Dashboard} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/clientes" component={ClientesPage} />
+      <Route path="/clientes-new" component={ClientesAtualizadoPage} />
       <Route path="/processos" component={ProcessosPage} />
       <Route path="/financeiro" component={FinanceiroPage} />
       <Route path="/relatorios" component={RelatoriosPage} />
