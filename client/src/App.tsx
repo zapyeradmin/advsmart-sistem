@@ -14,6 +14,7 @@ import RelatoriosPage from "@/pages/relatorios";
 import AgendaPage from "@/pages/agenda";
 import DocumentosPage from "@/pages/documentos";
 import ConfiguracoesPage from "@/pages/configuracoes";
+import UsuariosPage from "@/pages/usuarios";
 import { ProtectedRoute } from "./lib/protected-route";
 import { ThemeProvider } from "next-themes";
 
@@ -30,6 +31,7 @@ function Router() {
       <Route path="/agenda" component={AgendaPage} />
       <Route path="/documentos" component={DocumentosPage} />
       <Route path="/configuracoes" component={ConfiguracoesPage} />
+      <Route path="/usuarios" component={UsuariosPage} />
       <Route component={NotFound} />
     </Switch>
   );
