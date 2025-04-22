@@ -731,13 +731,14 @@ export default function ClientesAtualizadoPage() {
                       <Input 
                         id="new_data_nascimento" 
                         type="date" 
+                        {...formPF.register("data_nascimento")}
                       />
                     </div>
                     
                     <div className="space-y-2">
                       <Label htmlFor="new_sexo">Sexo</Label>
-                      <Select>
-                        <SelectTrigger>
+                      <Select onValueChange={(value) => formPF.setValue("sexo_id", Number(value))}>
+                        <SelectTrigger id="new_sexo">
                           <SelectValue placeholder="Selecione" />
                         </SelectTrigger>
                         <SelectContent>
@@ -752,8 +753,8 @@ export default function ClientesAtualizadoPage() {
                     
                     <div className="space-y-2">
                       <Label htmlFor="new_estado_civil">Estado Civil</Label>
-                      <Select>
-                        <SelectTrigger>
+                      <Select onValueChange={(value) => formPF.setValue("estado_civil_id", Number(value))}>
+                        <SelectTrigger id="new_estado_civil">
                           <SelectValue placeholder="Selecione" />
                         </SelectTrigger>
                         <SelectContent>
@@ -768,7 +769,7 @@ export default function ClientesAtualizadoPage() {
                     
                     <div className="space-y-2">
                       <Label htmlFor="new_profissao">Profissão</Label>
-                      <Input id="new_profissao" placeholder="Profissão" />
+                      <Input id="new_profissao" placeholder="Profissão" {...formPF.register("profissao")} />
                     </div>
                     
                     <div className="space-y-2">
@@ -834,22 +835,26 @@ export default function ClientesAtualizadoPage() {
                     
                     <div className="space-y-2">
                       <Label htmlFor="new_nome_fantasia">Nome Fantasia</Label>
-                      <Input id="new_nome_fantasia" placeholder="Nome fantasia (opcional)" />
+                      <Input id="new_nome_fantasia" placeholder="Nome fantasia (opcional)" 
+                        {...formPJ.register("nome_fantasia")} />
                     </div>
                     
                     <div className="space-y-2">
                       <Label htmlFor="new_inscricao_estadual">Inscrição Estadual</Label>
-                      <Input id="new_inscricao_estadual" placeholder="Inscrição estadual (opcional)" />
+                      <Input id="new_inscricao_estadual" placeholder="Inscrição estadual (opcional)" 
+                        {...formPJ.register("inscricao_estadual")} />
                     </div>
                     
                     <div className="space-y-2">
                       <Label htmlFor="new_ramo_atividade">Ramo de Atividade</Label>
-                      <Input id="new_ramo_atividade" placeholder="Ramo de atividade" />
+                      <Input id="new_ramo_atividade" placeholder="Ramo de atividade" 
+                        {...formPJ.register("ramo_atividade")} />
                     </div>
                     
                     <div className="space-y-2">
                       <Label htmlFor="new_data_fundacao">Data de Fundação</Label>
-                      <Input id="new_data_fundacao" type="date" />
+                      <Input id="new_data_fundacao" type="date" 
+                        {...formPJ.register("data_fundacao")} />
                     </div>
                     
                     <div className="space-y-2">
@@ -1514,7 +1519,7 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
                           <span>{clienteDetalhado.parceiro_id && getNomeParceiro(clienteDetalhado.parceiro_id) || "Não informado"}</span>
                           
                           <span className="text-muted-foreground">Status:</span>
-                          <span>Ativo</span>
+                          <span>{clienteDetalhado.arquivado ? "Arquivado" : "Ativo"}</span>
                         </div>
                       </CardContent>
                     </Card>
@@ -1565,9 +1570,13 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
                     <CardTitle className="text-base font-medium">Anotações</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <p className="text-sm text-muted-foreground italic">
-                      Não há anotações para este cliente.
-                    </p>
+                    {clienteDetalhado?.observacoes ? (
+                      <p className="text-sm whitespace-pre-wrap">{clienteDetalhado.observacoes}</p>
+                    ) : (
+                      <p className="text-sm text-muted-foreground italic">
+                        Não há anotações para este cliente.
+                      </p>
+                    )}
                   </CardContent>
                 </Card>
               </TabsContent>
