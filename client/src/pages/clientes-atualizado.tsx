@@ -41,6 +41,7 @@ import { formatCurrency, formatCPF, formatCNPJ, formatPhone, formatCEP } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, getQueryFn, queryClient } from "@/lib/queryClient";
+import { useForm } from "react-hook-form";
 
 // Definição de interfaces para tipos de dados
 interface EstadoCivil {
@@ -77,7 +78,18 @@ interface ClientePF {
   origem_id: number | null;
   parceiro_id: number | null;
   telefone_whatsapp: string;
-  // outros campos...
+  email?: string;
+  data_nascimento?: string;
+  sexo_id?: number;
+  estado_civil_id?: number;
+  profissao?: string;
+  cep?: string;
+  endereco?: string;
+  complemento?: string;
+  bairro?: string;
+  cidade?: string;
+  estado?: string;
+  observacoes?: string;
 }
 
 interface ClientePJ {
@@ -87,7 +99,18 @@ interface ClientePJ {
   origem_id: number | null;
   parceiro_id: number | null;
   telefone_whatsapp: string;
-  // outros campos...
+  email?: string;
+  nome_fantasia?: string;
+  inscricao_estadual?: string;
+  ramo_atividade?: string;
+  data_fundacao?: string;
+  cep?: string;
+  endereco?: string;
+  complemento?: string;
+  bairro?: string;
+  cidade?: string;
+  estado?: string;
+  observacoes?: string;
 }
 
 interface ClienteListItemProps {
@@ -108,6 +131,87 @@ export default function ClientesAtualizadoPage() {
   const [dialogNovoCliente, setDialogNovoCliente] = useState(false);
   const [tipoNovoCliente, setTipoNovoCliente] = useState<"PF" | "PJ">("PF");
   const { toast } = useToast();
+  
+  // Formulários com React Hook Form
+  const formPF = useForm<Partial<ClientePF>>({
+    defaultValues: {
+      nome_completo: "",
+      cpf: "",
+      telefone_whatsapp: "",
+      origem_id: null,
+      parceiro_id: null,
+    }
+  });
+  
+  const formPJ = useForm<Partial<ClientePJ>>({
+    defaultValues: {
+      razao_social: "",
+      cnpj: "",
+      telefone_whatsapp: "",
+      origem_id: null,
+      parceiro_id: null,
+    }
+  });
+  
+  // Mutações para criar novos clientes
+  const criarClientePFMutation = useMutation({
+    mutationFn: async (data: Partial<ClientePF>) => {
+      const res = await apiRequest("POST", "/api/clientes/pf", data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Cliente cadastrado",
+        description: "O novo cliente Pessoa Física foi cadastrado com sucesso.",
+        variant: "default",
+      });
+      setDialogNovoCliente(false);
+      formPF.reset();
+      // Recarregar a lista de clientes
+      queryClient.invalidateQueries({queryKey: ["/api/clientes/pf"]});
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erro ao cadastrar cliente",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+  
+  const criarClientePJMutation = useMutation({
+    mutationFn: async (data: Partial<ClientePJ>) => {
+      const res = await apiRequest("POST", "/api/clientes/pj", data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Cliente cadastrado",
+        description: "O novo cliente Pessoa Jurídica foi cadastrado com sucesso.",
+        variant: "default",
+      });
+      setDialogNovoCliente(false);
+      formPJ.reset();
+      // Recarregar a lista de clientes
+      queryClient.invalidateQueries({queryKey: ["/api/clientes/pj"]});
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erro ao cadastrar cliente",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Funções para enviar os dados do formulário
+  const onSubmitPF = formPF.handleSubmit((data) => {
+    criarClientePFMutation.mutate(data);
+  });
+  
+  const onSubmitPJ = formPJ.handleSubmit((data) => {
+    criarClientePJMutation.mutate(data);
+  });
   
   // Usar React Query para buscar as opções do banco de dados
   const { data: estadosCivis = [] } = useQuery<EstadoCivil[]>({
@@ -419,17 +523,37 @@ export default function ClientesAtualizadoPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="new_nome">Nome Completo</Label>
-                      <Input id="new_nome" placeholder="Nome completo do cliente" />
+                      <Input 
+                        id="new_nome" 
+                        placeholder="Nome completo do cliente" 
+                        {...formPF.register("nome_completo")}
+                      />
                     </div>
                     
                     <div className="space-y-2">
                       <Label htmlFor="new_cpf">CPF</Label>
-                      <Input id="new_cpf" placeholder="000.000.000-00" />
+                      <Input 
+                        id="new_cpf" 
+                        placeholder="000.000.000-00" 
+                        {...formPF.register("cpf")}
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_telefone_whatsapp">Telefone/WhatsApp</Label>
+                      <Input 
+                        id="new_telefone_whatsapp" 
+                        placeholder="+55 (00) 00000-0000" 
+                        {...formPF.register("telefone_whatsapp")}
+                      />
                     </div>
                     
                     <div className="space-y-2">
                       <Label htmlFor="new_data_nascimento">Data de Nascimento</Label>
-                      <Input id="new_data_nascimento" type="date" />
+                      <Input 
+                        id="new_data_nascimento" 
+                        type="date" 
+                      />
                     </div>
                     
                     <div className="space-y-2">
@@ -471,7 +595,7 @@ export default function ClientesAtualizadoPage() {
                     
                     <div className="space-y-2">
                       <Label htmlFor="new_origem">Origem do Cliente</Label>
-                      <Select>
+                      <Select onValueChange={(value) => formPF.setValue("origem_id", Number(value))}>
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione" />
                         </SelectTrigger>
@@ -487,7 +611,7 @@ export default function ClientesAtualizadoPage() {
                     
                     <div className="space-y-2">
                       <Label htmlFor="new_parceiro">Parceiro</Label>
-                      <Select>
+                      <Select onValueChange={(value) => formPF.setValue("parceiro_id", Number(value))}>
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione" />
                         </SelectTrigger>
@@ -505,12 +629,29 @@ export default function ClientesAtualizadoPage() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="new_razao">Razão Social</Label>
-                      <Input id="new_razao" placeholder="Razão social da empresa" />
+                      <Input 
+                        id="new_razao" 
+                        placeholder="Razão social da empresa" 
+                        {...formPJ.register("razao_social")}
+                      />
                     </div>
                     
                     <div className="space-y-2">
                       <Label htmlFor="new_cnpj">CNPJ</Label>
-                      <Input id="new_cnpj" placeholder="00.000.000/0000-00" />
+                      <Input 
+                        id="new_cnpj" 
+                        placeholder="00.000.000/0000-00" 
+                        {...formPJ.register("cnpj")}
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="new_telefone_pj">Telefone/WhatsApp</Label>
+                      <Input 
+                        id="new_telefone_pj" 
+                        placeholder="+55 (00) 00000-0000" 
+                        {...formPJ.register("telefone_whatsapp")}
+                      />
                     </div>
                     
                     <div className="space-y-2">
@@ -535,7 +676,7 @@ export default function ClientesAtualizadoPage() {
                     
                     <div className="space-y-2">
                       <Label htmlFor="new_origem">Origem do Cliente</Label>
-                      <Select>
+                      <Select onValueChange={(value) => formPJ.setValue("origem_id", Number(value))}>
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione" />
                         </SelectTrigger>
@@ -551,7 +692,7 @@ export default function ClientesAtualizadoPage() {
                     
                     <div className="space-y-2">
                       <Label htmlFor="new_parceiro">Parceiro</Label>
-                      <Select>
+                      <Select onValueChange={(value) => formPJ.setValue("parceiro_id", Number(value))}>
                         <SelectTrigger>
                           <SelectValue placeholder="Selecione" />
                         </SelectTrigger>
@@ -570,44 +711,84 @@ export default function ClientesAtualizadoPage() {
               
               <TabsContent value="contato" className="space-y-4 mt-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="new_telefone">Telefone/WhatsApp</Label>
-                    <Input id="new_telefone" placeholder="+55 (00) 00000-0000" />
-                  </div>
+                  {/* O telefone/whatsapp já está sendo definido na aba anterior */}
                   
                   <div className="space-y-2">
                     <Label htmlFor="new_email">E-mail</Label>
-                    <Input id="new_email" type="email" placeholder="email@exemplo.com" />
+                    <Input 
+                      id="new_email" 
+                      type="email" 
+                      placeholder="email@exemplo.com" 
+                      {...(tipoNovoCliente === "PF" 
+                        ? formPF.register("email") 
+                        : formPJ.register("email"))}
+                    />
                   </div>
                   
                   <div className="space-y-2">
                     <Label htmlFor="new_cep">CEP</Label>
-                    <Input id="new_cep" placeholder="00000-000" />
+                    <Input 
+                      id="new_cep" 
+                      placeholder="00000-000" 
+                      {...(tipoNovoCliente === "PF" 
+                        ? formPF.register("cep") 
+                        : formPJ.register("cep"))}
+                    />
                   </div>
                   
                   <div className="space-y-2">
                     <Label htmlFor="new_endereco">Endereço</Label>
-                    <Input id="new_endereco" placeholder="Rua, número" />
+                    <Input 
+                      id="new_endereco" 
+                      placeholder="Rua, número" 
+                      {...(tipoNovoCliente === "PF" 
+                        ? formPF.register("endereco") 
+                        : formPJ.register("endereco"))}
+                    />
                   </div>
                   
                   <div className="space-y-2">
                     <Label htmlFor="new_complemento">Complemento</Label>
-                    <Input id="new_complemento" placeholder="Apto, sala, conjunto, etc." />
+                    <Input 
+                      id="new_complemento" 
+                      placeholder="Apto, sala, conjunto, etc." 
+                      {...(tipoNovoCliente === "PF" 
+                        ? formPF.register("complemento") 
+                        : formPJ.register("complemento"))}
+                    />
                   </div>
                   
                   <div className="space-y-2">
                     <Label htmlFor="new_bairro">Bairro</Label>
-                    <Input id="new_bairro" placeholder="Bairro" />
+                    <Input 
+                      id="new_bairro" 
+                      placeholder="Bairro" 
+                      {...(tipoNovoCliente === "PF" 
+                        ? formPF.register("bairro") 
+                        : formPJ.register("bairro"))}
+                    />
                   </div>
                   
                   <div className="space-y-2">
                     <Label htmlFor="new_cidade">Cidade</Label>
-                    <Input id="new_cidade" placeholder="Cidade" />
+                    <Input 
+                      id="new_cidade" 
+                      placeholder="Cidade" 
+                      {...(tipoNovoCliente === "PF" 
+                        ? formPF.register("cidade") 
+                        : formPJ.register("cidade"))}
+                    />
                   </div>
                   
                   <div className="space-y-2">
                     <Label htmlFor="new_estado">Estado</Label>
-                    <Select>
+                    <Select onValueChange={(value) => {
+                      if (tipoNovoCliente === "PF") {
+                        formPF.setValue("estado", value);
+                      } else {
+                        formPJ.setValue("estado", value);
+                      }
+                    }}>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione" />
                       </SelectTrigger>
@@ -653,13 +834,37 @@ export default function ClientesAtualizadoPage() {
                       id="new_anotacoes" 
                       placeholder="Informações adicionais sobre o cliente" 
                       className="min-h-[150px]" 
+                      {...(tipoNovoCliente === "PF" 
+                        ? formPF.register("observacoes") 
+                        : formPJ.register("observacoes"))}
                     />
                   </div>
                   
                   <div className="space-y-2">
                     <Label htmlFor="new_documento">Anexar Documento</Label>
                     <div className="border border-input rounded-md p-3">
-                      <Input id="new_documento" type="file" className="border-0 p-0 shadow-none" />
+                      <Input 
+                        id="new_documento" 
+                        type="file" 
+                        className="border-0 p-0 shadow-none"
+                        onChange={(e) => {
+                          if (e.target.files && e.target.files.length > 0) {
+                            const file = e.target.files[0];
+                            if (file.size > 3 * 1024 * 1024) {
+                              toast({
+                                title: "Arquivo muito grande",
+                                description: "O tamanho máximo permitido é 3MB",
+                                variant: "destructive",
+                              });
+                              e.target.value = '';
+                              return;
+                            }
+                            
+                            // Em uma implementação completa, usaríamos um serviço para upload do arquivo
+                            // Nesta demonstração, apenas notificamos que o arquivo foi selecionado
+                          }
+                        }}
+                      />
                       <p className="text-xs text-muted-foreground mt-2">
                         Formatos aceitos: JPG, PNG, PDF (máx. 3MB)
                       </p>
@@ -679,16 +884,17 @@ export default function ClientesAtualizadoPage() {
             </Button>
             <Button 
               type="button"
-              onClick={() => {
-                toast({
-                  title: "Cliente criado",
-                  description: "O novo cliente foi criado com sucesso.",
-                  variant: "default",
-                });
-                setDialogNovoCliente(false);
-              }}
+              onClick={tipoNovoCliente === "PF" ? onSubmitPF : onSubmitPJ}
+              disabled={criarClientePFMutation.isPending || criarClientePJMutation.isPending}
             >
-              Cadastrar Cliente
+              {(criarClientePFMutation.isPending || criarClientePJMutation.isPending) ? (
+                <>
+                  <span className="animate-spin mr-2">⏳</span>
+                  Salvando...
+                </>
+              ) : (
+                <>Cadastrar Cliente</>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
