@@ -309,15 +309,28 @@ export default function ClientesAtualizadoPage() {
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
 
-  // Consultas para buscar listas de clientes
+  // Consultas para buscar listas de clientes ativos
   const { data: clientesPF = [] } = useQuery<ClientePF[]>({
-    queryKey: ["/api/clientes/pf"],
-    queryFn: getQueryFn({ on401: "returnNull" }),
+    queryKey: ["/api/clientes/pf", { arquivados: false }],
+    queryFn: () => fetch("/api/clientes/pf").then(res => res.json()),
   });
   
   const { data: clientesPJ = [] } = useQuery<ClientePJ[]>({
-    queryKey: ["/api/clientes/pj"],
-    queryFn: getQueryFn({ on401: "returnNull" }),
+    queryKey: ["/api/clientes/pj", { arquivados: false }],
+    queryFn: () => fetch("/api/clientes/pj").then(res => res.json()),
+  });
+  
+  // Consultas para buscar listas de clientes arquivados
+  const { data: clientesPFArquivados = [] } = useQuery<ClientePF[]>({
+    queryKey: ["/api/clientes/pf", { arquivados: true }],
+    queryFn: () => fetch("/api/clientes/pf?incluirArquivados=true").then(res => res.json()),
+    enabled: activeTab === "arquivados", // Só busca quando a tab de arquivados estiver ativa
+  });
+  
+  const { data: clientesPJArquivados = [] } = useQuery<ClientePJ[]>({
+    queryKey: ["/api/clientes/pj", { arquivados: true }],
+    queryFn: () => fetch("/api/clientes/pj?incluirArquivados=true").then(res => res.json()),
+    enabled: activeTab === "arquivados", // Só busca quando a tab de arquivados estiver ativa
   });
 
   // Função para obter o nome do parceiro pelo ID
@@ -1079,6 +1092,79 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
     window.open(`https://wa.me/${numeroCompleto}`, '_blank');
   };
 
+  // Mutações para ações nos clientes
+  const excluirClienteMutation = useMutation({
+    mutationFn: async () => {
+      if (!id) throw new Error("ID do cliente não especificado");
+      const endpoint = tipo === "PF" ? `/api/clientes/pf/${id}` : `/api/clientes/pj/${id}`;
+      const res = await apiRequest("DELETE", endpoint);
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Erro ao excluir cliente");
+      }
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Cliente excluído",
+        description: `O cliente ${nome} foi excluído com sucesso.`,
+        variant: "default",
+      });
+      setDialogConfirmacao(false);
+      
+      // Recarregar a lista de clientes
+      if (tipo === "PF") {
+        queryClient.invalidateQueries({queryKey: ["/api/clientes/pf"]});
+      } else {
+        queryClient.invalidateQueries({queryKey: ["/api/clientes/pj"]});
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erro ao excluir cliente",
+        description: error.message,
+        variant: "destructive",
+      });
+      setDialogConfirmacao(false);
+    }
+  });
+  
+  const arquivarClienteMutation = useMutation({
+    mutationFn: async () => {
+      if (!id) throw new Error("ID do cliente não especificado");
+      const endpoint = tipo === "PF" ? `/api/clientes/pf/${id}/arquivo` : `/api/clientes/pj/${id}/arquivo`;
+      const res = await apiRequest("PATCH", endpoint, { arquivar: true });
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Erro ao arquivar cliente");
+      }
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Cliente arquivado",
+        description: `O cliente ${nome} foi arquivado com sucesso.`,
+        variant: "default",
+      });
+      setDialogConfirmacao(false);
+      
+      // Recarregar a lista de clientes
+      if (tipo === "PF") {
+        queryClient.invalidateQueries({queryKey: ["/api/clientes/pf"]});
+      } else {
+        queryClient.invalidateQueries({queryKey: ["/api/clientes/pj"]});
+      }
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erro ao arquivar cliente",
+        description: error.message,
+        variant: "destructive",
+      });
+      setDialogConfirmacao(false);
+    }
+  });
+  
   // Funções para ações nos clientes
   const confirmarAcao = (acao: "excluir" | "arquivar") => {
     setAcaoConfirmacao(acao);
@@ -1086,23 +1172,11 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
   };
   
   const arquivarCliente = () => {
-    // Em uma implementação real, faríamos uma chamada para API
-    toast({
-      title: "Cliente arquivado",
-      description: `O cliente ${nome} foi arquivado com sucesso.`,
-      variant: "default",
-    });
-    setDialogConfirmacao(false);
+    arquivarClienteMutation.mutate();
   };
   
   const excluirCliente = () => {
-    // Em uma implementação real, faríamos uma chamada para API
-    toast({
-      title: "Cliente excluído",
-      description: `O cliente ${nome} foi excluído com sucesso.`,
-      variant: "destructive",
-    });
-    setDialogConfirmacao(false);
+    excluirClienteMutation.mutate();
   };
   
   return (
