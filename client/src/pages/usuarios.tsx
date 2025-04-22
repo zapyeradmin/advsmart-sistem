@@ -63,7 +63,7 @@ import {
 } from "@/components/ui/dialog";
 
 // Tipos
-type CargoTipo = "administrador" | "advogado" | "assistente" | "contador" | "estagiario";
+type CargoTipo = "administrador" | "advogado" | "assistente" | "financeiro" | "estagiario" | "parceiro_advogado" | "captador";
 type StatusUsuario = "ativo" | "inativo" | "suspenso" | "pendente";
 
 interface Usuario {
@@ -113,7 +113,7 @@ const usuariosExemplo: Usuario[] = [
     id: 4,
     nome: "Roberto Almeida",
     email: "roberto.almeida@advocacia.com",
-    cargo: "contador",
+    cargo: "financeiro",
     status: "ativo",
     dataRegistro: "2023-03-12",
     ultimoAcesso: "2023-04-22T09:15:00",
@@ -203,13 +203,21 @@ const CargoBadge: React.FC<{ cargo: CargoTipo }> = ({ cargo }) => {
       badgeClass = "bg-amber-500/10 text-amber-500 border-amber-500/20";
       label = "Assistente";
       break;
-    case "contador":
+    case "financeiro":
       badgeClass = "bg-emerald-500/10 text-emerald-500 border-emerald-500/20";
-      label = "Contador";
+      label = "Financeiro";
       break;
     case "estagiario":
       badgeClass = "bg-sky-500/10 text-sky-500 border-sky-500/20";
       label = "Estagiário";
+      break;
+    case "parceiro_advogado":
+      badgeClass = "bg-indigo-500/10 text-indigo-500 border-indigo-500/20";
+      label = "Parceiro Advogado";
+      break;
+    case "captador":
+      badgeClass = "bg-rose-500/10 text-rose-500 border-rose-500/20";
+      label = "Captador";
       break;
   }
 
@@ -470,8 +478,10 @@ const UsuariosPage: React.FC = () => {
                           <SelectItem value="administrador">Administrador</SelectItem>
                           <SelectItem value="advogado">Advogado</SelectItem>
                           <SelectItem value="assistente">Assistente</SelectItem>
-                          <SelectItem value="contador">Contador</SelectItem>
+                          <SelectItem value="financeiro">Financeiro</SelectItem>
                           <SelectItem value="estagiario">Estagiário</SelectItem>
+                          <SelectItem value="parceiro_advogado">Parceiro Advogado</SelectItem>
+                          <SelectItem value="captador">Captador</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -551,8 +561,10 @@ const UsuariosPage: React.FC = () => {
                   <SelectItem value="administrador">Administrador</SelectItem>
                   <SelectItem value="advogado">Advogado</SelectItem>
                   <SelectItem value="assistente">Assistente</SelectItem>
-                  <SelectItem value="contador">Contador</SelectItem>
+                  <SelectItem value="financeiro">Financeiro</SelectItem>
                   <SelectItem value="estagiario">Estagiário</SelectItem>
+                  <SelectItem value="parceiro_advogado">Parceiro Advogado</SelectItem>
+                  <SelectItem value="captador">Captador</SelectItem>
                 </SelectContent>
               </Select>
               
@@ -757,8 +769,10 @@ const UsuariosPage: React.FC = () => {
                     <SelectItem value="administrador">Administrador</SelectItem>
                     <SelectItem value="advogado">Advogado</SelectItem>
                     <SelectItem value="assistente">Assistente</SelectItem>
-                    <SelectItem value="contador">Contador</SelectItem>
+                    <SelectItem value="financeiro">Financeiro</SelectItem>
                     <SelectItem value="estagiario">Estagiário</SelectItem>
+                    <SelectItem value="parceiro_advogado">Parceiro Advogado</SelectItem>
+                    <SelectItem value="captador">Captador</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
