@@ -125,6 +125,10 @@ interface ClienteListItemProps {
   status: string;
   parceiro?: string | null;
   id?: number;
+  origens?: Origem[];
+  parceiros?: Parceiro[];
+  sexos?: Sexo[];
+  estadosCivis?: EstadoCivil[];
 }
 
 // Componente principal da página
@@ -439,6 +443,10 @@ export default function ClientesAtualizadoPage() {
                         parceiro={getNomeParceiro(cliente.parceiro_id)}
                         processos={0}
                         status="Ativo"
+                        origens={origens}
+                        parceiros={parceiros}
+                        sexos={sexos}
+                        estadosCivis={estadosCivis}
                       />
                     ))}
                     
@@ -455,6 +463,10 @@ export default function ClientesAtualizadoPage() {
                         parceiro={getNomeParceiro(cliente.parceiro_id)}
                         processos={0}
                         status="Ativo"
+                        origens={origens}
+                        parceiros={parceiros}
+                        sexos={sexos}
+                        estadosCivis={estadosCivis}
                       />
                     ))}
                   </div>
@@ -492,6 +504,10 @@ export default function ClientesAtualizadoPage() {
                           parceiro={getNomeParceiro(cliente.parceiro_id)}
                           processos={0}
                           status="Ativo"
+                          origens={origens}
+                          parceiros={parceiros}
+                          sexos={sexos}
+                          estadosCivis={estadosCivis}
                         />
                       ))
                     )}
@@ -530,6 +546,10 @@ export default function ClientesAtualizadoPage() {
                           parceiro={getNomeParceiro(cliente.parceiro_id)}
                           processos={0}
                           status="Ativo"
+                          origens={origens}
+                          parceiros={parceiros}
+                          sexos={sexos}
+                          estadosCivis={estadosCivis}
                         />
                       ))
                     )}
