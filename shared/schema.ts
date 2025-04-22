@@ -35,17 +35,17 @@ export const insertUserSchema = createInsertSchema(users).pick({
 // Enums são criados diretamente nas tabelas
 
 // Supporting tables
-export const estadoCivil = pgTable("estado_civil", {
+export const estadoCivil = pgTable("estado_civil_tab", {
   id: serial("id").primaryKey(),
   nome: varchar("nome", { length: 50 }).notNull(),
 });
 
-export const sexo = pgTable("sexo", {
+export const sexo = pgTable("sexo_tab", {
   id: serial("id").primaryKey(),
   nome: varchar("nome", { length: 50 }).notNull(),
 });
 
-export const origemCliente = pgTable("origem_cliente", {
+export const origemCliente = pgTable("origem_cliente_tab", {
   id: serial("id").primaryKey(),
   nome: varchar("nome", { length: 50 }).notNull(),
 });

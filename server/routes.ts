@@ -211,15 +211,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Endpoint para obter dados para os selects (origens, parceiros, etc.)
   app.get("/api/referencias/origens", async (_req, res) => {
     try {
-      // Aqui você buscaria as origens no banco de dados
-      const origens = [
-        { id: 1, nome: "Parceiro Advogado" },
-        { id: 2, nome: "Captador" },
-        { id: 3, nome: "LTV" },
-        { id: 4, nome: "Redes Sociais" },
-        { id: 5, nome: "Anúncio" },
-        { id: 6, nome: "Outras" }
-      ];
+      // Buscar as origens no banco de dados
+      const { db } = await import("./db");
+      const origens = await db.query.origemCliente.findMany();
       res.status(200).json(origens);
     } catch (error) {
       console.error("Erro ao buscar origens:", error);
@@ -229,13 +223,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/referencias/parceiros", async (_req, res) => {
     try {
-      // Aqui você buscaria os parceiros no banco de dados
-      const parceiros = [
-        { id: 1, nome: "Parceiro Advogado 1" },
-        { id: 2, nome: "Parceiro Advogado 2" },
-        { id: 3, nome: "Captador 1" },
-        { id: 4, nome: "Captador 2" }
-      ];
+      // Buscar os parceiros no banco de dados
+      const { db } = await import("./db");
+      const parceiros = await db.query.parceiros.findMany();
       res.status(200).json(parceiros);
     } catch (error) {
       console.error("Erro ao buscar parceiros:", error);
@@ -245,15 +235,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/referencias/estados-civis", async (_req, res) => {
     try {
-      // Aqui você buscaria os estados civis no banco de dados
-      const estadosCivis = [
-        { id: 1, nome: "Solteiro(a)" },
-        { id: 2, nome: "Casado(a)" },
-        { id: 3, nome: "Separado(a)" },
-        { id: 4, nome: "Divorciado(a)" },
-        { id: 5, nome: "Viúvo(a)" },
-        { id: 6, nome: "União Estável" }
-      ];
+      // Buscar os estados civis no banco de dados
+      const { db } = await import("./db");
+      const estadosCivis = await db.query.estadoCivil.findMany();
       res.status(200).json(estadosCivis);
     } catch (error) {
       console.error("Erro ao buscar estados civis:", error);
@@ -263,16 +247,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/referencias/sexos", async (_req, res) => {
     try {
-      // Aqui você buscaria os sexos no banco de dados
-      const sexos = [
-        { id: 1, nome: "Mulher" },
-        { id: 2, nome: "Homem" },
-        { id: 3, nome: "Mulher Trans" },
-        { id: 4, nome: "Travesti" },
-        { id: 5, nome: "Homem Trans" },
-        { id: 6, nome: "Não-Binário" },
-        { id: 7, nome: "Outros" }
-      ];
+      // Buscar os sexos no banco de dados
+      const { db } = await import("./db");
+      const sexos = await db.query.sexo.findMany();
       res.status(200).json(sexos);
     } catch (error) {
       console.error("Erro ao buscar sexos:", error);
