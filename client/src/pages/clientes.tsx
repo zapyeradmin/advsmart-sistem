@@ -1512,33 +1512,49 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
           </Badge>
           
           <div className="flex items-center gap-2 ml-0 md:ml-4">
-            <Button variant="ghost" size="sm" onClick={() => setDialogDetalhes(true)}>Detalhes</Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setDialogEditar(true)}>
-                  <Pencil className="h-4 w-4 mr-2" />
-                  Editar
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={abrirWhatsApp}>
-                  <MessageCircle className="h-4 w-4 mr-2" />
-                  WhatsApp
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => confirmarAcao("arquivar")}>
-                  <Archive className="h-4 w-4 mr-2" />
-                  Arquivar
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => confirmarAcao("excluir")} className="text-red-500 focus:text-red-500">
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Excluir
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <div className="flex gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setDialogDetalhes(true)}>Detalhes</Button>
+              
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="flex items-center gap-1"
+                onClick={() => setDialogEditar(true)}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Editar
+              </Button>
+              
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="flex items-center gap-1 bg-green-600/10 text-green-600 hover:bg-green-600/20 hover:text-green-700"
+                onClick={abrirWhatsApp}
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                WhatsApp
+              </Button>
+              
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="flex items-center gap-1 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 hover:text-amber-600"
+                onClick={() => confirmarAcao("arquivar")}
+              >
+                <Archive className="h-3.5 w-3.5" />
+                Arquivar
+              </Button>
+              
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="flex items-center gap-1 bg-red-500/10 text-red-500 hover:bg-red-500/20 hover:text-red-600"
+                onClick={() => confirmarAcao("excluir")}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Excluir
+              </Button>
+            </div>
           </div>
         </div>
       </div>
