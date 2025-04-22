@@ -7,6 +7,10 @@ import { AuthProvider } from "@/hooks/use-auth";
 import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/auth-page";
 import Dashboard from "@/pages/dashboard";
+import ClientesPage from "@/pages/clientes";
+import ProcessosPage from "@/pages/processos";
+import FinanceiroPage from "@/pages/financeiro";
+import RelatoriosPage from "@/pages/relatorios";
 import { ProtectedRoute } from "./lib/protected-route";
 import { ThemeProvider } from "next-themes";
 
@@ -16,6 +20,10 @@ function Router() {
       <Route path="/auth" component={AuthPage} />
       <Route path="/" component={Dashboard} />
       <Route path="/dashboard" component={Dashboard} />
+      <Route path="/clientes" component={ClientesPage} />
+      <Route path="/processos" component={ProcessosPage} />
+      <Route path="/financeiro" component={FinanceiroPage} />
+      <Route path="/relatorios" component={RelatoriosPage} />
       <Route component={NotFound} />
     </Switch>
   );
