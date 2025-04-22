@@ -279,6 +279,20 @@ export default function ClientesPage() {
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
   
+  // Função para obter o nome do parceiro pelo ID
+  const getNomeParceiro = (parceiroId: string | number | null | undefined) => {
+    if (!parceiroId) return null;
+    const parceiro = parceiros.find((p: any) => p.id === Number(parceiroId));
+    return parceiro ? parceiro.nome_completo : null;
+  };
+  
+  // Função para obter o nome da origem pelo ID
+  const getNomeOrigem = (origemId: string | number | null | undefined) => {
+    if (!origemId) return null;
+    const origem = origens.find((o: any) => o.id === Number(origemId));
+    return origem ? origem.nome : null;
+  };
+  
   // Função para lidar com o envio do formulário de pessoa física
   const handleSubmitPF = (e: React.FormEvent) => {
     e.preventDefault();
@@ -1309,64 +1323,315 @@ interface ClienteListItemProps {
   origem: string;
   processos: number;
   status: string;
+  parceiro?: string; // Novo campo para o parceiro
+  id?: number; // ID do cliente para abrir os detalhes
 }
 
-function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, status }: ClienteListItemProps) {
+function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, status, parceiro, id }: ClienteListItemProps) {
+  const [dialogDetalhes, setDialogDetalhes] = useState(false);
+  
+  // Função para formatar o documento com pontuação
+  const formatarDocumento = (doc: string, tipoDOc: "PF" | "PJ") => {
+    if (tipoDOc === "PF" && doc.length === 11) {
+      return doc.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+    } else if (tipoDOc === "PJ" && doc.length === 14) {
+      return doc.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
+    }
+    return doc;
+  };
+  
   return (
-    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 hover:bg-secondary/50 transition-colors">
-      <div className="flex items-center gap-3">
-        <Avatar className="h-10 w-10 bg-accent/10">
-          <AvatarFallback className="text-accent">
-            {nome.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-        <div>
-          <div className="font-medium">{nome}</div>
-          <div className="text-sm text-muted-foreground flex items-center gap-2">
-            <span>{tipo === "PF" ? "CPF" : "CNPJ"}: {documento}</span>
-            <span className="inline-block w-1 h-1 rounded-full bg-muted-foreground"></span>
-            <span>Origem: {origem}</span>
+    <>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 hover:bg-secondary/50 transition-colors">
+        <div className="flex items-center gap-3">
+          <Avatar className="h-10 w-10 bg-accent/10">
+            <AvatarFallback className="text-accent">
+              {nome.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <div>
+            <div className="font-medium">{nome}</div>
+            <div className="text-sm text-muted-foreground flex flex-wrap items-center gap-2">
+              <span>{tipo === "PF" ? "CPF" : "CNPJ"}: {formatarDocumento(documento, tipo)}</span>
+              <span className="inline-block w-1 h-1 rounded-full bg-muted-foreground"></span>
+              <span>Origem: {origem}</span>
+              {parceiro && (
+                <>
+                  <span className="inline-block w-1 h-1 rounded-full bg-muted-foreground"></span>
+                  <span>Parceiro: {parceiro}</span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+        
+        <div className="flex flex-wrap md:flex-nowrap items-center gap-4 mt-3 md:mt-0">
+          <div className="flex items-center gap-1">
+            <Phone className="h-3 w-3 text-accent" />
+            <span className="text-sm">{telefone}</span>
+          </div>
+          
+          <div className="flex items-center gap-1 ml-0 md:ml-4">
+            <span className="text-sm">Processos: {processos}</span>
+          </div>
+          
+          <Badge 
+            variant="outline" 
+            className={
+              status === "Ativo" 
+                ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" 
+                : status === "Inativo" 
+                  ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
+                  : "bg-slate-500/10 text-slate-500 border-slate-500/20"
+            }
+          >
+            {status}
+          </Badge>
+          
+          <div className="flex items-center gap-2 ml-0 md:ml-4">
+            <Button variant="ghost" size="sm" onClick={() => setDialogDetalhes(true)}>Detalhes</Button>
+            <Select>
+              <SelectTrigger className="w-8 h-8 p-0 border-none">
+                <SelectValue placeholder="..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="edit">Editar</SelectItem>
+                <SelectItem value="whatsapp">WhatsApp</SelectItem>
+                <SelectItem value="archive">Arquivar</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
       </div>
       
-      <div className="flex flex-wrap md:flex-nowrap items-center gap-4 mt-3 md:mt-0">
-        <div className="flex items-center gap-1">
-          <Phone className="h-3 w-3 text-accent" />
-          <span className="text-sm">{telefone}</span>
-        </div>
-        
-        <div className="flex items-center gap-1 ml-0 md:ml-4">
-          <span className="text-sm">Processos: {processos}</span>
-        </div>
-        
-        <Badge 
-          variant="outline" 
-          className={
-            status === "Ativo" 
-              ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" 
-              : status === "Inativo" 
-                ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
-                : "bg-slate-500/10 text-slate-500 border-slate-500/20"
-          }
-        >
-          {status}
-        </Badge>
-        
-        <div className="flex items-center gap-2 ml-0 md:ml-4">
-          <Button variant="ghost" size="sm">Detalhes</Button>
-          <Select>
-            <SelectTrigger className="w-8 h-8 p-0 border-none">
-              <SelectValue placeholder="..." />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="edit">Editar</SelectItem>
-              <SelectItem value="whatsapp">WhatsApp</SelectItem>
-              <SelectItem value="archive">Arquivar</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-    </div>
+      {/* Dialog de detalhes do cliente */}
+      <Dialog open={dialogDetalhes} onOpenChange={setDialogDetalhes}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl flex items-center gap-2">
+              <User className="h-5 w-5 text-accent" />
+              Detalhes do Cliente
+            </DialogTitle>
+            <DialogDescription>
+              Informações completas sobre {nome}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-6">
+            {/* Cabeçalho com informações principais */}
+            <div className="flex items-center gap-4 p-4 bg-secondary/30 rounded-lg">
+              <Avatar className="h-16 w-16">
+                <AvatarFallback className="text-lg bg-accent/20 text-accent">
+                  {nome.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                <h3 className="text-lg font-medium">{nome}</h3>
+                <div className="text-sm text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 mt-1">
+                  <span className="flex items-center gap-1">
+                    <FileText className="h-3.5 w-3.5" />
+                    {tipo === "PF" ? "CPF" : "CNPJ"}: {formatarDocumento(documento, tipo)}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Phone className="h-3.5 w-3.5" />
+                    {telefone}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <BadgeCheck className="h-3.5 w-3.5" />
+                    {status}
+                  </span>
+                </div>
+              </div>
+              
+              <div className="ml-auto flex gap-2">
+                <Button variant="outline" size="sm" className="gap-1">
+                  <Pencil className="h-3.5 w-3.5" />
+                  Editar
+                </Button>
+                <Button size="sm" className="gap-1 bg-green-600 hover:bg-green-700">
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  WhatsApp
+                </Button>
+              </div>
+            </div>
+            
+            {/* Abas de informações detalhadas */}
+            <Tabs defaultValue="informacoes">
+              <TabsList className="grid grid-cols-4">
+                <TabsTrigger value="informacoes">Informações</TabsTrigger>
+                <TabsTrigger value="processos">Processos</TabsTrigger>
+                <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
+                <TabsTrigger value="documentos">Documentos</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value="informacoes" className="space-y-4 mt-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Dados Pessoais */}
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-base font-medium">Dados Pessoais</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="grid grid-cols-2 gap-2 text-sm">
+                        <span className="text-muted-foreground">Nome:</span>
+                        <span>{nome}</span>
+                        
+                        <span className="text-muted-foreground">{tipo === "PF" ? "CPF" : "CNPJ"}:</span>
+                        <span>{formatarDocumento(documento, tipo)}</span>
+                        
+                        <span className="text-muted-foreground">Origem:</span>
+                        <span>{origem}</span>
+                        
+                        <span className="text-muted-foreground">Parceiro:</span>
+                        <span>{parceiro || "Não informado"}</span>
+                        
+                        <span className="text-muted-foreground">Status:</span>
+                        <span>{status}</span>
+                        
+                        {tipo === "PF" && (
+                          <>
+                            <span className="text-muted-foreground">Data de Nascimento:</span>
+                            <span>01/01/1990</span>
+                            
+                            <span className="text-muted-foreground">Estado Civil:</span>
+                            <span>Não informado</span>
+                          </>
+                        )}
+                        
+                        {tipo === "PJ" && (
+                          <>
+                            <span className="text-muted-foreground">Razão Social:</span>
+                            <span>{nome}</span>
+                            
+                            <span className="text-muted-foreground">Nome Fantasia:</span>
+                            <span>Não informado</span>
+                          </>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                  
+                  {/* Contato */}
+                  <Card>
+                    <CardHeader className="pb-2">
+                      <CardTitle className="text-base font-medium">Contato</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <div className="grid grid-cols-2 gap-2 text-sm">
+                        <span className="text-muted-foreground">Telefone:</span>
+                        <span>{telefone}</span>
+                        
+                        <span className="text-muted-foreground">Email:</span>
+                        <span>cliente@exemplo.com</span>
+                        
+                        <span className="text-muted-foreground">Endereço:</span>
+                        <span>Rua Exemplo, 123</span>
+                        
+                        <span className="text-muted-foreground">Cidade:</span>
+                        <span>São Paulo</span>
+                        
+                        <span className="text-muted-foreground">Estado:</span>
+                        <span>SP</span>
+                        
+                        <span className="text-muted-foreground">CEP:</span>
+                        <span>00000-000</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+                
+                {/* Anotações */}
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base font-medium">Anotações</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <p className="text-sm text-muted-foreground italic">
+                      Não há anotações para este cliente.
+                    </p>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              
+              <TabsContent value="processos" className="space-y-4 mt-4">
+                <Card>
+                  <CardHeader className="pb-2">
+                    <div className="flex justify-between items-center">
+                      <CardTitle className="text-base font-medium">Processos</CardTitle>
+                      <Button size="sm" variant="outline" className="h-8 gap-1">
+                        <Plus className="h-3.5 w-3.5" />
+                        Novo Processo
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    {processos > 0 ? (
+                      <div className="space-y-4">
+                        <div className="p-3 border rounded-md flex justify-between items-center hover:bg-secondary/50 transition-colors">
+                          <div>
+                            <div className="font-medium text-sm">Processo nº 1234567-89.2023.8.26.0100</div>
+                            <div className="text-xs text-muted-foreground">Vara Cível - São Paulo - SP</div>
+                          </div>
+                          <Badge>Em andamento</Badge>
+                          <Button variant="ghost" size="sm">Detalhes</Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground italic">
+                        Não há processos para este cliente.
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              
+              <TabsContent value="financeiro" className="space-y-4 mt-4">
+                <Card>
+                  <CardHeader className="pb-2">
+                    <div className="flex justify-between items-center">
+                      <CardTitle className="text-base font-medium">Transações Financeiras</CardTitle>
+                      <Button size="sm" variant="outline" className="h-8 gap-1">
+                        <Plus className="h-3.5 w-3.5" />
+                        Nova Transação
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground italic">
+                      Não há transações financeiras para este cliente.
+                    </p>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              
+              <TabsContent value="documentos" className="space-y-4 mt-4">
+                <Card>
+                  <CardHeader className="pb-2">
+                    <div className="flex justify-between items-center">
+                      <CardTitle className="text-base font-medium">Documentos</CardTitle>
+                      <Button size="sm" variant="outline" className="h-8 gap-1">
+                        <Upload className="h-3.5 w-3.5" />
+                        Anexar Documento
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm text-muted-foreground italic">
+                      Não há documentos anexados para este cliente.
+                    </p>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDialogDetalhes(false)}>
+              Fechar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
