@@ -32,35 +32,62 @@ import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, getQueryFn, queryClient } from "@/lib/queryClient";
 
+// Definição de interfaces para tipos de dados
+interface EstadoCivil {
+  id: number;
+  nome: string;
+}
+
+interface Sexo {
+  id: number;
+  nome: string;
+}
+
+interface Origem {
+  id: number;
+  nome: string;
+}
+
+interface Parceiro {
+  id: number;
+  nome_completo: string;
+  papel: string;
+}
+
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
 // Usar React Query para buscar as opções do banco de dados
-const { data: estadosCivis = [] } = useQuery({
+const { data: estadosCivis = [] } = useQuery<EstadoCivil[]>({
   queryKey: ["/api/referencias/estados-civis"],
   queryFn: getQueryFn({ on401: "returnNull" }),
 });
 
-const { data: sexos = [] } = useQuery({
+const { data: sexos = [] } = useQuery<Sexo[]>({
   queryKey: ["/api/referencias/sexos"],
   queryFn: getQueryFn({ on401: "returnNull" }),
 });
 
-const { data: origens = [] } = useQuery({
+const { data: origens = [] } = useQuery<Origem[]>({
   queryKey: ["/api/referencias/origens"],
   queryFn: getQueryFn({ on401: "returnNull" }),
 });
 
 // Converter origens para o formato esperado pelos componentes Select
-const opcoesOrigemCliente = origens.map((origem: any) => ({
+const opcoesOrigemCliente: SelectOption[] = origens.map((origem) => ({
   value: String(origem.id),
   label: origem.nome
 }));
 
-const { data: parceiros = [] } = useQuery({
+const { data: parceiros = [] } = useQuery<Parceiro[]>({
   queryKey: ["/api/referencias/parceiros"],
   queryFn: getQueryFn({ on401: "returnNull" }),
 });
 
 // Converter parceiros (usuários) para o formato esperado pelos componentes Select
-const opcoesParceiros = parceiros.map((parceiro: any) => ({
+const opcoesParceiros: SelectOption[] = parceiros.map((parceiro) => ({
   value: String(parceiro.id),
   label: `${parceiro.nome_completo} (${parceiro.papel})`
 }));
@@ -269,13 +296,34 @@ export default function ClientesPage() {
     },
   });
   
+  // Interfaces para os clientes
+  interface ClientePF {
+    id: number;
+    cpf: string;
+    nome_completo: string;
+    origem_id: number | null;
+    parceiro_id: number | null;
+    telefone_whatsapp: string;
+    // outros campos...
+  }
+
+  interface ClientePJ {
+    id: number;
+    cnpj: string;
+    razao_social: string;
+    origem_id: number | null;
+    parceiro_id: number | null;
+    telefone_whatsapp: string;
+    // outros campos...
+  }
+
   // Consultas para buscar listas de clientes
-  const { data: clientesPF = [] } = useQuery({
+  const { data: clientesPF = [] } = useQuery<ClientePF[]>({
     queryKey: ["/api/clientes/pf"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
   
-  const { data: clientesPJ = [] } = useQuery({
+  const { data: clientesPJ = [] } = useQuery<ClientePJ[]>({
     queryKey: ["/api/clientes/pj"],
     queryFn: getQueryFn({ on401: "returnNull" }),
   });
@@ -590,7 +638,7 @@ export default function ClientesPage() {
                   <div className="flex justify-between items-center">
                     <CardTitle className="text-lg font-sans">Clientes Arquivados</CardTitle>
                     <div className="text-sm text-muted-foreground">
-                      Mostrando 5 de 12 clientes arquivados
+                      Mostrando 0 cliente(s) arquivado(s)
                     </div>
                   </div>
                 </CardHeader>
@@ -1337,7 +1385,7 @@ interface ClienteListItemProps {
   origem: string;
   processos: number;
   status: string;
-  parceiro?: string; // Novo campo para o parceiro
+  parceiro?: string | null; // Novo campo para o parceiro
   id?: number; // ID do cliente para abrir os detalhes
 }
 
