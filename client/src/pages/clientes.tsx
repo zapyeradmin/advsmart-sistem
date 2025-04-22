@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { 
   Users, Plus, Search, Filter, Download, Phone, Upload, Calendar, User,
   Building2, Mail, MapPin, AtSign, Hash, FileText, Briefcase,
-  BadgeCheck, Pencil, MessageCircle
+  BadgeCheck, Pencil, MessageCircle, MoreVertical, Archive, Trash2
 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
@@ -1391,6 +1391,10 @@ interface ClienteListItemProps {
 
 function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, status, parceiro, id }: ClienteListItemProps) {
   const [dialogDetalhes, setDialogDetalhes] = useState(false);
+  const [dialogEditar, setDialogEditar] = useState(false);
+  const [dialogConfirmacao, setDialogConfirmacao] = useState(false);
+  const [acaoConfirmacao, setAcaoConfirmacao] = useState<"excluir" | "arquivar" | null>(null);
+  const { toast } = useToast();
   
   // Função para formatar o documento com pontuação
   const formatarDocumento = (doc: string, tipoDOc: "PF" | "PJ") => {
@@ -1400,6 +1404,45 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
       return doc.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
     }
     return doc;
+  };
+
+  // Função para abrir link do WhatsApp
+  const abrirWhatsApp = () => {
+    // Remover todos os caracteres não numéricos
+    const numeroLimpo = telefone.replace(/\D/g, '');
+    // Se começar com 0, remover
+    const numeroFormatado = numeroLimpo.startsWith('0') ? numeroLimpo.substring(1) : numeroLimpo;
+    // Adicionar o código do país (Brasil = 55) se ainda não tiver
+    const numeroCompleto = numeroFormatado.startsWith('55') ? numeroFormatado : `55${numeroFormatado}`;
+    
+    // Abrir em nova aba
+    window.open(`https://wa.me/${numeroCompleto}`, '_blank');
+  };
+
+  // Funções para ações nos clientes
+  const confirmarAcao = (acao: "excluir" | "arquivar") => {
+    setAcaoConfirmacao(acao);
+    setDialogConfirmacao(true);
+  };
+  
+  const arquivarCliente = () => {
+    // Em uma implementação real, faríamos uma chamada para API
+    toast({
+      title: "Cliente arquivado",
+      description: `O cliente ${nome} foi arquivado com sucesso.`,
+      variant: "default",
+    });
+    setDialogConfirmacao(false);
+  };
+  
+  const excluirCliente = () => {
+    // Em uma implementação real, faríamos uma chamada para API
+    toast({
+      title: "Cliente excluído",
+      description: `O cliente ${nome} foi excluído com sucesso.`,
+      variant: "destructive",
+    });
+    setDialogConfirmacao(false);
   };
   
   return (
@@ -1452,16 +1495,32 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
           
           <div className="flex items-center gap-2 ml-0 md:ml-4">
             <Button variant="ghost" size="sm" onClick={() => setDialogDetalhes(true)}>Detalhes</Button>
-            <Select>
-              <SelectTrigger className="w-8 h-8 p-0 border-none">
-                <SelectValue placeholder="..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="edit">Editar</SelectItem>
-                <SelectItem value="whatsapp">WhatsApp</SelectItem>
-                <SelectItem value="archive">Arquivar</SelectItem>
-              </SelectContent>
-            </Select>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8">
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setDialogEditar(true)}>
+                  <Pencil className="h-4 w-4 mr-2" />
+                  Editar
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={abrirWhatsApp}>
+                  <MessageCircle className="h-4 w-4 mr-2" />
+                  WhatsApp
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => confirmarAcao("arquivar")}>
+                  <Archive className="h-4 w-4 mr-2" />
+                  Arquivar
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => confirmarAcao("excluir")} className="text-red-500 focus:text-red-500">
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Excluir
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </div>
@@ -1690,6 +1749,241 @@ function ClienteListItem({ nome, tipo, documento, telefone, origem, processos, s
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogDetalhes(false)}>
               Fechar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Dialog de confirmação para excluir/arquivar */}
+      <AlertDialog open={dialogConfirmacao} onOpenChange={setDialogConfirmacao}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {acaoConfirmacao === "excluir" ? "Excluir cliente" : "Arquivar cliente"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {acaoConfirmacao === "excluir" 
+                ? `Tem certeza que deseja excluir o cliente ${nome}? Esta ação não pode ser desfeita.`
+                : `Tem certeza que deseja arquivar o cliente ${nome}? Você poderá restaurar este cliente depois.`
+              }
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={acaoConfirmacao === "excluir" ? excluirCliente : arquivarCliente}
+              className={acaoConfirmacao === "excluir" ? "bg-red-500 hover:bg-red-600" : ""}
+            >
+              {acaoConfirmacao === "excluir" ? "Excluir" : "Arquivar"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      
+      {/* Dialog de edição do cliente */}
+      <Dialog open={dialogEditar} onOpenChange={setDialogEditar}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-xl flex items-center gap-2">
+              <Pencil className="h-5 w-5 text-accent" />
+              Editar Cliente
+            </DialogTitle>
+            <DialogDescription>
+              Altere as informações do cliente {nome}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <Tabs defaultValue={tipo === "PF" ? "dados_pessoais" : "dados_empresa"}>
+              <TabsList className="grid grid-cols-3">
+                <TabsTrigger value={tipo === "PF" ? "dados_pessoais" : "dados_empresa"}>
+                  {tipo === "PF" ? "Dados Pessoais" : "Dados da Empresa"}
+                </TabsTrigger>
+                <TabsTrigger value="contato">Contato</TabsTrigger>
+                <TabsTrigger value="outros">Outros Dados</TabsTrigger>
+              </TabsList>
+              
+              <TabsContent value={tipo === "PF" ? "dados_pessoais" : "dados_empresa"} className="space-y-4 mt-4">
+                {tipo === "PF" ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="edit_nome">Nome Completo</Label>
+                      <Input id="edit_nome" defaultValue={nome} />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit_cpf">CPF</Label>
+                      <Input id="edit_cpf" defaultValue={documento} disabled />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit_origem">Origem do Cliente</Label>
+                      <Select defaultValue="1">
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {origens.map((origem) => (
+                            <SelectItem key={origem.id} value={String(origem.id)}>
+                              {origem.nome}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit_parceiro">Parceiro</Label>
+                      <Select>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {parceiros.map((parceiro) => (
+                            <SelectItem key={parceiro.id} value={String(parceiro.id)}>
+                              {parceiro.nome_completo}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="edit_razao">Razão Social</Label>
+                      <Input id="edit_razao" defaultValue={nome} />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit_cnpj">CNPJ</Label>
+                      <Input id="edit_cnpj" defaultValue={documento} disabled />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit_origem">Origem do Cliente</Label>
+                      <Select defaultValue="1">
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {origens.map((origem) => (
+                            <SelectItem key={origem.id} value={String(origem.id)}>
+                              {origem.nome}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="edit_parceiro">Parceiro</Label>
+                      <Select>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {parceiros.map((parceiro) => (
+                            <SelectItem key={parceiro.id} value={String(parceiro.id)}>
+                              {parceiro.nome_completo}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                )}
+              </TabsContent>
+              
+              <TabsContent value="contato" className="space-y-4 mt-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit_telefone">Telefone/WhatsApp</Label>
+                    <Input id="edit_telefone" defaultValue={telefone} />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="edit_email">E-mail</Label>
+                    <Input id="edit_email" type="email" defaultValue="cliente@exemplo.com" />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="edit_cep">CEP</Label>
+                    <Input id="edit_cep" defaultValue="00000-000" />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="edit_endereco">Endereço</Label>
+                    <Input id="edit_endereco" defaultValue="Rua Exemplo, 123" />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="edit_cidade">Cidade</Label>
+                    <Input id="edit_cidade" defaultValue="São Paulo" />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="edit_estado">Estado</Label>
+                    <Select defaultValue="SP">
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {estadosBrasileiros.map((estado) => (
+                          <SelectItem key={estado.valor} value={estado.valor}>
+                            {estado.nome}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </TabsContent>
+              
+              <TabsContent value="outros" className="space-y-4 mt-4">
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit_anotacoes">Anotações</Label>
+                    <Textarea id="edit_anotacoes" placeholder="Informações adicionais sobre o cliente" className="min-h-[150px]" />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="edit_status">Status</Label>
+                    <Select defaultValue="Ativo">
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Ativo">Ativo</SelectItem>
+                        <SelectItem value="Inativo">Inativo</SelectItem>
+                        <SelectItem value="Arquivado">Arquivado</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
+          </div>
+          
+          <DialogFooter className="gap-2">
+            <Button 
+              variant="outline" 
+              onClick={() => setDialogEditar(false)}
+            >
+              Cancelar
+            </Button>
+            <Button 
+              type="button"
+              onClick={() => {
+                toast({
+                  title: "Cliente atualizado",
+                  description: `Os dados do cliente ${nome} foram atualizados com sucesso.`,
+                  variant: "default",
+                });
+                setDialogEditar(false);
+              }}
+            >
+              Salvar Alterações
             </Button>
           </DialogFooter>
         </DialogContent>
