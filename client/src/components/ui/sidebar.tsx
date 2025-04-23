@@ -197,9 +197,18 @@ export function MobileSidebar() {
                 <SidebarLink 
                   href="/relatorios" 
                   icon={<PieChart className="h-5 w-5" />} 
-                  active={location.startsWith("/relatorios")}
+                  active={location === "/relatorios"}
                 >
                   Relatórios
+                </SidebarLink>
+              </li>
+              <li>
+                <SidebarLink 
+                  href="/relatorios-financeiros" 
+                  icon={<FileBarChart className="h-5 w-5" />} 
+                  active={location === "/relatorios-financeiros"}
+                >
+                  Análise Financeira
                 </SidebarLink>
               </li>
               
@@ -355,9 +364,18 @@ export function Sidebar() {
                 <SidebarLink 
                   href="/relatorios" 
                   icon={<PieChart className="h-5 w-5" />} 
-                  active={location.startsWith("/relatorios")}
+                  active={location === "/relatorios"}
                 >
                   Relatórios
+                </SidebarLink>
+              </li>
+              <li>
+                <SidebarLink 
+                  href="/relatorios-financeiros" 
+                  icon={<FileBarChart className="h-5 w-5" />} 
+                  active={location === "/relatorios-financeiros"}
+                >
+                  Análise Financeira
                 </SidebarLink>
               </li>
               

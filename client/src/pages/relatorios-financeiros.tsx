@@ -13,6 +13,14 @@ import {
   CustomLineChart,
   CustomPieChart
 } from "@/components/ui/chart";
+import {
+  AreaDesempenhoCard,
+  AreaRentabilidadeBar,
+  AdvogadoDesempenhoRow,
+  AnaliseComparativaRow,
+  IndicadorMudanca,
+  LucratividadeCategoriaRow
+} from "@/components/ui/indicadores";
 import { 
   PieChart,
   Download,
@@ -22,6 +30,7 @@ import {
   Briefcase,
   CreditCard,
   TrendingUp,
+  TrendingDown,
   BarChart4,
   Calculator,
   Calendar,
@@ -33,8 +42,8 @@ import {
   FileBarChart,
   DollarSign,
   CircleDot,
-  HistoryIcon,
-  ReceiptIcon,
+  History as HistoryIcon,
+  Receipt as ReceiptIcon,
   Save
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -1544,153 +1553,3 @@ export default function RelatoriosFinanceirosPage() {
   );
 }
 
-// Componentes auxiliares para os relatórios
-const AreaDesempenhoCard = ({ area, valor, processos, ticketMedio, crescimento, cor }) => {
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center">
-          <div className="h-8 w-8 rounded-full flex items-center justify-center" style={{ backgroundColor: `${cor}20`, color: cor }}>
-            <Briefcase className="h-4 w-4" />
-          </div>
-          <span className="text-lg font-medium ml-2">{area}</span>
-        </div>
-        <Badge variant="secondary">{processos} processos</Badge>
-      </div>
-      
-      <div className="space-y-1">
-        <p className="text-3xl font-bold">{formatCurrency(valor)}</p>
-        <div className="flex items-center text-sm">
-          <TrendingUp className="h-4 w-4 mr-1 text-emerald-500" />
-          <span className="text-emerald-500">+{crescimento}% vs. ano anterior</span>
-        </div>
-      </div>
-      
-      <div className="pt-2 grid grid-cols-2 gap-2">
-        <div className="p-2 rounded-md bg-secondary">
-          <p className="text-xs text-muted-foreground">Ticket Médio</p>
-          <p className="font-medium">{formatCurrency(ticketMedio)}</p>
-        </div>
-        <div className="p-2 rounded-md bg-secondary">
-          <p className="text-xs text-muted-foreground">Valor/Processo</p>
-          <p className="font-medium">{formatCurrency(valor / processos)}</p>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const AreaRentabilidadeBar = ({ area, receita, margem, cor }) => {
-  return (
-    <div className="space-y-2">
-      <div className="flex justify-between items-center">
-        <div className="flex items-center">
-          <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: cor }}></div>
-          <span className="font-medium">{area}</span>
-        </div>
-        <div className="flex items-center space-x-4">
-          <span>{formatCurrency(receita)}</span>
-          <span className="bg-secondary px-2 py-1 rounded-md text-sm">{margem}%</span>
-        </div>
-      </div>
-      
-      <div className="w-full h-4 bg-secondary rounded-full overflow-hidden">
-        <div className="h-full rounded-full" style={{ width: `${receita / 5350}%`, backgroundColor: cor }}></div>
-      </div>
-      
-      <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
-        <div className="h-full rounded-full bg-emerald-500" style={{ width: `${margem}%` }}></div>
-      </div>
-    </div>
-  );
-};
-
-const AdvogadoDesempenhoRow = ({ nome, processos, faturamento, horas, txSucesso, txFaturamento, eficiencia }) => {
-  return (
-    <div className="grid grid-cols-9 py-3 px-6 text-sm hover:bg-secondary/50">
-      <div className="col-span-2 flex items-center">
-        <Avatar className="h-6 w-6 mr-2">
-          <AvatarFallback className="text-xs bg-accent/20 text-accent">
-            {nome.split(' ').map(n => n[0]).join('')}
-          </AvatarFallback>
-        </Avatar>
-        <span>{nome}</span>
-      </div>
-      <div className="col-span-1 text-right">{processos}</div>
-      <div className="col-span-2 text-right">{formatCurrency(faturamento)}</div>
-      <div className="col-span-1 text-right">{horas}</div>
-      <div className="col-span-1 text-right">{txSucesso}%</div>
-      <div className="col-span-1 text-right">{txFaturamento}%</div>
-      <div className="col-span-1 text-right">
-        <Badge variant={eficiencia >= 90 ? "success" : eficiencia >= 80 ? "secondary" : "outline"}>
-          {eficiencia}%
-        </Badge>
-      </div>
-    </div>
-  );
-};
-
-const AnaliseComparativaRow = ({ nome, anterior, atual }) => {
-  const variacao = anterior === 0 ? 100 : ((atual - anterior) / anterior) * 100;
-  const variacaoFormatada = variacao.toFixed(1);
-  
-  return (
-    <div className="grid grid-cols-8 py-3 px-6 text-sm hover:bg-secondary/50">
-      <div className="col-span-2">{nome}</div>
-      <div className="col-span-2 text-right">{formatCurrency(anterior)}</div>
-      <div className="col-span-2 text-right">{formatCurrency(atual)}</div>
-      <div className="col-span-2 text-right">
-        <Badge variant={variacao > 0 ? "success" : variacao < 0 ? "destructive" : "outline"}>
-          {variacao > 0 && "+"}{variacaoFormatada}%
-        </Badge>
-      </div>
-    </div>
-  );
-};
-
-const IndicadorMudanca = ({ nome, valor, percentual, direcao, indicador, destaque, negativo }) => {
-  return (
-    <div className={`p-3 rounded-lg ${destaque ? 'bg-accent/10' : negativo ? 'bg-red-500/10' : 'bg-secondary'}`}>
-      <p className="text-xs text-muted-foreground">{nome}</p>
-      <div className="flex items-center justify-between mt-1">
-        <p className="font-medium">{valor}</p>
-        <div className={`flex items-center ${
-          negativo ? 'text-red-500' : destaque ? 'text-accent' : 'text-muted-foreground'
-        }`}>
-          {direcao === 'up' && <TrendingUp className="h-4 w-4 mr-1" />}
-          {direcao === 'down' && <TrendingDown className="h-4 w-4 mr-1" />}
-          <span>{percentual}{indicador || '%'}</span>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const LucratividadeCategoriaRow = ({ categoria, receita, custos, negativo }) => {
-  const lucro = receita - custos;
-  const margem = receita === 0 ? 0 : (lucro / receita) * 100;
-  const roi = custos === 0 ? 0 : (lucro / custos) * 100;
-  
-  return (
-    <div className="grid grid-cols-9 py-3 px-6 text-sm hover:bg-secondary/50">
-      <div className="col-span-2">{categoria}</div>
-      <div className="col-span-1 text-right">{formatCurrency(receita)}</div>
-      <div className="col-span-1 text-right">{formatCurrency(custos)}</div>
-      <div className={`col-span-1 text-right ${lucro < 0 ? 'text-red-500' : ''}`}>
-        {formatCurrency(lucro)}
-      </div>
-      <div className="col-span-1 text-right">{margem.toFixed(1)}%</div>
-      <div className="col-span-3 text-right">
-        {negativo ? (
-          <div className="inline-block bg-red-500/20 text-red-500 px-2 py-0.5 rounded-md">
-            N/A
-          </div>
-        ) : (
-          <div className="inline-block bg-emerald-500/20 text-emerald-500 px-2 py-0.5 rounded-md">
-            {roi.toFixed(1)}%
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
