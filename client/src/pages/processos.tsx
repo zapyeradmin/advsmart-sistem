@@ -120,7 +120,7 @@ function ProcessoListItem({ id, numero, tipo, cliente, dataInicio, fase, progres
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Ações</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => id && navigate(`/processos/${id}`)}>
+              <DropdownMenuItem onClick={() => id && navigate(`/processos/${id}/editar`)}>
                 <Edit className="h-4 w-4 mr-2" /> Editar
               </DropdownMenuItem>
               <DropdownMenuItem>
