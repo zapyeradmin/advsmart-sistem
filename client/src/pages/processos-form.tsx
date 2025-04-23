@@ -283,24 +283,69 @@ export default function ProcessoForm() {
   // Estado para controlar a visibilidade de campos com base no tipo de processo
   const clienteTipo = form.watch("cliente_tipo");
   const tipoProcesso = form.watch("tipo_processo");
-  const [especiesPorGrupo, setEspeciesPorGrupo] = useState<any[]>([]);
   
-  // Filtrar espécies por grupo de ação
+  // Dados fixos para grupos de ação e espécies 
+  // Como estamos tendo problemas com as tabelas do banco de dados,
+  // vamos definir esses valores diretamente no código
+  const gruposAcaoFixos = [
+    { id: 1, nome: "Espécie Direito Privado" },
+    { id: 2, nome: "Espécie Direito Previdenciário" }
+  ];
+  
+  // Espécies de Direito Privado
+  const especiesDireitoPrivado = [
+    { id: 101, nome: "Cível", grupo_acao_id: 1 },
+    { id: 102, nome: "Criminal", grupo_acao_id: 1 },
+    { id: 103, nome: "Família", grupo_acao_id: 1 },
+    { id: 104, nome: "Penal", grupo_acao_id: 1 },
+    { id: 105, nome: "Trabalhista", grupo_acao_id: 1 },
+    { id: 106, nome: "Consumidor", grupo_acao_id: 1 },
+    { id: 107, nome: "Imobiliário", grupo_acao_id: 1 },
+    { id: 108, nome: "Empresarial", grupo_acao_id: 1 },
+    { id: 109, nome: "Eleitoral", grupo_acao_id: 1 }
+  ];
+  
+  // Espécies de Direito Previdenciário
+  const especiesDireitoPrevidenciario = [
+    { id: 201, nome: "Aposentadoria Rural", grupo_acao_id: 2 },
+    { id: 202, nome: "Aposentadoria Urbana", grupo_acao_id: 2 },
+    { id: 203, nome: "Aposentadoria Híbrida", grupo_acao_id: 2 },
+    { id: 204, nome: "Revisão Aposentadoria", grupo_acao_id: 2 },
+    { id: 205, nome: "Auxílio-Reclusão Rural", grupo_acao_id: 2 },
+    { id: 206, nome: "Auxílio-Reclusão Urbano", grupo_acao_id: 2 },
+    { id: 207, nome: "Benefício por Incapacidade Rural", grupo_acao_id: 2 },
+    { id: 208, nome: "Benefício por Incapacidade Urbano", grupo_acao_id: 2 },
+    { id: 209, nome: "BPC LOAS – Deficiente", grupo_acao_id: 2 },
+    { id: 210, nome: "BPC LOAS – Idoso", grupo_acao_id: 2 },
+    { id: 211, nome: "Salário-Maternidade Urbano", grupo_acao_id: 2 },
+    { id: 212, nome: "Salário-Maternidade Rural", grupo_acao_id: 2 },
+    { id: 213, nome: "Pensão por Morte Rural", grupo_acao_id: 2 },
+    { id: 214, nome: "Pensão por Morte Urbano", grupo_acao_id: 2 },
+    { id: 215, nome: "Auxílio-Acidente Rural", grupo_acao_id: 2 },
+    { id: 216, nome: "Auxílio-Acidente Urbano", grupo_acao_id: 2 },
+    { id: 217, nome: "Planejamento Previdenciário", grupo_acao_id: 2 },
+    { id: 218, nome: "Alterar Representante", grupo_acao_id: 2 },
+    { id: 219, nome: "Restabelecimento do Benefício por Incapacidade Rural", grupo_acao_id: 2 },
+    { id: 220, nome: "Restabelecimento do Benefício por Incapacidade Urbana", grupo_acao_id: 2 },
+    { id: 221, nome: "Prorrogação de Benefício por Incapacidade Rural", grupo_acao_id: 2 },
+    { id: 222, nome: "Prorrogação de Benefício por Incapacidade Urbana", grupo_acao_id: 2 },
+    { id: 223, nome: "Averbação de Vínculo no INSS", grupo_acao_id: 2 }
+  ];
+  
+  // Observe grupo de ação para filtrar espécies
   const grupoAcaoId = form.watch("grupo_acao_id");
   
-  // Esse useEffect só deve rodar quando o grupoAcaoId ou especies mudarem realmente
-  // Não durante cada renderização
-  useEffect(() => {
-    if (grupoAcaoId && Array.isArray(especies) && especies.length > 0) {
-      // Garantindo que especies é um array antes de filtrar
-      const filtradas = especies.filter(
-        (especie: any) => especie.grupo_acao_id === Number(grupoAcaoId)
-      );
-      setEspeciesPorGrupo(filtradas);
-    } else {
-      setEspeciesPorGrupo([]);
-    }
-  }, [grupoAcaoId, especies]);
+  // Função para obter espécies com base no grupo de ação selecionado
+  const getEspeciesPorGrupo = () => {
+    if (!grupoAcaoId) return [];
+    
+    return Number(grupoAcaoId) === 1 
+      ? especiesDireitoPrivado 
+      : especiesDireitoPrevidenciario;
+  };
+  
+  // Lista de espécies filtradas com base no grupo selecionado
+  const especiesPorGrupo = getEspeciesPorGrupo();
 
   // Carregar ou resetar  
   const isLoading = 
@@ -537,7 +582,7 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {gruposAcao?.map((grupo: any) => (
+                                {gruposAcaoFixos.map((grupo) => (
                                   <SelectItem key={grupo.id} value={grupo.id.toString()}>
                                     {grupo.nome}
                                   </SelectItem>
