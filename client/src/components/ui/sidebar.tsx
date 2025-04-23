@@ -13,6 +13,7 @@ import {
   FileText, 
   Calendar, 
   PieChart,
+  FileBarChart,
   Settings,
   UserCog,
   Search,
