@@ -1,217 +1,273 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./card";
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell } from "recharts";
+import React from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import {
+  Area,
+  AreaChart as RechartsAreaChart,
+  Bar,
+  BarChart as RechartsBarChart,
+  CartesianGrid,
+  Cell,
+  Line,
+  LineChart as RechartsLineChart,
+  Pie,
+  PieChart as RechartsPieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
+} from "recharts";
 
-interface ChartCardProps {
+interface ChartCardProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
   description?: string;
-  className?: string;
   children: React.ReactNode;
-  action?: React.ReactNode;
 }
 
-export function ChartCard({ title, description, className, children, action }: ChartCardProps) {
+export function ChartCard({ title, description, children, className, ...props }: ChartCardProps) {
   return (
-    <Card className={cn("bg-secondary shadow-lg", className)}>
+    <Card className={cn("", className)} {...props}>
       <CardHeader className="pb-2">
-        <div className="flex justify-between items-center">
-          <div>
-            <CardTitle className="text-lg font-sans font-bold">{title}</CardTitle>
-            {description && <CardDescription>{description}</CardDescription>}
-          </div>
-          {action}
-        </div>
+        <CardTitle className="text-lg font-sans">{title}</CardTitle>
+        {description && <CardDescription>{description}</CardDescription>}
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent>
+        {children}
+      </CardContent>
     </Card>
   );
 }
 
-interface DataPoint {
-  [key: string]: any;
+// Area Chart
+interface AreaConfig {
+  dataKey: string;
+  fill: string;
+  stroke: string;
+  strokeWidth?: number;
 }
 
-interface LineChartProps {
-  data: DataPoint[];
-  lines: {
-    dataKey: string;
-    stroke: string;
-    strokeWidth?: number;
-    activeDot?: boolean;
-    type?: "monotone" | "linear" | "step" | "stepBefore" | "stepAfter" | "basis" | "basisOpen" | "basisClosed" | "natural";
-  }[];
+interface CustomAreaChartProps {
+  data: any[];
   xAxisDataKey: string;
-  grid?: boolean;
+  areas: AreaConfig[];
   height?: number;
-  customTooltip?: React.FC<any>;
-  className?: string;
+  showGrid?: boolean;
+  showTooltip?: boolean;
 }
 
-export function CustomLineChart({ data, lines, xAxisDataKey, grid = true, height = 300, customTooltip, className }: LineChartProps) {
+export function CustomAreaChart({ 
+  data, 
+  xAxisDataKey, 
+  areas, 
+  height = 300,
+  showGrid = true,
+  showTooltip = true
+}: CustomAreaChartProps) {
   return (
-    <div className={cn("w-full", className)}>
-      <ResponsiveContainer width="100%" height={height}>
-        <LineChart data={data} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
-          {grid && <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.1)" />}
-          <XAxis 
-            dataKey={xAxisDataKey} 
-            tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-            stroke="rgba(255, 255, 255, 0.1)"
+    <ResponsiveContainer width="100%" height={height}>
+      <RechartsAreaChart data={data}>
+        {showGrid && <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />}
+        <XAxis 
+          dataKey={xAxisDataKey} 
+          axisLine={false} 
+          tickLine={false}
+          tick={{ fill: 'var(--muted-foreground)' }} 
+        />
+        <YAxis 
+          axisLine={false} 
+          tickLine={false} 
+          tick={{ fill: 'var(--muted-foreground)' }}
+          width={65}
+          tickFormatter={(value) => {
+            if (value >= 1000) {
+              return `${(value / 1000).toFixed(0)}k`;
+            }
+            return value;
+          }}
+        />
+        {showTooltip && <Tooltip />}
+        
+        {areas.map((area, index) => (
+          <Area
+            key={index}
+            type="monotone"
+            dataKey={area.dataKey}
+            fill={area.fill}
+            stroke={area.stroke}
+            strokeWidth={area.strokeWidth || 2}
           />
-          <YAxis 
-            tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-            stroke="rgba(255, 255, 255, 0.1)"
-          />
-          <Tooltip content={customTooltip} />
-          <Legend />
-          {lines.map((line, index) => (
-            <Line
-              key={index}
-              type={line.type || "monotone"}
-              dataKey={line.dataKey}
-              stroke={line.stroke}
-              strokeWidth={line.strokeWidth || 2}
-              activeDot={line.activeDot !== false ? { r: 4 } : false}
-              dot={{ r: 3, fill: line.stroke }}
-            />
-          ))}
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
+        ))}
+      </RechartsAreaChart>
+    </ResponsiveContainer>
   );
 }
 
-interface AreaChartProps {
-  data: DataPoint[];
-  areas: {
-    dataKey: string;
-    fill: string;
-    stroke: string;
-    strokeWidth?: number;
-    type?: "monotone" | "linear" | "step" | "stepBefore" | "stepAfter" | "basis" | "basisOpen" | "basisClosed" | "natural";
-  }[];
-  xAxisDataKey: string;
-  grid?: boolean;
-  height?: number;
-  customTooltip?: React.FC<any>;
-  className?: string;
+// Line Chart
+interface LineConfig {
+  dataKey: string;
+  stroke: string;
+  strokeWidth?: number;
+  activeDot?: boolean | object;
+  type?: "basis" | "basisClosed" | "basisOpen" | "linear" | "linearClosed" | "natural" | "monotoneX" | "monotoneY" | "monotone" | "step" | "stepBefore" | "stepAfter";
 }
 
-export function CustomAreaChart({ data, areas, xAxisDataKey, grid = true, height = 300, customTooltip, className }: AreaChartProps) {
+interface CustomLineChartProps {
+  data: any[];
+  xAxisDataKey: string;
+  lines: LineConfig[];
+  height?: number;
+  showGrid?: boolean;
+  showTooltip?: boolean;
+}
+
+export function CustomLineChart({ 
+  data, 
+  xAxisDataKey, 
+  lines, 
+  height = 300,
+  showGrid = true,
+  showTooltip = true
+}: CustomLineChartProps) {
   return (
-    <div className={cn("w-full", className)}>
-      <ResponsiveContainer width="100%" height={height}>
-        <AreaChart data={data} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
-          {grid && <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.1)" />}
-          <XAxis 
-            dataKey={xAxisDataKey} 
-            tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-            stroke="rgba(255, 255, 255, 0.1)"
+    <ResponsiveContainer width="100%" height={height}>
+      <RechartsLineChart data={data}>
+        {showGrid && <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />}
+        <XAxis 
+          dataKey={xAxisDataKey} 
+          axisLine={false} 
+          tickLine={false}
+          tick={{ fill: 'var(--muted-foreground)' }} 
+        />
+        <YAxis 
+          axisLine={false} 
+          tickLine={false} 
+          tick={{ fill: 'var(--muted-foreground)' }}
+          width={65}
+          tickFormatter={(value) => {
+            if (value >= 1000) {
+              return `${(value / 1000).toFixed(0)}k`;
+            }
+            return value;
+          }}
+        />
+        {showTooltip && <Tooltip />}
+        
+        {lines.map((line, index) => (
+          <Line
+            key={index}
+            type={line.type || "monotone"}
+            dataKey={line.dataKey}
+            stroke={line.stroke}
+            strokeWidth={line.strokeWidth || 2}
+            activeDot={line.activeDot || { r: 6 }}
+            dot={{ strokeWidth: 2, r: 4 }}
           />
-          <YAxis 
-            tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-            stroke="rgba(255, 255, 255, 0.1)"
-          />
-          <Tooltip content={customTooltip} />
-          <Legend />
-          {areas.map((area, index) => (
-            <Area
-              key={index}
-              type={area.type || "monotone"}
-              dataKey={area.dataKey}
-              fill={area.fill}
-              stroke={area.stroke}
-              strokeWidth={area.strokeWidth || 2}
-            />
-          ))}
-        </AreaChart>
-      </ResponsiveContainer>
-    </div>
+        ))}
+      </RechartsLineChart>
+    </ResponsiveContainer>
   );
 }
 
-interface BarChartProps {
-  data: DataPoint[];
-  bars: {
-    dataKey: string;
-    fill: string;
-    background?: { fill: string };
-  }[];
-  xAxisDataKey: string;
-  grid?: boolean;
-  height?: number;
-  customTooltip?: React.FC<any>;
-  className?: string;
+// Bar Chart
+interface BarConfig {
+  dataKey: string;
+  fill: string;
+  radius?: number[];
 }
 
-export function CustomBarChart({ data, bars, xAxisDataKey, grid = true, height = 300, customTooltip, className }: BarChartProps) {
+interface CustomBarChartProps {
+  data: any[];
+  xAxisDataKey: string;
+  bars: BarConfig[];
+  height?: number;
+  showGrid?: boolean;
+  showTooltip?: boolean;
+}
+
+export function CustomBarChart({ 
+  data, 
+  xAxisDataKey, 
+  bars, 
+  height = 300,
+  showGrid = true,
+  showTooltip = true
+}: CustomBarChartProps) {
   return (
-    <div className={cn("w-full", className)}>
-      <ResponsiveContainer width="100%" height={height}>
-        <BarChart data={data} margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
-          {grid && <CartesianGrid strokeDasharray="3 3" stroke="rgba(255, 255, 255, 0.1)" />}
-          <XAxis 
-            dataKey={xAxisDataKey} 
-            tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-            stroke="rgba(255, 255, 255, 0.1)"
+    <ResponsiveContainer width="100%" height={height}>
+      <RechartsBarChart data={data} barGap={8}>
+        {showGrid && <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.3} />}
+        <XAxis 
+          dataKey={xAxisDataKey} 
+          axisLine={false} 
+          tickLine={false}
+          tick={{ fill: 'var(--muted-foreground)' }} 
+        />
+        <YAxis 
+          axisLine={false} 
+          tickLine={false} 
+          tick={{ fill: 'var(--muted-foreground)' }}
+          width={65}
+          tickFormatter={(value) => {
+            if (value >= 1000) {
+              return `${(value / 1000).toFixed(0)}k`;
+            }
+            return value;
+          }}
+        />
+        {showTooltip && <Tooltip />}
+        
+        {bars.map((bar, index) => (
+          <Bar
+            key={index}
+            dataKey={bar.dataKey}
+            fill={bar.fill}
+            radius={bar.radius || [4, 4, 0, 0]}
           />
-          <YAxis 
-            tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-            stroke="rgba(255, 255, 255, 0.1)"
-          />
-          <Tooltip content={customTooltip} />
-          <Legend />
-          {bars.map((bar, index) => (
-            <Bar
-              key={index}
-              dataKey={bar.dataKey}
-              fill={bar.fill}
-              background={bar.background}
-              radius={[4, 4, 0, 0]}
-            />
-          ))}
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
+        ))}
+      </RechartsBarChart>
+    </ResponsiveContainer>
   );
 }
 
-interface PieChartProps {
-  data: DataPoint[];
+// Pie Chart
+interface CustomPieChartProps {
+  data: any[];
   dataKey: string;
   nameKey: string;
-  colors: string[];
-  height?: number;
-  customTooltip?: React.FC<any>;
   innerRadius?: number;
   outerRadius?: number;
-  className?: string;
+  colors?: string[];
+  height?: number;
 }
 
-export function CustomPieChart({ data, dataKey, nameKey, colors, height = 300, customTooltip, innerRadius = 0, outerRadius = 80, className }: PieChartProps) {
+export function CustomPieChart({ 
+  data, 
+  dataKey, 
+  nameKey, 
+  innerRadius = 0, 
+  outerRadius = 100,
+  colors = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'],
+  height = 300
+}: CustomPieChartProps) {
   return (
-    <div className={cn("w-full", className)}>
-      <ResponsiveContainer width="100%" height={height}>
-        <PieChart margin={{ top: 5, right: 5, left: 5, bottom: 5 }}>
-          <Pie
-            data={data}
-            dataKey={dataKey}
-            nameKey={nameKey}
-            cx="50%"
-            cy="50%"
-            innerRadius={innerRadius}
-            outerRadius={outerRadius}
-            paddingAngle={2}
-            labelLine={false}
-            label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-          >
-            {data.map((_, index) => (
-              <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
-            ))}
-          </Pie>
-          <Tooltip content={customTooltip} />
-        </PieChart>
-      </ResponsiveContainer>
-    </div>
+    <ResponsiveContainer width="100%" height={height}>
+      <RechartsPieChart>
+        <Pie
+          data={data}
+          cx="50%"
+          cy="50%"
+          labelLine={false}
+          innerRadius={innerRadius}
+          outerRadius={outerRadius}
+          dataKey={dataKey}
+          nameKey={nameKey}
+        >
+          {data.map((entry, index) => (
+            <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
+          ))}
+        </Pie>
+        <Tooltip />
+      </RechartsPieChart>
+    </ResponsiveContainer>
   );
 }

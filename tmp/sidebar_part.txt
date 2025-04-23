@@ -1,0 +1,11 @@
+              </li>
+              <li>
+                <SidebarLink 
+                  href="/relatorios" 
+                  icon={<PieChart className="h-5 w-5" />} 
+                  active={location.startsWith("/relatorios")}
+                >
+                  Relatórios
+                </SidebarLink>
+              </li>
+              
