@@ -65,6 +65,13 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
+// Estilo de texto branco para eixos
+const axisTextStyle = {
+  fill: '#FFFFFF', // Branco puro para máximo contraste
+  fontSize: '12px', // Um pouco maior para melhor legibilidade
+  fontWeight: 500 // Semi-bold para destacar mais
+};
+
 // Area Chart
 interface AreaConfig {
   dataKey: string;
@@ -98,13 +105,15 @@ export function CustomAreaChart({
           dataKey={xAxisDataKey} 
           axisLine={false} 
           tickLine={false}
-          tick={{ fill: 'var(--foreground)' }} 
+          tick={axisTextStyle}
+          dy={10} // Afasta um pouco do gráfico para melhor espaço
         />
         <YAxis 
           axisLine={false} 
           tickLine={false} 
-          tick={{ fill: 'var(--foreground)' }}
+          tick={axisTextStyle}
           width={65}
+          dx={-10} // Afasta um pouco para a esquerda
           tickFormatter={(value) => {
             if (value >= 1000) {
               return `${(value / 1000).toFixed(0)}k`;
@@ -163,13 +172,15 @@ export function CustomLineChart({
           dataKey={xAxisDataKey} 
           axisLine={false} 
           tickLine={false}
-          tick={{ fill: 'var(--foreground)' }} 
+          tick={axisTextStyle}
+          dy={10} // Afasta um pouco do gráfico para melhor espaço
         />
         <YAxis 
           axisLine={false} 
           tickLine={false} 
-          tick={{ fill: 'var(--foreground)' }}
+          tick={axisTextStyle}
           width={65}
+          dx={-10} // Afasta um pouco para a esquerda
           tickFormatter={(value) => {
             if (value >= 1000) {
               return `${(value / 1000).toFixed(0)}k`;
@@ -227,13 +238,15 @@ export function CustomBarChart({
           dataKey={xAxisDataKey} 
           axisLine={false} 
           tickLine={false}
-          tick={{ fill: 'var(--foreground)' }} 
+          tick={axisTextStyle}
+          dy={10} // Afasta um pouco do gráfico para melhor espaço
         />
         <YAxis 
           axisLine={false} 
           tickLine={false} 
-          tick={{ fill: 'var(--foreground)' }}
+          tick={axisTextStyle}
           width={65}
+          dx={-10} // Afasta um pouco para a esquerda
           tickFormatter={(value) => {
             if (value >= 1000) {
               return `${(value / 1000).toFixed(0)}k`;
