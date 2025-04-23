@@ -752,7 +752,7 @@ export default function ProcessoForm() {
                             </Select>
                             <FormDescription className="flex items-center text-xs mt-1">
                               <Info className="h-3 w-3 mr-1 text-muted-foreground" />
-                              Escolha Direito Privado ou Previdenciário para definir as opções de espécie
+                              Escolha uma das Opções do Direito para definir as opções de espécie
                             </FormDescription>
                             <FormMessage />
                           </FormItem>
