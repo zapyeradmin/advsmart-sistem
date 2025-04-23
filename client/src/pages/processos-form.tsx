@@ -433,7 +433,8 @@ export default function ProcessoForm() {
     { id: 4, nome: "Direito Contratual", grupo_acao_id: 5 },
     { id: 5, nome: "Direito Imobiliário", grupo_acao_id: 5 },
     { id: 6, nome: "Direito de Família", grupo_acao_id: 5 },
-    { id: 7, nome: "Direito Sucessório", grupo_acao_id: 5 }
+    { id: 7, nome: "Direito Sucessório", grupo_acao_id: 5 },
+    { id: 18, nome: "Direito Eleitoral", grupo_acao_id: 5 }
   ];
   
   // Espécies de Direito Público
