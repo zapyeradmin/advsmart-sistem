@@ -35,7 +35,7 @@ export function setupAuth(app: Express) {
     saveUninitialized: false,
     store: storage.sessionStore,
     cookie: {
-      secure: process.env.NODE_ENV === "production",
+      secure: false, // Alterado para false em todos os ambientes para debug
       maxAge: 24 * 60 * 60 * 1000 // 24 hours
     }
   };
