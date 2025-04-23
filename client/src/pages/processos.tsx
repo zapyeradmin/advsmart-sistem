@@ -123,8 +123,8 @@ function ProcessoListItem({ id, numero, tipo, cliente, dataInicio, fase, progres
               <DropdownMenuItem onClick={() => id && navigate(`/processos/${id}/editar`)}>
                 <Edit className="h-4 w-4 mr-2" /> Editar
               </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Eye className="h-4 w-4 mr-2" /> Ver documentos
+              <DropdownMenuItem onClick={() => id && navigate(`/processos/${id}`)}>
+                <Eye className="h-4 w-4 mr-2" /> Ver detalhes
               </DropdownMenuItem>
               <DropdownMenuItem>
                 <Plus className="h-4 w-4 mr-2" /> Adicionar andamento
@@ -149,9 +149,13 @@ function ProcessoListItem({ id, numero, tipo, cliente, dataInicio, fase, progres
           <p className="text-sm font-medium">{formatCurrency(valorCausa)}</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm">
-            <FileText className="h-3 w-3 mr-1" />
-            Documentos
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={() => id && navigate(`/processos/${id}`)}
+          >
+            <Eye className="h-3 w-3 mr-1" />
+            Detalhes
           </Button>
         </div>
       </div>

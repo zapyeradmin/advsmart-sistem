@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
 import { Sidebar } from "@/components/ui/sidebar";
@@ -483,11 +483,11 @@ export default function ProcessoDetalhes() {
                       <div className="font-medium">Valor</div>
                       
                       {parcelas.map((parcela, index) => (
-                        <>
-                          <div key={`venc-${index}`}>{parcela.data ? new Date(parcela.data).toLocaleDateString('pt-BR') : "—"}</div>
-                          <div key={`pag-${index}`}>{parcela.pagamento ? new Date(parcela.pagamento).toLocaleDateString('pt-BR') : "Pendente"}</div>
-                          <div key={`val-${index}`}>{formatCurrency(parcela.valor || 0)}</div>
-                        </>
+                        <React.Fragment key={`parcela-${index}`}>
+                          <div>{parcela.data ? new Date(parcela.data).toLocaleDateString('pt-BR') : "—"}</div>
+                          <div>{parcela.pagamento ? new Date(parcela.pagamento).toLocaleDateString('pt-BR') : "Pendente"}</div>
+                          <div>{formatCurrency(parcela.valor || 0)}</div>
+                        </React.Fragment>
                       ))}
                     </div>
                   ) : (
@@ -572,11 +572,11 @@ export default function ProcessoDetalhes() {
                         <div className="font-medium">Valor</div>
                         
                         {parcelas.map((parcela, index) => (
-                          <>
-                            <div key={`venc-${index}`}>{parcela.data ? new Date(parcela.data).toLocaleDateString('pt-BR') : "—"}</div>
-                            <div key={`pag-${index}`}>{parcela.pagamento ? new Date(parcela.pagamento).toLocaleDateString('pt-BR') : "Pendente"}</div>
-                            <div key={`val-${index}`}>{formatCurrency(parcela.valor || 0)}</div>
-                          </>
+                          <React.Fragment key={`parcela-pagamento-${index}`}>
+                            <div>{parcela.data ? new Date(parcela.data).toLocaleDateString('pt-BR') : "—"}</div>
+                            <div>{parcela.pagamento ? new Date(parcela.pagamento).toLocaleDateString('pt-BR') : "Pendente"}</div>
+                            <div>{formatCurrency(parcela.valor || 0)}</div>
+                          </React.Fragment>
                         ))}
                       </div>
                     ) : (
