@@ -98,6 +98,11 @@ export default function ProcessoDetalhes() {
     queryKey: ["/api/referencias/opcoes-pagamento"],
     enabled: !!processo,
   });
+  
+  const { data: numeroParcelas } = useQuery({
+    queryKey: ["/api/referencias/numero-parcelas"],
+    enabled: !!processo,
+  });
 
   const { data: clientesPF } = useQuery({
     queryKey: ["/api/clientes/pf"],
@@ -174,6 +179,12 @@ export default function ProcessoDetalhes() {
     if (!id || !opcoesPagamento) return "Não definido";
     const opcaoPagamento = opcoesPagamento.find((o: any) => o.id === id);
     return opcaoPagamento ? opcaoPagamento.nome : "Não definido";
+  };
+  
+  const getNumeroParcelas = (id: number) => {
+    if (!id || !numeroParcelas) return "Não definido";
+    const parcela = numeroParcelas.find((p: any) => p.id === id);
+    return parcela ? parcela.nome : "Não definido";
   };
 
   const getClienteNome = () => {
@@ -456,7 +467,7 @@ export default function ProcessoDetalhes() {
                 
                 <Separator />
                 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div>
                     <p className="text-xs text-muted-foreground">Tipo de Pagamento</p>
                     <p className="font-medium">{getTipoPagamentoNome(processo.tipo_pagamento_id)}</p>
@@ -468,6 +479,10 @@ export default function ProcessoDetalhes() {
                   <div>
                     <p className="text-xs text-muted-foreground">Opção de Pagamento</p>
                     <p className="font-medium">{getOpcaoPagamentoNome(processo.opcao_pagamento_id)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Número de Parcelas</p>
+                    <p className="font-medium">{getNumeroParcelas(processo.numero_parcelas_id)}</p>
                   </div>
                 </div>
                 
@@ -545,7 +560,7 @@ export default function ProcessoDetalhes() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div>
                       <p className="text-xs text-muted-foreground">Tipo de Pagamento</p>
                       <p className="font-medium">{getTipoPagamentoNome(processo.tipo_pagamento_id)}</p>
@@ -557,6 +572,10 @@ export default function ProcessoDetalhes() {
                     <div>
                       <p className="text-xs text-muted-foreground">Opção de Pagamento</p>
                       <p className="font-medium">{getOpcaoPagamentoNome(processo.opcao_pagamento_id)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Número de Parcelas</p>
+                      <p className="font-medium">{getNumeroParcelas(processo.numero_parcelas_id)}</p>
                     </div>
                   </div>
                   
@@ -572,11 +591,11 @@ export default function ProcessoDetalhes() {
                         <div className="font-medium">Valor</div>
                         
                         {parcelas.map((parcela, index) => (
-                          <React.Fragment key={`parcela-pagamento-${index}`}>
-                            <div>{parcela.data ? new Date(parcela.data).toLocaleDateString('pt-BR') : "—"}</div>
-                            <div>{parcela.pagamento ? new Date(parcela.pagamento).toLocaleDateString('pt-BR') : "Pendente"}</div>
-                            <div>{formatCurrency(parcela.valor || 0)}</div>
-                          </React.Fragment>
+                          <>
+                            <div key={`venc-${index}`}>{parcela.data ? new Date(parcela.data).toLocaleDateString('pt-BR') : "—"}</div>
+                            <div key={`pag-${index}`}>{parcela.pagamento ? new Date(parcela.pagamento).toLocaleDateString('pt-BR') : "Pendente"}</div>
+                            <div key={`val-${index}`}>{formatCurrency(parcela.valor || 0)}</div>
+                          </>
                         ))}
                       </div>
                     ) : (
