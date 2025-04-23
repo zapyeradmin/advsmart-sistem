@@ -705,8 +705,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Validar existência de chaves estrangeiras
       if (processoData.data.grupo_acao_id) {
-        const grupoAcao = await db.select().from(grupoAcao).where(eq(grupoAcao.id, processoData.data.grupo_acao_id));
-        if (grupoAcao.length === 0) {
+        const grupoAcaoResult = await db.select().from(grupoAcao).where(eq(grupoAcao.id, processoData.data.grupo_acao_id));
+        if (grupoAcaoResult.length === 0) {
           return res.status(400).json({ error: `Grupo de Ação com ID ${processoData.data.grupo_acao_id} não encontrado.` });
         }
       }
