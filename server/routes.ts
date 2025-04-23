@@ -2,8 +2,14 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
-import { clientesPF, clientesPJ, processos } from "@shared/schema";
+import { 
+  clientesPF, clientesPJ, processos, 
+  grupoAcao, especie, escritorio, destino, tipoAcao, 
+  fase, etapa, tipoPagamento, formaPagamento, opcaoPagamento 
+} from "@shared/schema";
 import { z } from "zod";
+import { eq } from "drizzle-orm";
+import { db } from "./db";
 
 // Esquema para validação dos dados do formulário de cliente pessoa física
 const clientePFSchema = z.object({
@@ -694,6 +700,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const processoExistente = await storage.getProcessoByCNJ(processoData.data.numero_cnj);
         if (processoExistente) {
           return res.status(400).json({ error: "Já existe um processo com este número CNJ." });
+        }
+      }
+      
+      // Validar existência de chaves estrangeiras
+      if (processoData.data.grupo_acao_id) {
+        const grupoAcao = await db.select().from(grupoAcao).where(eq(grupoAcao.id, processoData.data.grupo_acao_id));
+        if (grupoAcao.length === 0) {
+          return res.status(400).json({ error: `Grupo de Ação com ID ${processoData.data.grupo_acao_id} não encontrado.` });
+        }
+      }
+      
+      if (processoData.data.especie_id) {
+        const especieResult = await db.select().from(especie).where(eq(especie.id, processoData.data.especie_id));
+        if (especieResult.length === 0) {
+          return res.status(400).json({ error: `Espécie com ID ${processoData.data.especie_id} não encontrada.` });
+        }
+      }
+      
+      if (processoData.data.escritorio_id) {
+        const escritorioResult = await db.select().from(escritorio).where(eq(escritorio.id, processoData.data.escritorio_id));
+        if (escritorioResult.length === 0) {
+          return res.status(400).json({ error: `Escritório com ID ${processoData.data.escritorio_id} não encontrado.` });
+        }
+      }
+      
+      if (processoData.data.destino_id) {
+        const destinoResult = await db.select().from(destino).where(eq(destino.id, processoData.data.destino_id));
+        if (destinoResult.length === 0) {
+          return res.status(400).json({ error: `Destino com ID ${processoData.data.destino_id} não encontrado.` });
+        }
+      }
+      
+      if (processoData.data.tipo_acao_id) {
+        const tipoAcaoResult = await db.select().from(tipoAcao).where(eq(tipoAcao.id, processoData.data.tipo_acao_id));
+        if (tipoAcaoResult.length === 0) {
+          return res.status(400).json({ error: `Tipo de Ação com ID ${processoData.data.tipo_acao_id} não encontrado.` });
+        }
+      }
+      
+      if (processoData.data.fase_id) {
+        const faseResult = await db.select().from(fase).where(eq(fase.id, processoData.data.fase_id));
+        if (faseResult.length === 0) {
+          return res.status(400).json({ error: `Fase com ID ${processoData.data.fase_id} não encontrada.` });
+        }
+      }
+      
+      if (processoData.data.etapa_id) {
+        const etapaResult = await db.select().from(etapa).where(eq(etapa.id, processoData.data.etapa_id));
+        if (etapaResult.length === 0) {
+          return res.status(400).json({ error: `Etapa com ID ${processoData.data.etapa_id} não encontrada.` });
+        }
+      }
+      
+      if (processoData.data.tipo_pagamento_id) {
+        const tipoPagamentoResult = await db.select().from(tipoPagamento).where(eq(tipoPagamento.id, processoData.data.tipo_pagamento_id));
+        if (tipoPagamentoResult.length === 0) {
+          return res.status(400).json({ error: `Tipo de Pagamento com ID ${processoData.data.tipo_pagamento_id} não encontrado.` });
+        }
+      }
+      
+      if (processoData.data.forma_pagamento_id) {
+        const formaPagamentoResult = await db.select().from(formaPagamento).where(eq(formaPagamento.id, processoData.data.forma_pagamento_id));
+        if (formaPagamentoResult.length === 0) {
+          return res.status(400).json({ error: `Forma de Pagamento com ID ${processoData.data.forma_pagamento_id} não encontrada.` });
+        }
+      }
+      
+      if (processoData.data.opcao_pagamento_id) {
+        const opcaoPagamentoResult = await db.select().from(opcaoPagamento).where(eq(opcaoPagamento.id, processoData.data.opcao_pagamento_id));
+        if (opcaoPagamentoResult.length === 0) {
+          return res.status(400).json({ error: `Opção Bancária com ID ${processoData.data.opcao_pagamento_id} não encontrada.` });
         }
       }
       
