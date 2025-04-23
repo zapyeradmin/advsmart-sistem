@@ -64,6 +64,7 @@ const processoFormSchema = z.object({
   }),
   grupo_acao_id: z.coerce.number().optional().nullable(),
   especie_id: z.coerce.number().optional().nullable(),
+  especie_detalhada_id: z.coerce.number().optional().nullable(),
   escritorio_id: z.coerce.number().optional().nullable(),
   destino_id: z.coerce.number().optional().nullable(),
   tipo_acao_id: z.coerce.number().optional().nullable(),
@@ -117,6 +118,11 @@ export default function ProcessoForm() {
   
   const { data: especies = [], isLoading: isLoadingEspecies } = useQuery({
     queryKey: ["/api/referencias/especies"],
+    retry: 1
+  });
+  
+  const { data: especiesDetalhadas = [], isLoading: isLoadingEspeciesDetalhadas } = useQuery({
+    queryKey: ["/api/referencias/especies-detalhadas"],
     retry: 1
   });
   
@@ -178,6 +184,7 @@ export default function ProcessoForm() {
       cliente_id: undefined,
       grupo_acao_id: null,
       especie_id: null,
+      especie_detalhada_id: null,
       escritorio_id: null,
       destino_id: null,
       tipo_acao_id: null,
@@ -461,6 +468,19 @@ export default function ProcessoForm() {
   
   // Observe grupo de ação para filtrar espécies
   const grupoAcaoId = form.watch("grupo_acao_id");
+  const especieId = form.watch("especie_id");
+  
+  // Consulta dinâmica para obter espécies detalhadas com base na espécie selecionada
+  const { data: especiesDetalhadasPorEspecie = [], isLoading: isLoadingEspeciesDetalhadasPorEspecie } = useQuery({
+    queryKey: ["/api/referencias/especies-detalhadas", especieId],
+    queryFn: async () => {
+      if (!especieId) return [];
+      const res = await apiRequest("GET", `/api/referencias/especies-detalhadas/${especieId}`);
+      return await res.json();
+    },
+    enabled: !!especieId,
+    retry: 1
+  });
   
   // Função para obter espécies com base no grupo de ação selecionado
   const getEspeciesPorGrupo = () => {
@@ -489,6 +509,7 @@ export default function ProcessoForm() {
     isLoadingClientesPJ || 
     isLoadingGruposAcao || 
     isLoadingEspecies || 
+    isLoadingEspeciesDetalhadas ||
     isLoadingEscritorios || 
     isLoadingDestinos || 
     isLoadingTiposAcao || 

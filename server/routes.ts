@@ -910,6 +910,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Erro ao buscar espécies." });
     }
   });
+  
+  app.get("/api/referencias/especies-detalhadas", async (req, res) => {
+    try {
+      const { db } = await import("./db");
+      const especiesDetalhadas = await db.query.especieDetalhada.findMany();
+      res.status(200).json(especiesDetalhadas);
+    } catch (error) {
+      console.error("Erro ao buscar espécies detalhadas:", error);
+      res.status(500).json({ error: "Erro ao buscar espécies detalhadas." });
+    }
+  });
+  
+  app.get("/api/referencias/especies-detalhadas/:especieId", async (req, res) => {
+    try {
+      const especieId = parseInt(req.params.especieId);
+      if (isNaN(especieId)) {
+        return res.status(400).json({ error: "ID de espécie inválido." });
+      }
+      
+      const { db } = await import("./db");
+      const especiesDetalhadas = await db.query.especieDetalhada.findMany({
+        where: (ed, { eq }) => eq(ed.especie_id, especieId)
+      });
+      res.status(200).json(especiesDetalhadas);
+    } catch (error) {
+      console.error("Erro ao buscar espécies detalhadas por espécie:", error);
+      res.status(500).json({ error: "Erro ao buscar espécies detalhadas por espécie." });
+    }
+  });
 
   app.get("/api/referencias/especies/grupo/:grupoId", async (req, res) => {
     try {
