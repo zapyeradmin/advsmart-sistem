@@ -243,6 +243,87 @@ export class DatabaseStorage implements IStorage {
       return undefined;
     }
   }
+  
+  // Implementação de métodos para processos judiciais
+  async getProcesso(id: number): Promise<Processo | undefined> {
+    try {
+      const [processo] = await db.select().from(processos).where(eq(processos.id, id));
+      return processo || undefined;
+    } catch (error) {
+      console.error("Erro ao buscar processo:", error);
+      return undefined;
+    }
+  }
+  
+  async getProcessoByCNJ(numeroCNJ: string): Promise<Processo | undefined> {
+    try {
+      const [processo] = await db.select().from(processos).where(eq(processos.numero_cnj, numeroCNJ));
+      return processo || undefined;
+    } catch (error) {
+      console.error("Erro ao buscar processo por número CNJ:", error);
+      return undefined;
+    }
+  }
+  
+  async getAllProcessos(): Promise<Processo[]> {
+    try {
+      return await db.select().from(processos).orderBy(desc(processos.id));
+    } catch (error) {
+      console.error("Erro ao listar processos:", error);
+      return [];
+    }
+  }
+  
+  async getProcessosByCliente(tipoCliente: "PF" | "PJ", clienteId: number): Promise<Processo[]> {
+    try {
+      return await db.select()
+        .from(processos)
+        .where(
+          and(
+            eq(processos.cliente_tipo, tipoCliente),
+            eq(processos.cliente_id, clienteId)
+          )
+        )
+        .orderBy(desc(processos.id));
+    } catch (error) {
+      console.error(`Erro ao buscar processos do cliente ${tipoCliente} #${clienteId}:`, error);
+      return [];
+    }
+  }
+  
+  async createProcesso(processo: Omit<Processo, "id">): Promise<Processo> {
+    try {
+      const [newProcesso] = await db.insert(processos).values(processo).returning();
+      return newProcesso;
+    } catch (error) {
+      console.error("Erro ao criar processo:", error);
+      throw error;
+    }
+  }
+  
+  async updateProcesso(id: number, processo: Partial<Processo>): Promise<Processo | undefined> {
+    try {
+      const [updatedProcesso] = await db
+        .update(processos)
+        .set(processo)
+        .where(eq(processos.id, id))
+        .returning();
+      return updatedProcesso;
+    } catch (error) {
+      console.error("Erro ao atualizar processo:", error);
+      return undefined;
+    }
+  }
+  
+  async deleteProcesso(id: number): Promise<boolean> {
+    try {
+      await db.delete(processos).where(eq(processos.id, id));
+      return true;
+    } catch (error) {
+      console.error("Erro ao excluir processo:", error);
+      return false;
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();

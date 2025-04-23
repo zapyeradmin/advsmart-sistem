@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
-import { clientesPF, clientesPJ } from "@shared/schema";
+import { clientesPF, clientesPJ, processos } from "@shared/schema";
 import { z } from "zod";
 
 // Esquema para validação dos dados do formulário de cliente pessoa física
@@ -62,6 +62,36 @@ const clientePJSchema = z.object({
   estado: z.string().optional(),
   inscricao_estadual: z.string().optional(),
   inscricao_municipal: z.string().optional()
+});
+
+// Esquema para validação dos dados do formulário de processo
+const processoSchema = z.object({
+  tipo_processo: z.enum(["Processo", "Processo_Êxito", "Processo_Híbrido"]),
+  cliente_tipo: z.enum(["PF", "PJ"]),
+  cliente_id: z.number(),
+  partes_envolvidas: z.string().optional(),
+  anotacoes: z.string().optional(),
+  grupo_acao_id: z.number().optional().nullable(),
+  especie_id: z.number().optional().nullable(),
+  escritorio_id: z.number().optional().nullable(),
+  destino_id: z.number().optional().nullable(),
+  tipo_acao_id: z.number().optional().nullable(),
+  fase_id: z.number().optional().nullable(),
+  etapa_id: z.number().optional().nullable(),
+  numero_cnj: z.string().optional().nullable(),
+  numero_protocolo: z.string().optional().nullable(),
+  processo_originario: z.string().optional().nullable(),
+  data_requerimento: z.string().optional().nullable(),
+  documentos: z.string().optional().nullable(),
+  valor_causa: z.number().or(z.string()).optional().nullable(),
+  valor_honorarios: z.number().or(z.string()).optional().nullable(),
+  percentual_exito: z.number().or(z.string()).optional().nullable(),
+  valor_total_causa: z.number().or(z.string()).optional().nullable(),
+  tipo_pagamento_id: z.number().optional().nullable(),
+  forma_pagamento_id: z.number().optional().nullable(),
+  opcao_pagamento_id: z.number().optional().nullable(),
+  data_vencimento_parcela_1: z.string().optional().nullable(),
+  data_pagamento_parcela_1: z.string().optional().nullable(),
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -576,6 +606,337 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Erro ao arquivar cliente PJ:", error);
       res.status(500).json({ error: "Erro ao arquivar cliente." });
+    }
+  });
+
+  // API para processos judiciais
+  app.get("/api/processos", async (req, res) => {
+    try {
+      const processos = await storage.getAllProcessos();
+      res.status(200).json(processos);
+    } catch (error) {
+      console.error("Erro ao buscar processos:", error);
+      res.status(500).json({ error: "Erro ao buscar processos." });
+    }
+  });
+
+  app.get("/api/processos/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+
+      const processo = await storage.getProcesso(id);
+      if (!processo) {
+        return res.status(404).json({ error: "Processo não encontrado." });
+      }
+
+      res.status(200).json(processo);
+    } catch (error) {
+      console.error("Erro ao buscar processo:", error);
+      res.status(500).json({ error: "Erro ao buscar processo." });
+    }
+  });
+
+  app.get("/api/processos/cliente/:tipo/:id", async (req, res) => {
+    try {
+      const clienteId = parseInt(req.params.id);
+      const clienteTipo = req.params.tipo.toUpperCase() as "PF" | "PJ";
+      
+      if (isNaN(clienteId)) {
+        return res.status(400).json({ error: "ID de cliente inválido." });
+      }
+
+      if (clienteTipo !== "PF" && clienteTipo !== "PJ") {
+        return res.status(400).json({ error: "Tipo de cliente inválido. Use 'PF' ou 'PJ'." });
+      }
+
+      const processos = await storage.getProcessosByCliente(clienteTipo, clienteId);
+      res.status(200).json(processos);
+    } catch (error) {
+      console.error("Erro ao buscar processos do cliente:", error);
+      res.status(500).json({ error: "Erro ao buscar processos do cliente." });
+    }
+  });
+
+  app.post("/api/processos", async (req, res) => {
+    try {
+      // Validar os dados do processo
+      const processoData = processoSchema.safeParse(req.body);
+      
+      if (!processoData.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos", 
+          details: processoData.error.errors 
+        });
+      }
+      
+      // Verificar se o cliente existe
+      const clienteTipo = processoData.data.cliente_tipo;
+      const clienteId = processoData.data.cliente_id;
+      
+      let clienteExiste = false;
+      if (clienteTipo === "PF") {
+        const cliente = await storage.getClientePF(clienteId);
+        clienteExiste = !!cliente;
+      } else {
+        const cliente = await storage.getClientePJ(clienteId);
+        clienteExiste = !!cliente;
+      }
+      
+      if (!clienteExiste) {
+        return res.status(400).json({ error: "Cliente não encontrado." });
+      }
+      
+      // Verificar se o número CNJ já existe (se fornecido)
+      if (processoData.data.numero_cnj) {
+        const processoExistente = await storage.getProcessoByCNJ(processoData.data.numero_cnj);
+        if (processoExistente) {
+          return res.status(400).json({ error: "Já existe um processo com este número CNJ." });
+        }
+      }
+      
+      // Preparar os dados para a inserção no banco
+      const processoToInsert: any = {
+        ...processoData.data,
+        // Converter valores monetários para decimal
+        valor_causa: processoData.data.valor_causa !== null && processoData.data.valor_causa !== undefined ? 
+          (typeof processoData.data.valor_causa === 'string' ? parseFloat(processoData.data.valor_causa) : processoData.data.valor_causa) : null,
+        valor_honorarios: processoData.data.valor_honorarios !== null && processoData.data.valor_honorarios !== undefined ? 
+          (typeof processoData.data.valor_honorarios === 'string' ? parseFloat(processoData.data.valor_honorarios) : processoData.data.valor_honorarios) : null,
+        percentual_exito: processoData.data.percentual_exito !== null && processoData.data.percentual_exito !== undefined ? 
+          (typeof processoData.data.percentual_exito === 'string' ? parseFloat(processoData.data.percentual_exito) : processoData.data.percentual_exito) : null,
+        valor_total_causa: processoData.data.valor_total_causa !== null && processoData.data.valor_total_causa !== undefined ? 
+          (typeof processoData.data.valor_total_causa === 'string' ? parseFloat(processoData.data.valor_total_causa) : processoData.data.valor_total_causa) : null,
+      };
+      
+      // Criar o processo
+      const newProcesso = await storage.createProcesso(processoToInsert);
+      
+      res.status(201).json(newProcesso);
+    } catch (error) {
+      console.error("Erro ao criar processo:", error);
+      res.status(500).json({ error: "Erro ao criar processo." });
+    }
+  });
+
+  app.patch("/api/processos/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Primeiro verifica se o processo existe
+      const processoExistente = await storage.getProcesso(id);
+      if (!processoExistente) {
+        return res.status(404).json({ error: "Processo não encontrado." });
+      }
+      
+      // Converte campos numéricos se necessário
+      const dadosAtualizados: any = { ...req.body };
+      
+      // Converter valores monetários para decimal se fornecidos
+      if (dadosAtualizados.valor_causa !== undefined) {
+        dadosAtualizados.valor_causa = dadosAtualizados.valor_causa === null ? null : 
+          (typeof dadosAtualizados.valor_causa === 'string' ? parseFloat(dadosAtualizados.valor_causa) : dadosAtualizados.valor_causa);
+      }
+      
+      if (dadosAtualizados.valor_honorarios !== undefined) {
+        dadosAtualizados.valor_honorarios = dadosAtualizados.valor_honorarios === null ? null : 
+          (typeof dadosAtualizados.valor_honorarios === 'string' ? parseFloat(dadosAtualizados.valor_honorarios) : dadosAtualizados.valor_honorarios);
+      }
+      
+      if (dadosAtualizados.percentual_exito !== undefined) {
+        dadosAtualizados.percentual_exito = dadosAtualizados.percentual_exito === null ? null : 
+          (typeof dadosAtualizados.percentual_exito === 'string' ? parseFloat(dadosAtualizados.percentual_exito) : dadosAtualizados.percentual_exito);
+      }
+      
+      if (dadosAtualizados.valor_total_causa !== undefined) {
+        dadosAtualizados.valor_total_causa = dadosAtualizados.valor_total_causa === null ? null : 
+          (typeof dadosAtualizados.valor_total_causa === 'string' ? parseFloat(dadosAtualizados.valor_total_causa) : dadosAtualizados.valor_total_causa);
+      }
+      
+      // Verificar se está tentando atualizar o número CNJ para um valor já existente
+      if (dadosAtualizados.numero_cnj !== undefined && 
+          dadosAtualizados.numero_cnj !== null && 
+          dadosAtualizados.numero_cnj !== processoExistente.numero_cnj) {
+        
+        const processoExistentePorCNJ = await storage.getProcessoByCNJ(dadosAtualizados.numero_cnj);
+        if (processoExistentePorCNJ) {
+          return res.status(400).json({ error: "Já existe um processo com este número CNJ." });
+        }
+      }
+      
+      // Atualiza o processo
+      const processoAtualizado = await storage.updateProcesso(id, dadosAtualizados);
+      if (!processoAtualizado) {
+        return res.status(500).json({ error: "Erro ao atualizar processo." });
+      }
+      
+      res.status(200).json(processoAtualizado);
+    } catch (error) {
+      console.error("Erro ao atualizar processo:", error);
+      res.status(500).json({ error: "Erro ao atualizar processo." });
+    }
+  });
+
+  app.delete("/api/processos/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Primeiro verifica se o processo existe
+      const processoExistente = await storage.getProcesso(id);
+      if (!processoExistente) {
+        return res.status(404).json({ error: "Processo não encontrado." });
+      }
+      
+      // Exclui o processo
+      const sucesso = await storage.deleteProcesso(id);
+      if (!sucesso) {
+        return res.status(500).json({ error: "Erro ao excluir processo." });
+      }
+      
+      res.status(200).json({ message: "Processo excluído com sucesso." });
+    } catch (error) {
+      console.error("Erro ao excluir processo:", error);
+      res.status(500).json({ error: "Erro ao excluir processo." });
+    }
+  });
+
+  app.get("/api/referencias/grupo-acoes", async (_req, res) => {
+    try {
+      const { db } = await import("./db");
+      const grupos = await db.query.grupoAcao.findMany();
+      res.status(200).json(grupos);
+    } catch (error) {
+      console.error("Erro ao buscar grupos de ação:", error);
+      res.status(500).json({ error: "Erro ao buscar grupos de ação." });
+    }
+  });
+
+  app.get("/api/referencias/especies", async (req, res) => {
+    try {
+      const { db } = await import("./db");
+      const especies = await db.query.especie.findMany({
+        with: {
+          grupoAcao: true
+        }
+      });
+      res.status(200).json(especies);
+    } catch (error) {
+      console.error("Erro ao buscar espécies:", error);
+      res.status(500).json({ error: "Erro ao buscar espécies." });
+    }
+  });
+
+  app.get("/api/referencias/especies/grupo/:grupoId", async (req, res) => {
+    try {
+      const grupoId = parseInt(req.params.grupoId);
+      if (isNaN(grupoId)) {
+        return res.status(400).json({ error: "ID de grupo inválido." });
+      }
+      
+      const { db } = await import("./db");
+      const especies = await db.query.especie.findMany({
+        where: (especie, { eq }) => eq(especie.grupo_acao_id, grupoId)
+      });
+      res.status(200).json(especies);
+    } catch (error) {
+      console.error("Erro ao buscar espécies por grupo:", error);
+      res.status(500).json({ error: "Erro ao buscar espécies por grupo." });
+    }
+  });
+
+  app.get("/api/referencias/escritorios", async (_req, res) => {
+    try {
+      const { db } = await import("./db");
+      const escritorios = await db.query.escritorio.findMany();
+      res.status(200).json(escritorios);
+    } catch (error) {
+      console.error("Erro ao buscar escritórios:", error);
+      res.status(500).json({ error: "Erro ao buscar escritórios." });
+    }
+  });
+
+  app.get("/api/referencias/destinos", async (_req, res) => {
+    try {
+      const { db } = await import("./db");
+      const destinos = await db.query.destino.findMany();
+      res.status(200).json(destinos);
+    } catch (error) {
+      console.error("Erro ao buscar destinos:", error);
+      res.status(500).json({ error: "Erro ao buscar destinos." });
+    }
+  });
+
+  app.get("/api/referencias/tipos-acao", async (_req, res) => {
+    try {
+      const { db } = await import("./db");
+      const tiposAcao = await db.query.tipoAcao.findMany();
+      res.status(200).json(tiposAcao);
+    } catch (error) {
+      console.error("Erro ao buscar tipos de ação:", error);
+      res.status(500).json({ error: "Erro ao buscar tipos de ação." });
+    }
+  });
+
+  app.get("/api/referencias/fases", async (_req, res) => {
+    try {
+      const { db } = await import("./db");
+      const fases = await db.query.fase.findMany();
+      res.status(200).json(fases);
+    } catch (error) {
+      console.error("Erro ao buscar fases:", error);
+      res.status(500).json({ error: "Erro ao buscar fases." });
+    }
+  });
+
+  app.get("/api/referencias/etapas", async (_req, res) => {
+    try {
+      const { db } = await import("./db");
+      const etapas = await db.query.etapa.findMany();
+      res.status(200).json(etapas);
+    } catch (error) {
+      console.error("Erro ao buscar etapas:", error);
+      res.status(500).json({ error: "Erro ao buscar etapas." });
+    }
+  });
+
+  app.get("/api/referencias/tipos-pagamento", async (_req, res) => {
+    try {
+      const { db } = await import("./db");
+      const tiposPagamento = await db.query.tipoPagamento.findMany();
+      res.status(200).json(tiposPagamento);
+    } catch (error) {
+      console.error("Erro ao buscar tipos de pagamento:", error);
+      res.status(500).json({ error: "Erro ao buscar tipos de pagamento." });
+    }
+  });
+
+  app.get("/api/referencias/formas-pagamento", async (_req, res) => {
+    try {
+      const { db } = await import("./db");
+      const formasPagamento = await db.query.formaPagamento.findMany();
+      res.status(200).json(formasPagamento);
+    } catch (error) {
+      console.error("Erro ao buscar formas de pagamento:", error);
+      res.status(500).json({ error: "Erro ao buscar formas de pagamento." });
+    }
+  });
+
+  app.get("/api/referencias/opcoes-pagamento", async (_req, res) => {
+    try {
+      const { db } = await import("./db");
+      const opcoesPagamento = await db.query.opcaoPagamento.findMany();
+      res.status(200).json(opcoesPagamento);
+    } catch (error) {
+      console.error("Erro ao buscar opções de pagamento:", error);
+      res.status(500).json({ error: "Erro ao buscar opções de pagamento." });
     }
   });
 

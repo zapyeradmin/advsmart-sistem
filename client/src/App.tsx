@@ -10,6 +10,7 @@ import Dashboard from "@/pages/dashboard";
 import ClientesPage from "@/pages/clientes-new";
 import ClientesAtualizadoPage from "@/pages/clientes-atualizado";
 import ProcessosPage from "@/pages/processos";
+import ProcessosForm from "@/pages/processos-form";
 import FinanceiroPage from "@/pages/financeiro";
 import RelatoriosPage from "@/pages/relatorios";
 import AgendaPage from "@/pages/agenda";
@@ -29,6 +30,8 @@ function Router() {
       <Route path="/clientes-new" component={ClientesAtualizadoPage} />
       <Route path="/clientes-old" component={ClientesPage} />
       <Route path="/processos" component={ProcessosPage} />
+      <Route path="/processos/novo" component={ProcessosForm} />
+      <Route path="/processos/:id" component={ProcessosForm} />
       <Route path="/financeiro" component={FinanceiroPage} />
       <Route path="/relatorios" component={RelatoriosPage} />
       <Route path="/agenda" component={AgendaPage} />

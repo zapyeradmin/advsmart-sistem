@@ -1,0 +1,1042 @@
+import { useState, useEffect } from "react";
+import { useLocation, useParams, Link } from "wouter";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useToast } from "@/hooks/use-toast";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { Sidebar } from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Briefcase, ArrowLeft, Save, Loader2 } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { formatCurrency } from "@/lib/utils";
+
+// Schema para validação do formulário
+const processoFormSchema = z.object({
+  tipo_processo: z.enum(["Processo", "Processo_Êxito", "Processo_Híbrido"], {
+    required_error: "Selecione o tipo de processo",
+  }),
+  cliente_tipo: z.enum(["PF", "PJ"], {
+    required_error: "Selecione o tipo de cliente",
+  }),
+  cliente_id: z.coerce.number({
+    required_error: "Selecione o cliente",
+    invalid_type_error: "Selecione um cliente válido",
+  }),
+  grupo_acao_id: z.coerce.number().optional().nullable(),
+  especie_id: z.coerce.number().optional().nullable(),
+  escritorio_id: z.coerce.number().optional().nullable(),
+  destino_id: z.coerce.number().optional().nullable(),
+  tipo_acao_id: z.coerce.number().optional().nullable(),
+  fase_id: z.coerce.number().optional().nullable(),
+  etapa_id: z.coerce.number().optional().nullable(),
+  numero_cnj: z.string().optional().nullable(),
+  numero_protocolo: z.string().optional().nullable(),
+  processo_originario: z.string().optional().nullable(),
+  data_requerimento: z.string().optional().nullable(),
+  documentos: z.string().optional().nullable(),
+  valor_causa: z.coerce.number().optional().nullable(),
+  valor_honorarios: z.coerce.number().optional().nullable(),
+  percentual_exito: z.coerce.number().optional().nullable(),
+  valor_total_causa: z.coerce.number().optional().nullable(),
+  tipo_pagamento_id: z.coerce.number().optional().nullable(),
+  forma_pagamento_id: z.coerce.number().optional().nullable(),
+  opcao_pagamento_id: z.coerce.number().optional().nullable(),
+  partes_envolvidas: z.string().optional(),
+  anotacoes: z.string().optional(),
+  data_vencimento_parcela_1: z.string().optional().nullable(),
+  data_pagamento_parcela_1: z.string().optional().nullable(),
+});
+
+type ProcessoFormValues = z.infer<typeof processoFormSchema>;
+
+export default function ProcessoForm() {
+  const [, navigate] = useLocation();
+  const params = useParams();
+  const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState("dados-principais");
+  const [isEditMode] = useState(!!params.id);
+  
+  // Buscar clientes PF e PJ
+  const { data: clientesPF, isLoading: isLoadingClientesPF } = useQuery({
+    queryKey: ["/api/clientes/pf"],
+    retry: 1,
+  });
+  
+  const { data: clientesPJ, isLoading: isLoadingClientesPJ } = useQuery({
+    queryKey: ["/api/clientes/pj"],
+    retry: 1,
+  });
+
+  // Buscar dados de referência para os selects
+  const { data: gruposAcao, isLoading: isLoadingGruposAcao } = useQuery({
+    queryKey: ["/api/referencias/grupo-acoes"],
+    retry: 1,
+  });
+  
+  const { data: especies, isLoading: isLoadingEspecies } = useQuery({
+    queryKey: ["/api/referencias/especies"],
+    retry: 1,
+  });
+  
+  const { data: escritorios, isLoading: isLoadingEscritorios } = useQuery({
+    queryKey: ["/api/referencias/escritorios"],
+    retry: 1,
+  });
+  
+  const { data: destinos, isLoading: isLoadingDestinos } = useQuery({
+    queryKey: ["/api/referencias/destinos"],
+    retry: 1,
+  });
+  
+  const { data: tiposAcao, isLoading: isLoadingTiposAcao } = useQuery({
+    queryKey: ["/api/referencias/tipos-acao"],
+    retry: 1,
+  });
+  
+  const { data: fases, isLoading: isLoadingFases } = useQuery({
+    queryKey: ["/api/referencias/fases"],
+    retry: 1,
+  });
+  
+  const { data: etapas, isLoading: isLoadingEtapas } = useQuery({
+    queryKey: ["/api/referencias/etapas"],
+    retry: 1,
+  });
+  
+  const { data: tiposPagamento, isLoading: isLoadingTiposPagamento } = useQuery({
+    queryKey: ["/api/referencias/tipos-pagamento"],
+    retry: 1,
+  });
+  
+  const { data: formasPagamento, isLoading: isLoadingFormasPagamento } = useQuery({
+    queryKey: ["/api/referencias/formas-pagamento"],
+    retry: 1,
+  });
+  
+  const { data: opcoesPagamento, isLoading: isLoadingOpcoesPagamento } = useQuery({
+    queryKey: ["/api/referencias/opcoes-pagamento"],
+    retry: 1,
+  });
+
+  // Buscar dados do processo em modo de edição
+  const { data: processoData, isLoading: isLoadingProcesso } = useQuery({
+    queryKey: ["/api/processos", params.id],
+    enabled: isEditMode,
+    queryFn: async () => {
+      const res = await apiRequest("GET", `/api/processos/${params.id}`);
+      return await res.json();
+    },
+  });
+
+  const form = useForm<ProcessoFormValues>({
+    resolver: zodResolver(processoFormSchema),
+    defaultValues: {
+      tipo_processo: "Processo",
+      cliente_tipo: "PF",
+      cliente_id: undefined,
+      grupo_acao_id: null,
+      especie_id: null,
+      escritorio_id: null,
+      destino_id: null,
+      tipo_acao_id: null,
+      fase_id: null,
+      etapa_id: null,
+      numero_cnj: "",
+      numero_protocolo: "",
+      processo_originario: "",
+      data_requerimento: "",
+      documentos: "",
+      valor_causa: null,
+      valor_honorarios: null,
+      percentual_exito: null,
+      valor_total_causa: null,
+      tipo_pagamento_id: null,
+      forma_pagamento_id: null,
+      opcao_pagamento_id: null,
+      partes_envolvidas: "",
+      anotacoes: "",
+      data_vencimento_parcela_1: "",
+      data_pagamento_parcela_1: "",
+    },
+  });
+
+  // Preencher o formulário com dados do processo em caso de edição
+  useEffect(() => {
+    if (isEditMode && processoData) {
+      form.reset({
+        ...processoData,
+        data_requerimento: processoData.data_requerimento 
+          ? new Date(processoData.data_requerimento).toISOString().split('T')[0]
+          : "",
+        data_vencimento_parcela_1: processoData.data_vencimento_parcela_1
+          ? new Date(processoData.data_vencimento_parcela_1).toISOString().split('T')[0]
+          : "",
+        data_pagamento_parcela_1: processoData.data_pagamento_parcela_1
+          ? new Date(processoData.data_pagamento_parcela_1).toISOString().split('T')[0]
+          : "",
+      });
+    }
+  }, [processoData, isEditMode, form]);
+
+  // Mutation para criar novo processo
+  const createProcessoMutation = useMutation({
+    mutationFn: async (data: ProcessoFormValues) => {
+      const res = await apiRequest("POST", "/api/processos", data);
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Erro ao criar processo");
+      }
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Processo criado com sucesso!",
+        description: "O processo foi cadastrado no sistema.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/processos"] });
+      navigate("/processos");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erro ao criar processo",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Mutation para atualizar processo existente
+  const updateProcessoMutation = useMutation({
+    mutationFn: async (data: ProcessoFormValues) => {
+      const res = await apiRequest("PATCH", `/api/processos/${params.id}`, data);
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Erro ao atualizar processo");
+      }
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Processo atualizado com sucesso!",
+        description: "As alterações foram salvas.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/processos"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/processos", params.id] });
+      navigate("/processos");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erro ao atualizar processo",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (values: ProcessoFormValues) => {
+    if (isEditMode) {
+      updateProcessoMutation.mutate(values);
+    } else {
+      createProcessoMutation.mutate(values);
+    }
+  };
+
+  // Estado para controlar a visibilidade de campos com base no tipo de processo
+  const clienteTipo = form.watch("cliente_tipo");
+  const tipoProcesso = form.watch("tipo_processo");
+  const [especiesPorGrupo, setEspeciesPorGrupo] = useState<any[]>([]);
+  
+  // Filtrar espécies por grupo de ação
+  const grupoAcaoId = form.watch("grupo_acao_id");
+  
+  useEffect(() => {
+    if (grupoAcaoId && especies) {
+      const filtradas = especies.filter(
+        (especie: any) => especie.grupo_acao_id === Number(grupoAcaoId)
+      );
+      setEspeciesPorGrupo(filtradas);
+    } else {
+      setEspeciesPorGrupo([]);
+    }
+  }, [grupoAcaoId, especies]);
+
+  // Carregar ou resetar  
+  const isLoading = 
+    isLoadingClientesPF || 
+    isLoadingClientesPJ || 
+    isLoadingGruposAcao || 
+    isLoadingEspecies || 
+    isLoadingEscritorios || 
+    isLoadingDestinos || 
+    isLoadingTiposAcao || 
+    isLoadingFases || 
+    isLoadingEtapas || 
+    isLoadingTiposPagamento || 
+    isLoadingFormasPagamento || 
+    isLoadingOpcoesPagamento ||
+    (isEditMode && isLoadingProcesso);
+    
+  const isPending = createProcessoMutation.isPending || updateProcessoMutation.isPending;
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-accent" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-screen overflow-hidden">
+      <Sidebar />
+      
+      <main className="flex-1 overflow-y-auto pt-0 md:pt-0 pb-10 px-4 md:px-6">
+        {/* Header */}
+        <header className="sticky top-0 z-20 backdrop-blur-md bg-background/95 pt-16 md:pt-6 pb-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl md:text-3xl font-sans font-bold flex items-center gap-2">
+                <Briefcase className="h-7 w-7 text-accent" />
+                {isEditMode ? "Editar Processo" : "Novo Processo"}
+              </h1>
+              <p className="text-muted-foreground">
+                {isEditMode 
+                  ? "Atualize as informações do processo" 
+                  : "Preencha os dados para cadastrar um novo processo"}
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Button variant="outline" className="flex items-center gap-2" asChild>
+                <Link href="/processos">
+                  <ArrowLeft className="h-4 w-4" />
+                  <span>Voltar</span>
+                </Link>
+              </Button>
+              <Button 
+                type="submit"
+                form="processo-form"
+                className="flex items-center gap-2"
+                disabled={isPending}
+              >
+                {isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                <span>Salvar</span>
+              </Button>
+            </div>
+          </div>
+        </header>
+        
+        <Form {...form}>
+          <form id="processo-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 mt-6">
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
+                <TabsTrigger value="dados-principais">Dados Principais</TabsTrigger>
+                <TabsTrigger value="detalhes-processuais">Detalhes Processuais</TabsTrigger>
+                <TabsTrigger value="valores-pagamentos">Valores e Pagamentos</TabsTrigger>
+                <TabsTrigger value="anotacoes">Anotações</TabsTrigger>
+              </TabsList>
+              
+              {/* Tab 1: Dados Principais */}
+              <TabsContent value="dados-principais">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Informações Básicas</CardTitle>
+                  </CardHeader>
+                  <CardContent className="grid gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="tipo_processo"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Tipo de Processo</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                              value={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Selecione o tipo de processo" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="Processo">Processo Regular</SelectItem>
+                                <SelectItem value="Processo_Êxito">Processo Êxito</SelectItem>
+                                <SelectItem value="Processo_Híbrido">Processo Híbrido</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="cliente_tipo"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Tipo de Cliente</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                              value={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Selecione o tipo de cliente" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="PF">Pessoa Física</SelectItem>
+                                <SelectItem value="PJ">Pessoa Jurídica</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    
+                    <FormField
+                      control={form.control}
+                      name="cliente_id"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Cliente</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value?.toString()}
+                            value={field.value?.toString()}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione o cliente" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {clienteTipo === "PF" ? (
+                                clientesPF?.map((cliente: any) => (
+                                  <SelectItem key={cliente.id} value={cliente.id.toString()}>
+                                    {cliente.nome_completo} - CPF: {cliente.cpf}
+                                  </SelectItem>
+                                ))
+                              ) : (
+                                clientesPJ?.map((cliente: any) => (
+                                  <SelectItem key={cliente.id} value={cliente.id.toString()}>
+                                    {cliente.razao_social} - CNPJ: {cliente.cnpj}
+                                  </SelectItem>
+                                ))
+                              )}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="grupo_acao_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Grupo de Ação</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value?.toString()}
+                              value={field.value?.toString()}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Selecione o grupo" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {gruposAcao?.map((grupo: any) => (
+                                  <SelectItem key={grupo.id} value={grupo.id.toString()}>
+                                    {grupo.nome}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="especie_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Espécie</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value?.toString()}
+                              value={field.value?.toString()}
+                              disabled={!grupoAcaoId}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder={
+                                    !grupoAcaoId 
+                                      ? "Selecione um grupo primeiro" 
+                                      : "Selecione a espécie"
+                                  } />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {especiesPorGrupo.map((especie: any) => (
+                                  <SelectItem key={especie.id} value={especie.id.toString()}>
+                                    {especie.nome}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="escritorio_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Escritório</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value?.toString()}
+                              value={field.value?.toString()}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Selecione o escritório" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {escritorios?.map((escritorio: any) => (
+                                  <SelectItem key={escritorio.id} value={escritorio.id.toString()}>
+                                    {escritorio.nome}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="destino_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Destino</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value?.toString()}
+                              value={field.value?.toString()}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Selecione o destino" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {destinos?.map((destino: any) => (
+                                  <SelectItem key={destino.id} value={destino.id.toString()}>
+                                    {destino.nome}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    
+                    <FormField
+                      control={form.control}
+                      name="partes_envolvidas"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Partes Envolvidas</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="Descreva as partes envolvidas no processo"
+                              className="min-h-[100px]"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              
+              {/* Tab 2: Detalhes Processuais */}
+              <TabsContent value="detalhes-processuais">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Detalhes do Processo</CardTitle>
+                  </CardHeader>
+                  <CardContent className="grid gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="tipo_acao_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Tipo de Ação</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value?.toString()}
+                              value={field.value?.toString()}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Selecione o tipo de ação" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {tiposAcao?.map((tipo: any) => (
+                                  <SelectItem key={tipo.id} value={tipo.id.toString()}>
+                                    {tipo.nome}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="fase_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Fase</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value?.toString()}
+                              value={field.value?.toString()}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Selecione a fase" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {fases?.map((fase: any) => (
+                                  <SelectItem key={fase.id} value={fase.id.toString()}>
+                                    {fase.nome}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    
+                    <FormField
+                      control={form.control}
+                      name="etapa_id"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Etapa</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value?.toString()}
+                            value={field.value?.toString()}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione a etapa" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {etapas?.map((etapa: any) => (
+                                <SelectItem key={etapa.id} value={etapa.id.toString()}>
+                                  {etapa.nome}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="numero_cnj"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Número CNJ</FormLabel>
+                            <FormControl>
+                              <Input placeholder="0000000-00.0000.0.00.0000" {...field} value={field.value || ""} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="numero_protocolo"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Número de Protocolo</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Digite o número de protocolo" {...field} value={field.value || ""} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="processo_originario"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Processo Originário</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Digite o número do processo originário" {...field} value={field.value || ""} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="data_requerimento"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Data de Requerimento</FormLabel>
+                            <FormControl>
+                              <Input type="date" {...field} value={field.value || ""} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="documentos"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Documentos (URLs)</FormLabel>
+                            <FormControl>
+                              <Input placeholder="URLs separadas por vírgula" {...field} value={field.value || ""} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              
+              {/* Tab 3: Valores e Pagamentos */}
+              <TabsContent value="valores-pagamentos">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Valores e Pagamentos</CardTitle>
+                  </CardHeader>
+                  <CardContent className="grid gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="valor_causa"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Valor da Causa (R$)</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                placeholder="0,00"
+                                step="0.01"
+                                {...field}
+                                value={field.value === null ? "" : field.value}
+                                onChange={(e) => {
+                                  const value = e.target.value === "" ? null : Number(e.target.value);
+                                  field.onChange(value);
+                                }}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="valor_honorarios"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Valor dos Honorários (R$)</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                placeholder="0,00"
+                                step="0.01"
+                                {...field}
+                                value={field.value === null ? "" : field.value}
+                                onChange={(e) => {
+                                  const value = e.target.value === "" ? null : Number(e.target.value);
+                                  field.onChange(value);
+                                }}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    
+                    {(tipoProcesso === "Processo_Êxito" || tipoProcesso === "Processo_Híbrido") && (
+                      <FormField
+                        control={form.control}
+                        name="percentual_exito"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Percentual de Êxito (%)</FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                placeholder="0,00"
+                                step="0.01"
+                                {...field}
+                                value={field.value === null ? "" : field.value}
+                                onChange={(e) => {
+                                  const value = e.target.value === "" ? null : Number(e.target.value);
+                                  field.onChange(value);
+                                }}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+                    
+                    <FormField
+                      control={form.control}
+                      name="valor_total_causa"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Valor Total da Causa (R$)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              placeholder="0,00"
+                              step="0.01"
+                              {...field}
+                              value={field.value === null ? "" : field.value}
+                              onChange={(e) => {
+                                const value = e.target.value === "" ? null : Number(e.target.value);
+                                field.onChange(value);
+                              }}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="tipo_pagamento_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Tipo de Pagamento</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value?.toString()}
+                              value={field.value?.toString()}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Selecione" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {tiposPagamento?.map((tipo: any) => (
+                                  <SelectItem key={tipo.id} value={tipo.id.toString()}>
+                                    {tipo.nome}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="forma_pagamento_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Forma de Pagamento</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value?.toString()}
+                              value={field.value?.toString()}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Selecione" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {formasPagamento?.map((forma: any) => (
+                                  <SelectItem key={forma.id} value={forma.id.toString()}>
+                                    {forma.nome}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="opcao_pagamento_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Opção de Pagamento</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value?.toString()}
+                              value={field.value?.toString()}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Selecione" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {opcoesPagamento?.map((opcao: any) => (
+                                  <SelectItem key={opcao.id} value={opcao.id.toString()}>
+                                    {opcao.nome}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="data_vencimento_parcela_1"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Data de Vencimento (1ª Parcela)</FormLabel>
+                            <FormControl>
+                              <Input type="date" {...field} value={field.value || ""} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="data_pagamento_parcela_1"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Data de Pagamento (1ª Parcela)</FormLabel>
+                            <FormControl>
+                              <Input type="date" {...field} value={field.value || ""} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              
+              {/* Tab 4: Anotações */}
+              <TabsContent value="anotacoes">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Anotações e Observações</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <FormField
+                      control={form.control}
+                      name="anotacoes"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Anotações Gerais</FormLabel>
+                          <FormControl>
+                            <Textarea
+                              placeholder="Adicione anotações relevantes sobre o processo"
+                              className="min-h-[250px]"
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </CardContent>
+                </Card>
+              </TabsContent>
+            </Tabs>
+          </form>
+        </Form>
+      </main>
+    </div>
+  );
+}
