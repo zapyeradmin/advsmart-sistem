@@ -24,20 +24,20 @@ function Router() {
   return (
     <Switch>
       <Route path="/auth" component={AuthPage} />
-      <Route path="/" component={Dashboard} />
-      <Route path="/dashboard" component={Dashboard} />
-      <Route path="/clientes" component={ClientesAtualizadoPage} />
-      <Route path="/clientes-new" component={ClientesAtualizadoPage} />
-      <Route path="/clientes-old" component={ClientesPage} />
-      <Route path="/processos" component={ProcessosPage} />
-      <Route path="/processos/novo" component={ProcessosForm} />
-      <Route path="/processos/:id" component={ProcessosForm} />
-      <Route path="/financeiro" component={FinanceiroPage} />
-      <Route path="/relatorios" component={RelatoriosPage} />
-      <Route path="/agenda" component={AgendaPage} />
-      <Route path="/documentos" component={DocumentosPage} />
-      <Route path="/configuracoes" component={ConfiguracoesPage} />
-      <Route path="/usuarios" component={UsuariosPage} />
+      <ProtectedRoute path="/" component={Dashboard} />
+      <ProtectedRoute path="/dashboard" component={Dashboard} />
+      <ProtectedRoute path="/clientes" component={ClientesAtualizadoPage} />
+      <ProtectedRoute path="/clientes-new" component={ClientesAtualizadoPage} />
+      <ProtectedRoute path="/clientes-old" component={ClientesPage} />
+      <ProtectedRoute path="/processos" component={ProcessosPage} />
+      <ProtectedRoute path="/processos/novo" component={ProcessosForm} />
+      <ProtectedRoute path="/processos/:id" component={ProcessosForm} />
+      <ProtectedRoute path="/financeiro" component={FinanceiroPage} />
+      <ProtectedRoute path="/relatorios" component={RelatoriosPage} />
+      <ProtectedRoute path="/agenda" component={AgendaPage} />
+      <ProtectedRoute path="/documentos" component={DocumentosPage} />
+      <ProtectedRoute path="/configuracoes" component={ConfiguracoesPage} />
+      <ProtectedRoute path="/usuarios" component={UsuariosPage} />
       <Route component={NotFound} />
     </Switch>
   );
