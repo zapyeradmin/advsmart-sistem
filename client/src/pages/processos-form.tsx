@@ -82,10 +82,12 @@ const processoFormSchema = z.object({
   tipo_pagamento_id: z.coerce.number().optional().nullable(),
   forma_pagamento_id: z.coerce.number().optional().nullable(),
   opcao_pagamento_id: z.coerce.number().optional().nullable(),
+  numero_parcelas_id: z.coerce.number().optional().nullable(),
   partes_envolvidas: z.string().optional(),
   anotacoes: z.string().optional(),
   data_vencimento_parcela_1: z.string().optional().nullable(),
   data_pagamento_parcela_1: z.string().optional().nullable(),
+  valor_parcela_1: z.coerce.number().optional().nullable(),
 });
 
 type ProcessoFormValues = z.infer<typeof processoFormSchema>;
@@ -165,6 +167,11 @@ export default function ProcessoForm() {
     queryKey: ["/api/referencias/opcoes-pagamento"],
     retry: 1
   });
+  
+  const { data: numeroParcelas = [], isLoading: isLoadingNumeroParcelas } = useQuery({
+    queryKey: ["/api/referencias/numero-parcelas"],
+    retry: 1
+  });
 
   // Buscar dados do processo em modo de edição
   const { data: processoData, isLoading: isLoadingProcesso } = useQuery({
@@ -202,10 +209,12 @@ export default function ProcessoForm() {
       tipo_pagamento_id: null,
       forma_pagamento_id: null,
       opcao_pagamento_id: null,
+      numero_parcelas_id: null,
       partes_envolvidas: "",
       anotacoes: "",
       data_vencimento_parcela_1: "",
       data_pagamento_parcela_1: "",
+      valor_parcela_1: null,
     },
   });
 
@@ -518,6 +527,7 @@ export default function ProcessoForm() {
     isLoadingTiposPagamento || 
     isLoadingFormasPagamento || 
     isLoadingOpcoesPagamento ||
+    isLoadingNumeroParcelas ||
     (isEditMode && isLoadingProcesso);
     
   const isPending = createProcessoMutation.isPending || updateProcessoMutation.isPending;
@@ -1342,9 +1352,49 @@ export default function ProcessoForm() {
                           </FormItem>
                         )}
                       />
+
+                      <FormField
+                        control={form.control}
+                        name="numero_parcelas_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Opções de Pagamento</FormLabel>
+                            <Select
+                              onValueChange={(value) => {
+                                field.onChange(value);
+                                // Calcular valor da parcela quando usuário seleciona número de parcelas
+                                const valorTotalCausa = form.getValues("valor_total_causa");
+                                const numeroParcela = Number(value);
+                                const parcelaSelected = numeroParcelas.find((p: any) => p.id === Number(value));
+                                
+                                if (valorTotalCausa && parcelaSelected?.numero) {
+                                  const valorParcela = Number(valorTotalCausa) / parcelaSelected.numero;
+                                  form.setValue("valor_parcela_1", valorParcela);
+                                }
+                              }}
+                              defaultValue={field.value?.toString()}
+                              value={field.value?.toString()}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Selecione o número de parcelas" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {Array.isArray(numeroParcelas) && numeroParcelas.map((parcela: any) => (
+                                  <SelectItem key={parcela.id} value={parcela.id.toString()}>
+                                    {parcela.nome}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </div>
                     
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <FormField
                         control={form.control}
                         name="data_vencimento_parcela_1"
