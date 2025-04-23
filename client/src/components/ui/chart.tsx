@@ -38,6 +38,33 @@ export function ChartCard({ title, description, children, className, ...props }:
   );
 }
 
+// Custom tooltip com cores claras
+const CustomTooltip = ({ active, payload, label }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="p-3 bg-popover border rounded-md shadow-md">
+        <p className="text-sm font-medium mb-1">{label}</p>
+        {payload.map((entry: any, index: number) => (
+          <div key={`item-${index}`} className="flex items-center gap-2 text-sm">
+            <div 
+              className="w-3 h-3 rounded-full" 
+              style={{ backgroundColor: entry.color || entry.stroke }}
+            />
+            <span>{entry.name || entry.dataKey}: </span>
+            <span className="font-medium">
+              {typeof entry.value === 'number' ? 
+                new Intl.NumberFormat('pt-BR').format(entry.value) : 
+                entry.value
+              }
+            </span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return null;
+};
+
 // Area Chart
 interface AreaConfig {
   dataKey: string;
@@ -71,12 +98,12 @@ export function CustomAreaChart({
           dataKey={xAxisDataKey} 
           axisLine={false} 
           tickLine={false}
-          tick={{ fill: 'var(--muted-foreground)' }} 
+          tick={{ fill: 'var(--foreground)' }} 
         />
         <YAxis 
           axisLine={false} 
           tickLine={false} 
-          tick={{ fill: 'var(--muted-foreground)' }}
+          tick={{ fill: 'var(--foreground)' }}
           width={65}
           tickFormatter={(value) => {
             if (value >= 1000) {
@@ -85,7 +112,7 @@ export function CustomAreaChart({
             return value;
           }}
         />
-        {showTooltip && <Tooltip />}
+        {showTooltip && <Tooltip content={<CustomTooltip />} />}
         
         {areas.map((area, index) => (
           <Area
@@ -136,12 +163,12 @@ export function CustomLineChart({
           dataKey={xAxisDataKey} 
           axisLine={false} 
           tickLine={false}
-          tick={{ fill: 'var(--muted-foreground)' }} 
+          tick={{ fill: 'var(--foreground)' }} 
         />
         <YAxis 
           axisLine={false} 
           tickLine={false} 
-          tick={{ fill: 'var(--muted-foreground)' }}
+          tick={{ fill: 'var(--foreground)' }}
           width={65}
           tickFormatter={(value) => {
             if (value >= 1000) {
@@ -150,7 +177,7 @@ export function CustomLineChart({
             return value;
           }}
         />
-        {showTooltip && <Tooltip />}
+        {showTooltip && <Tooltip content={<CustomTooltip />} />}
         
         {lines.map((line, index) => (
           <Line
@@ -172,7 +199,7 @@ export function CustomLineChart({
 interface BarConfig {
   dataKey: string;
   fill: string;
-  radius?: number[];
+  radius?: number | [number, number, number, number];
 }
 
 interface CustomBarChartProps {
@@ -200,12 +227,12 @@ export function CustomBarChart({
           dataKey={xAxisDataKey} 
           axisLine={false} 
           tickLine={false}
-          tick={{ fill: 'var(--muted-foreground)' }} 
+          tick={{ fill: 'var(--foreground)' }} 
         />
         <YAxis 
           axisLine={false} 
           tickLine={false} 
-          tick={{ fill: 'var(--muted-foreground)' }}
+          tick={{ fill: 'var(--foreground)' }}
           width={65}
           tickFormatter={(value) => {
             if (value >= 1000) {
@@ -214,7 +241,7 @@ export function CustomBarChart({
             return value;
           }}
         />
-        {showTooltip && <Tooltip />}
+        {showTooltip && <Tooltip content={<CustomTooltip />} />}
         
         {bars.map((bar, index) => (
           <Bar
@@ -266,7 +293,7 @@ export function CustomPieChart({
             <Cell key={`cell-${index}`} fill={colors[index % colors.length]} />
           ))}
         </Pie>
-        <Tooltip />
+        <Tooltip content={<CustomTooltip />} />
       </RechartsPieChart>
     </ResponsiveContainer>
   );
