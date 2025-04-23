@@ -39,7 +39,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Progress } from "@/components/ui/progress";
 import { formatCurrency } from "@/lib/utils";
 
 // Componente de item de processo para a listagem
@@ -139,18 +138,9 @@ function ProcessoListItem({ id, numero, tipo, cliente, dataInicio, fase, progres
         </div>
       </div>
       
-      <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div>
-          <span className="text-xs text-muted-foreground">Fase atual</span>
-          <p className="text-sm font-medium">{fase}</p>
-        </div>
-        <div className="col-span-2">
-          <div className="flex items-center justify-between text-xs mb-1">
-            <span className="text-muted-foreground">Progresso</span>
-            <span className="font-medium">{progresso}%</span>
-          </div>
-          <Progress value={progresso} className="h-2" />
-        </div>
+      <div className="mt-4">
+        <span className="text-xs text-muted-foreground">Fase atual</span>
+        <p className="text-sm font-medium">{fase}</p>
       </div>
       
       <div className="mt-4 flex justify-between items-center">
