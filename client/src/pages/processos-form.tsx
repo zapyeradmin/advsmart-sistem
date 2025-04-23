@@ -293,66 +293,66 @@ export default function ProcessoForm() {
   
   // Escritórios
   const escritoriosFixos = [
-    { id: 1, nome: "Escritório Matriz" },
-    { id: 2, nome: "Escritório Filial" },
-    { id: 3, nome: "Outro" }
+    { id: 4, nome: "Escritório Matriz" },
+    { id: 5, nome: "Escritório Filial" },
+    { id: 6, nome: "Outro" }
   ];
   
   // Destinos
   const destinosFixos = [
-    { id: 1, nome: "Conta bancária Pessoa Física" },
-    { id: 2, nome: "Conta bancária Pessoa Jurídica" }
+    { id: 3, nome: "Conta bancária Pessoa Física" },
+    { id: 4, nome: "Conta bancária Pessoa Jurídica" }
   ];
   
   // Tipos de Ação
   const tiposAcaoFixos = [
-    { id: 1, nome: "Negociação" },
-    { id: 2, nome: "Fechado" },
-    { id: 3, nome: "Não Fechado" },
-    { id: 4, nome: "Administrativo" },
-    { id: 5, nome: "ExtraJudicial" },
-    { id: 6, nome: "Judicial" },
-    { id: 7, nome: "Recursal" },
-    { id: 8, nome: "Execução/Cobrança" },
-    { id: 9, nome: "Arquivamento" }
+    { id: 10, nome: "Negociação" },
+    { id: 11, nome: "Fechado" },
+    { id: 12, nome: "Não Fechado" },
+    { id: 13, nome: "Administrativo" },
+    { id: 14, nome: "ExtraJudicial" },
+    { id: 15, nome: "Judicial" },
+    { id: 16, nome: "Recursal" },
+    { id: 17, nome: "Execução/Cobrança" },
+    { id: 18, nome: "Arquivamento" }
   ];
   
   // Fases
   const fasesFixas = [
-    { id: 1, nome: "Fase Postulatória (Inicial)" },
-    { id: 2, nome: "Fase de Contestação" },
-    { id: 3, nome: "Fase Instrutória" },
-    { id: 4, nome: "Fase Decisória" },
-    { id: 5, nome: "Fase Recursal" },
-    { id: 6, nome: "Cumprimento da Sentença" },
-    { id: 7, nome: "Arquivamento" }
+    { id: 8, nome: "Fase Postulatória (Inicial)" },
+    { id: 9, nome: "Fase de Contestação" },
+    { id: 10, nome: "Fase Instrutória" },
+    { id: 11, nome: "Fase Decisória" },
+    { id: 12, nome: "Fase Recursal" },
+    { id: 13, nome: "Cumprimento da Sentença" },
+    { id: 14, nome: "Arquivamento" }
   ];
   
   // Tipos de Pagamento
   const tiposPagamentoFixos = [
-    { id: 1, nome: "Pagamento à Vista em Dinheiro" },
-    { id: 2, nome: "Pagamento à Vista em Depósito/Transferência" },
-    { id: 3, nome: "Pagamento à Vista em Cartão" },
-    { id: 4, nome: "Pagamento à Vista em PIX" },
-    { id: 5, nome: "Pagamento Parcelado em Dinheiro" },
-    { id: 6, nome: "Pagamento Parcelado em Depósito/Transferência" },
-    { id: 7, nome: "Pagamento Parcelado em Cartão" },
-    { id: 8, nome: "Pagamento Parcelado em PIX" },
-    { id: 9, nome: "Pagamento Parcelado em Dinheiro e Depósito/Transferência" },
-    { id: 10, nome: "Pagamento Parcelado em Dinheiro e Cartão" },
-    { id: 11, nome: "Pagamento Parcelado em Dinheiro e PIX" }
+    { id: 12, nome: "Pagamento à Vista em Dinheiro" },
+    { id: 13, nome: "Pagamento à Vista em Depósito/Transferência" },
+    { id: 14, nome: "Pagamento à Vista em Cartão" },
+    { id: 15, nome: "Pagamento à Vista em PIX" },
+    { id: 16, nome: "Pagamento Parcelado em Dinheiro" },
+    { id: 17, nome: "Pagamento Parcelado em Depósito/Transferência" },
+    { id: 18, nome: "Pagamento Parcelado em Cartão" },
+    { id: 19, nome: "Pagamento Parcelado em PIX" },
+    { id: 20, nome: "Pagamento Parcelado em Dinheiro e Depósito/Transferência" },
+    { id: 21, nome: "Pagamento Parcelado em Dinheiro e Cartão" },
+    { id: 22, nome: "Pagamento Parcelado em Dinheiro e PIX" }
   ];
   
   // Formas de Pagamento
   const formasPagamentoFixas = [
-    { id: 1, nome: "Dinheiro" },
-    { id: 2, nome: "Depósito/Transferência" },
-    { id: 3, nome: "Cartão de Crédito" },
-    { id: 4, nome: "Cartão de Débito" },
-    { id: 5, nome: "PIX" },
-    { id: 6, nome: "Cheque" },
-    { id: 7, nome: "Boleto Bancário" },
-    { id: 8, nome: "TED/DOC" }
+    { id: 9, nome: "Dinheiro" },
+    { id: 10, nome: "Depósito/Transferência" },
+    { id: 11, nome: "Cartão de Crédito" },
+    { id: 12, nome: "Cartão de Débito" },
+    { id: 13, nome: "PIX" },
+    { id: 14, nome: "Cheque" },
+    { id: 15, nome: "Boleto Bancário" },
+    { id: 16, nome: "TED/DOC" }
   ];
   
   // Opções Bancárias
