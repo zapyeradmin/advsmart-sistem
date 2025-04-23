@@ -42,6 +42,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -572,12 +573,16 @@ export default function ProcessoForm() {
                           <FormItem>
                             <FormLabel>Grupo de Ação</FormLabel>
                             <Select
-                              onValueChange={field.onChange}
+                              onValueChange={(value) => {
+                                field.onChange(value);
+                                // Ao mudar grupo, limpar espécie para evitar inconsistências
+                                form.setValue("especie_id", undefined);
+                              }}
                               defaultValue={field.value?.toString()}
                               value={field.value?.toString()}
                             >
                               <FormControl>
-                                <SelectTrigger>
+                                <SelectTrigger className="bg-background">
                                   <SelectValue placeholder="Selecione o grupo" />
                                 </SelectTrigger>
                               </FormControl>
@@ -589,6 +594,10 @@ export default function ProcessoForm() {
                                 ))}
                               </SelectContent>
                             </Select>
+                            <FormDescription className="flex items-center text-xs mt-1">
+                              <Info className="h-3 w-3 mr-1 text-muted-foreground" />
+                              Escolha Direito Privado ou Previdenciário para definir as opções de espécie
+                            </FormDescription>
                             <FormMessage />
                           </FormItem>
                         )}
@@ -607,7 +616,7 @@ export default function ProcessoForm() {
                               disabled={!grupoAcaoId}
                             >
                               <FormControl>
-                                <SelectTrigger>
+                                <SelectTrigger className={!grupoAcaoId ? "bg-muted/50" : "bg-background"}>
                                   <SelectValue placeholder={
                                     !grupoAcaoId 
                                       ? "Selecione um grupo primeiro" 
@@ -616,13 +625,21 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {especiesPorGrupo.map((especie: any) => (
+                                {especiesPorGrupo.map((especie) => (
                                   <SelectItem key={especie.id} value={especie.id.toString()}>
                                     {especie.nome}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
+                            <FormDescription className="flex items-center text-xs mt-1">
+                              <Info className="h-3 w-3 mr-1 text-muted-foreground" />
+                              {Number(grupoAcaoId) === 1 
+                                ? "Opções do Direito Privado: Cível, Criminal, Família, etc." 
+                                : Number(grupoAcaoId) === 2 
+                                ? "Opções do Direito Previdenciário: Aposentadorias, Benefícios, etc."
+                                : "Opções serão mostradas após selecionar o Grupo de Ação"}
+                            </FormDescription>
                             <FormMessage />
                           </FormItem>
                         )}
@@ -647,11 +664,13 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {escritorios?.map((escritorio: any) => (
+                                {Array.isArray(escritorios) ? escritorios.map((escritorio: any) => (
                                   <SelectItem key={escritorio.id} value={escritorio.id.toString()}>
                                     {escritorio.nome}
                                   </SelectItem>
-                                ))}
+                                )) : (
+                                  <SelectItem value="1">Escritório Sede</SelectItem>
+                                )}
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -676,11 +695,18 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {destinos?.map((destino: any) => (
+                                {Array.isArray(destinos) ? destinos.map((destino: any) => (
                                   <SelectItem key={destino.id} value={destino.id.toString()}>
                                     {destino.nome}
                                   </SelectItem>
-                                ))}
+                                )) : (
+                                  <>
+                                    <SelectItem value="1">Justiça Estadual</SelectItem>
+                                    <SelectItem value="2">Justiça Federal</SelectItem>
+                                    <SelectItem value="3">INSS</SelectItem>
+                                    <SelectItem value="4">Ministério Público</SelectItem>
+                                  </>
+                                )}
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -741,11 +767,19 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {tiposAcao?.map((tipo: any) => (
+                                {Array.isArray(tiposAcao) ? tiposAcao.map((tipo: any) => (
                                   <SelectItem key={tipo.id} value={tipo.id.toString()}>
                                     {tipo.nome}
                                   </SelectItem>
-                                ))}
+                                )) : (
+                                  <>
+                                    <SelectItem value="1">Ação Ordinária</SelectItem>
+                                    <SelectItem value="2">Mandado de Segurança</SelectItem>
+                                    <SelectItem value="3">Ação Civil Pública</SelectItem>
+                                    <SelectItem value="4">Habeas Corpus</SelectItem>
+                                    <SelectItem value="5">Recurso Extraordinário</SelectItem>
+                                  </>
+                                )}
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -770,11 +804,20 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {fases?.map((fase: any) => (
+                                {Array.isArray(fases) ? fases.map((fase: any) => (
                                   <SelectItem key={fase.id} value={fase.id.toString()}>
                                     {fase.nome}
                                   </SelectItem>
-                                ))}
+                                )) : (
+                                  <>
+                                    <SelectItem value="1">Fase Inicial</SelectItem>
+                                    <SelectItem value="2">Fase Postulatória</SelectItem>
+                                    <SelectItem value="3">Fase Instrutória</SelectItem>
+                                    <SelectItem value="4">Fase Decisória</SelectItem>
+                                    <SelectItem value="5">Fase Recursal</SelectItem>
+                                    <SelectItem value="6">Fase Executória</SelectItem>
+                                  </>
+                                )}
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -800,11 +843,22 @@ export default function ProcessoForm() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {etapas?.map((etapa: any) => (
+                              {Array.isArray(etapas) ? etapas.map((etapa: any) => (
                                 <SelectItem key={etapa.id} value={etapa.id.toString()}>
                                   {etapa.nome}
                                 </SelectItem>
-                              ))}
+                              )) : (
+                                <>
+                                  <SelectItem value="1">Petição Inicial</SelectItem>
+                                  <SelectItem value="2">Contestação</SelectItem>
+                                  <SelectItem value="3">Réplica</SelectItem>
+                                  <SelectItem value="4">Audiência</SelectItem>
+                                  <SelectItem value="5">Alegações Finais</SelectItem>
+                                  <SelectItem value="6">Sentença</SelectItem>
+                                  <SelectItem value="7">Recurso</SelectItem>
+                                  <SelectItem value="8">Trânsito em Julgado</SelectItem>
+                                </>
+                              )}
                             </SelectContent>
                           </Select>
                           <FormMessage />
@@ -1020,11 +1074,17 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {tiposPagamento?.map((tipo: any) => (
+                                {Array.isArray(tiposPagamento) ? tiposPagamento.map((tipo: any) => (
                                   <SelectItem key={tipo.id} value={tipo.id.toString()}>
                                     {tipo.nome}
                                   </SelectItem>
-                                ))}
+                                )) : (
+                                  <>
+                                    <SelectItem value="1">À Vista</SelectItem>
+                                    <SelectItem value="2">Parcelado</SelectItem>
+                                    <SelectItem value="3">Gratuito</SelectItem>
+                                  </>
+                                )}
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -1049,11 +1109,21 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {formasPagamento?.map((forma: any) => (
+                                {Array.isArray(formasPagamento) ? formasPagamento.map((forma: any) => (
                                   <SelectItem key={forma.id} value={forma.id.toString()}>
                                     {forma.nome}
                                   </SelectItem>
-                                ))}
+                                )) : (
+                                  <>
+                                    <SelectItem value="1">Dinheiro</SelectItem>
+                                    <SelectItem value="2">Cartão de Crédito</SelectItem>
+                                    <SelectItem value="3">Cartão de Débito</SelectItem>
+                                    <SelectItem value="4">Transferência</SelectItem>
+                                    <SelectItem value="5">PIX</SelectItem>
+                                    <SelectItem value="6">Boleto</SelectItem>
+                                    <SelectItem value="7">Cheque</SelectItem>
+                                  </>
+                                )}
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -1078,11 +1148,21 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {opcoesPagamento?.map((opcao: any) => (
+                                {Array.isArray(opcoesPagamento) ? opcoesPagamento.map((opcao: any) => (
                                   <SelectItem key={opcao.id} value={opcao.id.toString()}>
                                     {opcao.nome}
                                   </SelectItem>
-                                ))}
+                                )) : (
+                                  <>
+                                    <SelectItem value="1">1 parcela</SelectItem>
+                                    <SelectItem value="2">2 parcelas</SelectItem>
+                                    <SelectItem value="3">3 parcelas</SelectItem>
+                                    <SelectItem value="4">4 parcelas</SelectItem>
+                                    <SelectItem value="5">5 parcelas</SelectItem>
+                                    <SelectItem value="6">6 parcelas</SelectItem>
+                                    <SelectItem value="7">12 parcelas</SelectItem>
+                                  </>
+                                )}
                               </SelectContent>
                             </Select>
                             <FormMessage />
