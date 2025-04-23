@@ -109,62 +109,52 @@ export default function ProcessoForm() {
   // Buscar dados de referência para os selects
   const { data: gruposAcao = [], isLoading: isLoadingGruposAcao } = useQuery({
     queryKey: ["/api/referencias/grupo-acoes"],
-    retry: 1,
-    onError: () => { toast({ description: "Erro ao carregar grupos de ação" }) }
+    retry: 1
   });
   
   const { data: especies = [], isLoading: isLoadingEspecies } = useQuery({
     queryKey: ["/api/referencias/especies"],
-    retry: 1,
-    onError: () => { toast({ description: "Erro ao carregar espécies" }) }
+    retry: 1
   });
   
   const { data: escritorios = [], isLoading: isLoadingEscritorios } = useQuery({
     queryKey: ["/api/referencias/escritorios"],
-    retry: 1,
-    onError: () => { toast({ description: "Erro ao carregar escritórios" }) }
+    retry: 1
   });
   
   const { data: destinos = [], isLoading: isLoadingDestinos } = useQuery({
     queryKey: ["/api/referencias/destinos"],
-    retry: 1,
-    onError: () => { toast({ description: "Erro ao carregar destinos" }) }
+    retry: 1
   });
   
   const { data: tiposAcao = [], isLoading: isLoadingTiposAcao } = useQuery({
     queryKey: ["/api/referencias/tipos-acao"],
-    retry: 1,
-    onError: () => { toast({ description: "Erro ao carregar tipos de ação" }) }
+    retry: 1
   });
   
   const { data: fases = [], isLoading: isLoadingFases } = useQuery({
     queryKey: ["/api/referencias/fases"],
-    retry: 1,
-    onError: () => { toast({ description: "Erro ao carregar fases" }) }
+    retry: 1
   });
   
   const { data: etapas = [], isLoading: isLoadingEtapas } = useQuery({
     queryKey: ["/api/referencias/etapas"],
-    retry: 1,
-    onError: () => { toast({ description: "Erro ao carregar etapas" }) }
+    retry: 1
   });
   
   const { data: tiposPagamento = [], isLoading: isLoadingTiposPagamento } = useQuery({
     queryKey: ["/api/referencias/tipos-pagamento"],
-    retry: 1,
-    onError: () => { toast({ description: "Erro ao carregar tipos de pagamento" }) }
+    retry: 1
   });
   
   const { data: formasPagamento = [], isLoading: isLoadingFormasPagamento } = useQuery({
     queryKey: ["/api/referencias/formas-pagamento"],
-    retry: 1,
-    onError: () => { toast({ description: "Erro ao carregar formas de pagamento" }) }
+    retry: 1
   });
   
   const { data: opcoesPagamento = [], isLoading: isLoadingOpcoesPagamento } = useQuery({
     queryKey: ["/api/referencias/opcoes-pagamento"],
-    retry: 1,
-    onError: () => { toast({ description: "Erro ao carregar opções de pagamento" }) }
+    retry: 1
   });
 
   // Buscar dados do processo em modo de edição
@@ -298,8 +288,11 @@ export default function ProcessoForm() {
   // Filtrar espécies por grupo de ação
   const grupoAcaoId = form.watch("grupo_acao_id");
   
+  // Esse useEffect só deve rodar quando o grupoAcaoId ou especies mudarem realmente
+  // Não durante cada renderização
   useEffect(() => {
-    if (grupoAcaoId && especies) {
+    if (grupoAcaoId && Array.isArray(especies) && especies.length > 0) {
+      // Garantindo que especies é um array antes de filtrar
       const filtradas = especies.filter(
         (especie: any) => especie.grupo_acao_id === Number(grupoAcaoId)
       );
