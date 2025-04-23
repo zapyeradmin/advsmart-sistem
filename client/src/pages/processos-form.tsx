@@ -285,9 +285,101 @@ export default function ProcessoForm() {
   const clienteTipo = form.watch("cliente_tipo");
   const tipoProcesso = form.watch("tipo_processo");
   
-  // Dados fixos para grupos de ação e espécies 
+  // Dados fixos para todos os selects
   // Como estamos tendo problemas com as tabelas do banco de dados,
   // vamos definir esses valores diretamente no código
+  
+  // Escritórios
+  const escritoriosFixos = [
+    { id: 1, nome: "Escritório Matriz" },
+    { id: 2, nome: "Escritório Filial" },
+    { id: 3, nome: "Outro" }
+  ];
+  
+  // Destinos
+  const destinosFixos = [
+    { id: 1, nome: "Conta bancária Pessoa Física" },
+    { id: 2, nome: "Conta bancária Pessoa Jurídica" }
+  ];
+  
+  // Tipos de Ação
+  const tiposAcaoFixos = [
+    { id: 1, nome: "Negociação" },
+    { id: 2, nome: "Fechado" },
+    { id: 3, nome: "Não Fechado" },
+    { id: 4, nome: "Administrativo" },
+    { id: 5, nome: "ExtraJudicial" },
+    { id: 6, nome: "Judicial" },
+    { id: 7, nome: "Recursal" },
+    { id: 8, nome: "Execução/Cobrança" },
+    { id: 9, nome: "Arquivamento" }
+  ];
+  
+  // Fases
+  const fasesFixas = [
+    { id: 1, nome: "Fase Postulatória (Inicial)" },
+    { id: 2, nome: "Fase de Contestação" },
+    { id: 3, nome: "Fase Instrutória" },
+    { id: 4, nome: "Fase Decisória" },
+    { id: 5, nome: "Fase Recursal" },
+    { id: 6, nome: "Cumprimento da Sentença" },
+    { id: 7, nome: "Arquivamento" }
+  ];
+  
+  // Etapas
+  const etapasFixas = [
+    { id: 1, nome: "Petição Inicial" },
+    { id: 2, nome: "Distribuição" },
+    { id: 3, nome: "Autuação" },
+    { id: 4, nome: "Publicação no Diário da Justiça" },
+    { id: 5, nome: "Citação do Réu" },
+    { id: 6, nome: "Intimação das Partes" },
+    { id: 7, nome: "Contestação" },
+    { id: 8, nome: "Réplica" },
+    { id: 9, nome: "Agravo de Instrumento" },
+    { id: 10, nome: "Impugnação" },
+    { id: 11, nome: "Reconvenção" },
+    { id: 12, nome: "Produção de Provas" },
+    { id: 13, nome: "Provas Apresentadas" },
+    { id: 14, nome: "Diligência" },
+    { id: 15, nome: "Perícia" },
+    { id: 16, nome: "Audiências" },
+    { id: 17, nome: "Oitiva de Testemunhas" },
+    { id: 18, nome: "Inspeção Judicial" },
+    { id: 19, nome: "Despacho" },
+    { id: 20, nome: "Decisão Liminar" },
+    { id: 21, nome: "Sentença" },
+    { id: 22, nome: "Cumprimento de Sentença" },
+    { id: 23, nome: "Homologação de Acordo" },
+    { id: 24, nome: "Arquivamento Provisório" },
+    { id: 25, nome: "Apelação" },
+    { id: 26, nome: "Agravo Retido" },
+    { id: 27, nome: "Recurso Especial" },
+    { id: 28, nome: "Recurso Extraordinário" },
+    { id: 29, nome: "Embargos de Declaração" },
+    { id: 30, nome: "Penhora de Bens" },
+    { id: 31, nome: "Arresto" },
+    { id: 32, nome: "Avaliação de Bens" },
+    { id: 33, nome: "Remição" },
+    { id: 34, nome: "Trânsito em Julgado" },
+    { id: 35, nome: "Baixa Definitiva" },
+    { id: 36, nome: "Arquivamento" },
+    { id: 37, nome: "Certidão de Julgamento" },
+    { id: 38, nome: "Concessão de Benefício (Previdenciário)" },
+    { id: 39, nome: "Revisão de Benefício (Previdenciário)" },
+    { id: 40, nome: "Restabelecimento de Benefício (Previdenciário)" },
+    { id: 41, nome: "Reclamação Trabalhista" },
+    { id: 42, nome: "Recurso Ordinário para o TST" },
+    { id: 43, nome: "Prisão Preventiva (Criminal)" },
+    { id: 44, nome: "Relaxamento de Prisão (Criminal)" },
+    { id: 45, nome: "Suspensão Condicional do Processo (Criminal)" },
+    { id: 46, nome: "Juntada de Documentos" },
+    { id: 47, nome: "Certidão de Intimação" },
+    { id: 48, nome: "Expedição de Alvará" },
+    { id: 49, nome: "Emissão de Mandado" }
+  ];
+  
+  // Grupos de Ação
   const gruposAcaoFixos = [
     { id: 1, nome: "Espécie Direito Privado" },
     { id: 2, nome: "Espécie Direito Previdenciário" }
@@ -664,13 +756,11 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {Array.isArray(escritorios) ? escritorios.map((escritorio: any) => (
+                                {escritoriosFixos.map((escritorio) => (
                                   <SelectItem key={escritorio.id} value={escritorio.id.toString()}>
                                     {escritorio.nome}
                                   </SelectItem>
-                                )) : (
-                                  <SelectItem value="1">Escritório Sede</SelectItem>
-                                )}
+                                ))}
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -695,18 +785,11 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {Array.isArray(destinos) ? destinos.map((destino: any) => (
+                                {destinosFixos.map((destino) => (
                                   <SelectItem key={destino.id} value={destino.id.toString()}>
                                     {destino.nome}
                                   </SelectItem>
-                                )) : (
-                                  <>
-                                    <SelectItem value="1">Justiça Estadual</SelectItem>
-                                    <SelectItem value="2">Justiça Federal</SelectItem>
-                                    <SelectItem value="3">INSS</SelectItem>
-                                    <SelectItem value="4">Ministério Público</SelectItem>
-                                  </>
-                                )}
+                                ))}
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -767,19 +850,11 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {Array.isArray(tiposAcao) ? tiposAcao.map((tipo: any) => (
+                                {tiposAcaoFixos.map((tipo) => (
                                   <SelectItem key={tipo.id} value={tipo.id.toString()}>
                                     {tipo.nome}
                                   </SelectItem>
-                                )) : (
-                                  <>
-                                    <SelectItem value="1">Ação Ordinária</SelectItem>
-                                    <SelectItem value="2">Mandado de Segurança</SelectItem>
-                                    <SelectItem value="3">Ação Civil Pública</SelectItem>
-                                    <SelectItem value="4">Habeas Corpus</SelectItem>
-                                    <SelectItem value="5">Recurso Extraordinário</SelectItem>
-                                  </>
-                                )}
+                                ))}
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -804,20 +879,11 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {Array.isArray(fases) ? fases.map((fase: any) => (
+                                {fasesFixas.map((fase) => (
                                   <SelectItem key={fase.id} value={fase.id.toString()}>
                                     {fase.nome}
                                   </SelectItem>
-                                )) : (
-                                  <>
-                                    <SelectItem value="1">Fase Inicial</SelectItem>
-                                    <SelectItem value="2">Fase Postulatória</SelectItem>
-                                    <SelectItem value="3">Fase Instrutória</SelectItem>
-                                    <SelectItem value="4">Fase Decisória</SelectItem>
-                                    <SelectItem value="5">Fase Recursal</SelectItem>
-                                    <SelectItem value="6">Fase Executória</SelectItem>
-                                  </>
-                                )}
+                                ))}
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -843,22 +909,11 @@ export default function ProcessoForm() {
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
-                              {Array.isArray(etapas) ? etapas.map((etapa: any) => (
+                              {etapasFixas.map((etapa) => (
                                 <SelectItem key={etapa.id} value={etapa.id.toString()}>
                                   {etapa.nome}
                                 </SelectItem>
-                              )) : (
-                                <>
-                                  <SelectItem value="1">Petição Inicial</SelectItem>
-                                  <SelectItem value="2">Contestação</SelectItem>
-                                  <SelectItem value="3">Réplica</SelectItem>
-                                  <SelectItem value="4">Audiência</SelectItem>
-                                  <SelectItem value="5">Alegações Finais</SelectItem>
-                                  <SelectItem value="6">Sentença</SelectItem>
-                                  <SelectItem value="7">Recurso</SelectItem>
-                                  <SelectItem value="8">Trânsito em Julgado</SelectItem>
-                                </>
-                              )}
+                              ))}
                             </SelectContent>
                           </Select>
                           <FormMessage />
