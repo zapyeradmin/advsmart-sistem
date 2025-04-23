@@ -10,9 +10,28 @@ import { Sidebar } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Briefcase, ArrowLeft, Save, Loader2 } from "lucide-react";
+import { 
+  Briefcase, 
+  ArrowLeft, 
+  Save, 
+  Loader2, 
+  Info, 
+  Calendar, 
+  FileText,
+  DollarSign,
+  User,
+  Scale,
+  Gavel,
+  ClipboardList,
+  BookText,
+  Building2,
+  Clock
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Select,
   SelectContent,
@@ -88,54 +107,64 @@ export default function ProcessoForm() {
   });
 
   // Buscar dados de referência para os selects
-  const { data: gruposAcao, isLoading: isLoadingGruposAcao } = useQuery({
+  const { data: gruposAcao = [], isLoading: isLoadingGruposAcao } = useQuery({
     queryKey: ["/api/referencias/grupo-acoes"],
     retry: 1,
+    onError: () => { toast({ description: "Erro ao carregar grupos de ação" }) }
   });
   
-  const { data: especies, isLoading: isLoadingEspecies } = useQuery({
+  const { data: especies = [], isLoading: isLoadingEspecies } = useQuery({
     queryKey: ["/api/referencias/especies"],
     retry: 1,
+    onError: () => { toast({ description: "Erro ao carregar espécies" }) }
   });
   
-  const { data: escritorios, isLoading: isLoadingEscritorios } = useQuery({
+  const { data: escritorios = [], isLoading: isLoadingEscritorios } = useQuery({
     queryKey: ["/api/referencias/escritorios"],
     retry: 1,
+    onError: () => { toast({ description: "Erro ao carregar escritórios" }) }
   });
   
-  const { data: destinos, isLoading: isLoadingDestinos } = useQuery({
+  const { data: destinos = [], isLoading: isLoadingDestinos } = useQuery({
     queryKey: ["/api/referencias/destinos"],
     retry: 1,
+    onError: () => { toast({ description: "Erro ao carregar destinos" }) }
   });
   
-  const { data: tiposAcao, isLoading: isLoadingTiposAcao } = useQuery({
+  const { data: tiposAcao = [], isLoading: isLoadingTiposAcao } = useQuery({
     queryKey: ["/api/referencias/tipos-acao"],
     retry: 1,
+    onError: () => { toast({ description: "Erro ao carregar tipos de ação" }) }
   });
   
-  const { data: fases, isLoading: isLoadingFases } = useQuery({
+  const { data: fases = [], isLoading: isLoadingFases } = useQuery({
     queryKey: ["/api/referencias/fases"],
     retry: 1,
+    onError: () => { toast({ description: "Erro ao carregar fases" }) }
   });
   
-  const { data: etapas, isLoading: isLoadingEtapas } = useQuery({
+  const { data: etapas = [], isLoading: isLoadingEtapas } = useQuery({
     queryKey: ["/api/referencias/etapas"],
     retry: 1,
+    onError: () => { toast({ description: "Erro ao carregar etapas" }) }
   });
   
-  const { data: tiposPagamento, isLoading: isLoadingTiposPagamento } = useQuery({
+  const { data: tiposPagamento = [], isLoading: isLoadingTiposPagamento } = useQuery({
     queryKey: ["/api/referencias/tipos-pagamento"],
     retry: 1,
+    onError: () => { toast({ description: "Erro ao carregar tipos de pagamento" }) }
   });
   
-  const { data: formasPagamento, isLoading: isLoadingFormasPagamento } = useQuery({
+  const { data: formasPagamento = [], isLoading: isLoadingFormasPagamento } = useQuery({
     queryKey: ["/api/referencias/formas-pagamento"],
     retry: 1,
+    onError: () => { toast({ description: "Erro ao carregar formas de pagamento" }) }
   });
   
-  const { data: opcoesPagamento, isLoading: isLoadingOpcoesPagamento } = useQuery({
+  const { data: opcoesPagamento = [], isLoading: isLoadingOpcoesPagamento } = useQuery({
     queryKey: ["/api/referencias/opcoes-pagamento"],
     retry: 1,
+    onError: () => { toast({ description: "Erro ao carregar opções de pagamento" }) }
   });
 
   // Buscar dados do processo em modo de edição
@@ -314,19 +343,27 @@ export default function ProcessoForm() {
         {/* Header */}
         <header className="sticky top-0 z-20 backdrop-blur-md bg-background/95 pt-16 md:pt-6 pb-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl md:text-3xl font-sans font-bold flex items-center gap-2">
-                <Briefcase className="h-7 w-7 text-accent" />
-                {isEditMode ? "Editar Processo" : "Novo Processo"}
-              </h1>
-              <p className="text-muted-foreground">
-                {isEditMode 
-                  ? "Atualize as informações do processo" 
-                  : "Preencha os dados para cadastrar um novo processo"}
-              </p>
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-accent/10">
+                <Briefcase className="h-6 w-6 text-accent" />
+              </div>
+              <div>
+                <h1 className="text-2xl md:text-3xl font-sans font-bold">
+                  {isEditMode ? "Editar Processo" : "Novo Processo"}
+                </h1>
+                <p className="text-muted-foreground">
+                  {isEditMode 
+                    ? "Atualize as informações do processo" 
+                    : "Preencha os dados para cadastrar um novo processo"}
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-3">
-              <Button variant="outline" className="flex items-center gap-2" asChild>
+              <Button 
+                variant="outline" 
+                className="flex items-center gap-2" 
+                asChild
+              >
                 <Link href="/processos">
                   <ArrowLeft className="h-4 w-4" />
                   <span>Voltar</span>
@@ -335,7 +372,7 @@ export default function ProcessoForm() {
               <Button 
                 type="submit"
                 form="processo-form"
-                className="flex items-center gap-2"
+                className="flex items-center gap-2 bg-accent hover:bg-accent/90"
                 disabled={isPending}
               >
                 {isPending ? (
@@ -347,25 +384,56 @@ export default function ProcessoForm() {
               </Button>
             </div>
           </div>
+          
+          <div className="mt-6 border-t pt-4">
+            <div className="flex justify-between">
+              <Badge variant="outline" className="text-xs px-3 py-1 bg-primary/5 border-primary/20">
+                <Clock className="h-3 w-3 mr-1" /> {isEditMode ? "Editando" : "Novo"}
+              </Badge>
+              {isEditMode && (
+                <Badge variant="outline" className="text-xs px-3 py-1 bg-blue-500/5 border-blue-500/20 text-blue-500">
+                  ID: {params.id}
+                </Badge>
+              )}
+            </div>
+          </div>
         </header>
         
         <Form {...form}>
           <form id="processo-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 mt-6">
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
-                <TabsTrigger value="dados-principais">Dados Principais</TabsTrigger>
-                <TabsTrigger value="detalhes-processuais">Detalhes Processuais</TabsTrigger>
-                <TabsTrigger value="valores-pagamentos">Valores e Pagamentos</TabsTrigger>
-                <TabsTrigger value="anotacoes">Anotações</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 p-1 bg-muted/30">
+                <TabsTrigger value="dados-principais" className="flex items-center gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                  <User className="h-4 w-4" />
+                  <span>Dados Principais</span>
+                </TabsTrigger>
+                <TabsTrigger value="detalhes-processuais" className="flex items-center gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                  <Gavel className="h-4 w-4" />
+                  <span>Detalhes Processuais</span>
+                </TabsTrigger>
+                <TabsTrigger value="valores-pagamentos" className="flex items-center gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                  <DollarSign className="h-4 w-4" />
+                  <span>Valores e Pagamentos</span>
+                </TabsTrigger>
+                <TabsTrigger value="anotacoes" className="flex items-center gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm">
+                  <FileText className="h-4 w-4" />
+                  <span>Anotações</span>
+                </TabsTrigger>
               </TabsList>
               
               {/* Tab 1: Dados Principais */}
               <TabsContent value="dados-principais">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Informações Básicas</CardTitle>
+                <Card className="border-t-0 rounded-tl-none">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-xl flex items-center gap-2">
+                      <User className="h-5 w-5 text-accent" />
+                      Informações Básicas
+                    </CardTitle>
+                    <CardDescription>
+                      Selecione o cliente e as informações principais do processo
+                    </CardDescription>
                   </CardHeader>
-                  <CardContent className="grid gap-6">
+                  <CardContent className="grid gap-6 pt-2">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
@@ -606,11 +674,17 @@ export default function ProcessoForm() {
               
               {/* Tab 2: Detalhes Processuais */}
               <TabsContent value="detalhes-processuais">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Detalhes do Processo</CardTitle>
+                <Card className="border-t-0 rounded-tl-none">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-xl flex items-center gap-2">
+                      <Gavel className="h-5 w-5 text-accent" />
+                      Detalhes do Processo
+                    </CardTitle>
+                    <CardDescription>
+                      Informações sobre o andamento e documentação do processo
+                    </CardDescription>
                   </CardHeader>
-                  <CardContent className="grid gap-6">
+                  <CardContent className="grid gap-6 pt-2">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
@@ -779,11 +853,17 @@ export default function ProcessoForm() {
               
               {/* Tab 3: Valores e Pagamentos */}
               <TabsContent value="valores-pagamentos">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Valores e Pagamentos</CardTitle>
+                <Card className="border-t-0 rounded-tl-none">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-xl flex items-center gap-2">
+                      <DollarSign className="h-5 w-5 text-accent" />
+                      Valores e Pagamentos
+                    </CardTitle>
+                    <CardDescription>
+                      Informações financeiras e condições de pagamento
+                    </CardDescription>
                   </CardHeader>
-                  <CardContent className="grid gap-6">
+                  <CardContent className="grid gap-6 pt-2">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <FormField
                         control={form.control}
@@ -1008,11 +1088,31 @@ export default function ProcessoForm() {
               
               {/* Tab 4: Anotações */}
               <TabsContent value="anotacoes">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Anotações e Observações</CardTitle>
+                <Card className="border-t-0 rounded-tl-none">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-xl flex items-center gap-2">
+                      <FileText className="h-5 w-5 text-accent" />
+                      Anotações e Observações
+                    </CardTitle>
+                    <CardDescription>
+                      Registre informações adicionais relevantes para o processo
+                    </CardDescription>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="pt-2">
+                    <div className="bg-accent/5 p-4 rounded-md mb-4">
+                      <div className="flex items-start gap-3">
+                        <Info className="h-5 w-5 text-accent mt-0.5" />
+                        <div>
+                          <h4 className="font-medium text-sm">Dica para anotações</h4>
+                          <p className="text-sm text-muted-foreground mt-1">
+                            Registre informações importantes como detalhes de audiências, 
+                            compromissos, acordos verbais, ou outros pontos relevantes que
+                            não se encaixam nos campos padrão do formulário.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    
                     <FormField
                       control={form.control}
                       name="anotacoes"
@@ -1022,7 +1122,7 @@ export default function ProcessoForm() {
                           <FormControl>
                             <Textarea
                               placeholder="Adicione anotações relevantes sobre o processo"
-                              className="min-h-[250px]"
+                              className="min-h-[250px] resize-y"
                               {...field}
                             />
                           </FormControl>
@@ -1031,6 +1131,31 @@ export default function ProcessoForm() {
                       )}
                     />
                   </CardContent>
+                  <CardFooter className="flex justify-between border-t pt-6 pb-4">
+                    <Button 
+                      variant="outline" 
+                      className="flex items-center gap-2" 
+                      asChild
+                    >
+                      <Link href="/processos">
+                        <ArrowLeft className="h-4 w-4" />
+                        <span>Voltar</span>
+                      </Link>
+                    </Button>
+                    <Button 
+                      type="submit"
+                      form="processo-form"
+                      className="flex items-center gap-2 bg-accent hover:bg-accent/90"
+                      disabled={isPending}
+                    >
+                      {isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Save className="h-4 w-4" />
+                      )}
+                      <span>{isEditMode ? "Atualizar Processo" : "Criar Processo"}</span>
+                    </Button>
+                  </CardFooter>
                 </Card>
               </TabsContent>
             </Tabs>
