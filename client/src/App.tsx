@@ -20,6 +20,8 @@ import UsuariosPage from "@/pages/usuarios";
 import { ProtectedRoute } from "./lib/protected-route";
 import { ThemeProvider } from "next-themes";
 
+import RelatoriosFinanceirosPage from "./pages/relatorios-financeiros";
+
 function Router() {
   return (
     <Switch>
@@ -34,6 +36,7 @@ function Router() {
       <ProtectedRoute path="/processos/:id" component={ProcessosForm} />
       <ProtectedRoute path="/financeiro" component={FinanceiroPage} />
       <ProtectedRoute path="/relatorios" component={RelatoriosPage} />
+      <ProtectedRoute path="/relatorios-financeiros" component={RelatoriosFinanceirosPage} />
       <ProtectedRoute path="/agenda" component={AgendaPage} />
       <ProtectedRoute path="/documentos" component={DocumentosPage} />
       <ProtectedRoute path="/configuracoes" component={ConfiguracoesPage} />
