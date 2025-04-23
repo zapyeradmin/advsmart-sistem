@@ -498,11 +498,11 @@ export default function ProcessoDetalhes() {
                       <div className="font-medium">Valor</div>
                       
                       {parcelas.map((parcela, index) => (
-                        <React.Fragment key={`parcela-${index}`}>
-                          <div>{parcela.data ? new Date(parcela.data).toLocaleDateString('pt-BR') : "—"}</div>
-                          <div>{parcela.pagamento ? new Date(parcela.pagamento).toLocaleDateString('pt-BR') : "Pendente"}</div>
-                          <div>{formatCurrency(parcela.valor || 0)}</div>
-                        </React.Fragment>
+                        <>
+                          <div key={`venc-info-${index}`}>{parcela.data ? new Date(parcela.data).toLocaleDateString('pt-BR') : "—"}</div>
+                          <div key={`pag-info-${index}`}>{parcela.pagamento ? new Date(parcela.pagamento).toLocaleDateString('pt-BR') : "Pendente"}</div>
+                          <div key={`val-info-${index}`}>{formatCurrency(parcela.valor || 0)}</div>
+                        </>
                       ))}
                     </div>
                   ) : (
