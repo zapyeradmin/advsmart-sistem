@@ -1,6 +1,6 @@
-import { users, type User, type InsertUser, clientesPF, clientesPJ, type ClientePF, type ClientePJ } from "@shared/schema";
+import { users, type User, type InsertUser, clientesPF, clientesPJ, processos, type ClientePF, type ClientePJ, type Processo } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, and, isNull, isNotNull, desc, or, asc } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
@@ -41,6 +41,15 @@ export interface IStorage {
   updateClientePJ(id: number, cliente: Partial<ClientePJ>): Promise<ClientePJ | undefined>;
   deleteClientePJ(id: number): Promise<boolean>;
   archiveClientePJ(id: number, arquivar: boolean): Promise<ClientePJ | undefined>;
+  
+  // Processos Judiciais
+  getProcesso(id: number): Promise<Processo | undefined>;
+  getProcessoByCNJ(numeroCNJ: string): Promise<Processo | undefined>;
+  getAllProcessos(): Promise<Processo[]>;
+  getProcessosByCliente(tipoCliente: "PF" | "PJ", clienteId: number): Promise<Processo[]>;
+  createProcesso(processo: Omit<Processo, "id">): Promise<Processo>;
+  updateProcesso(id: number, processo: Partial<Processo>): Promise<Processo | undefined>;
+  deleteProcesso(id: number): Promise<boolean>;
   
   // Armazenamento de sessão
   sessionStore: any;
