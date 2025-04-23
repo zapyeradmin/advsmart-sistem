@@ -89,6 +89,8 @@ const processoFormSchema = z.object({
 
 type ProcessoFormValues = z.infer<typeof processoFormSchema>;
 
+// Tipo ProcessoFormValues definido acima
+
 export default function ProcessoForm() {
   const [, navigate] = useLocation();
   const params = useParams();
@@ -329,28 +331,28 @@ export default function ProcessoForm() {
   // Tipos de Pagamento
   const tiposPagamentoFixos = [
     { id: 1, nome: "Pagamento à Vista em Dinheiro" },
-    { id: 2, nome: "Pagamento Parcelado em Dinheiro" },
-    { id: 3, nome: "Pagamento Parcelado Mediante Boleto" },
-    { id: 4, nome: "Pagamento via Cartão de Crédito à Vista" },
-    { id: 5, nome: "Pagamento via Cartão de Crédito Parcelado" },
-    { id: 6, nome: "Pagamento por Meio de Transferência Bancária" },
-    { id: 7, nome: "Pagamento por Transferência PIX" },
-    { id: 8, nome: "Pagamento Condicionado ao Êxito" },
-    { id: 9, nome: "Pagamento Híbrido ou Parcial" },
-    { id: 10, nome: "Pagamento Condicionado ao Êxito" },
-    { id: 11, nome: "Pagamento ao Êxito Conforme Acordo entre as Partes" }
+    { id: 2, nome: "Pagamento à Vista em Depósito/Transferência" },
+    { id: 3, nome: "Pagamento à Vista em Cartão" },
+    { id: 4, nome: "Pagamento à Vista em PIX" },
+    { id: 5, nome: "Pagamento Parcelado em Dinheiro" },
+    { id: 6, nome: "Pagamento Parcelado em Depósito/Transferência" },
+    { id: 7, nome: "Pagamento Parcelado em Cartão" },
+    { id: 8, nome: "Pagamento Parcelado em PIX" },
+    { id: 9, nome: "Pagamento Parcelado em Dinheiro e Depósito/Transferência" },
+    { id: 10, nome: "Pagamento Parcelado em Dinheiro e Cartão" },
+    { id: 11, nome: "Pagamento Parcelado em Dinheiro e PIX" }
   ];
   
   // Formas de Pagamento
   const formasPagamentoFixas = [
     { id: 1, nome: "Dinheiro" },
-    { id: 2, nome: "Transferência/Depósito" },
-    { id: 3, nome: "PIX" },
-    { id: 4, nome: "Boleto" },
-    { id: 5, nome: "Cartão de Crédito à Vista" },
-    { id: 6, nome: "Cartão de Crédito Parcelado" },
-    { id: 7, nome: "Pagamento Condicionado ao Êxito" },
-    { id: 8, nome: "Pagamento ao Êxito Conforme Acordo entre as Partes" }
+    { id: 2, nome: "Depósito/Transferência" },
+    { id: 3, nome: "Cartão de Crédito" },
+    { id: 4, nome: "Cartão de Débito" },
+    { id: 5, nome: "PIX" },
+    { id: 6, nome: "Cheque" },
+    { id: 7, nome: "Boleto Bancário" },
+    { id: 8, nome: "TED/DOC" }
   ];
   
   // Opções Bancárias
@@ -1064,6 +1066,18 @@ export default function ProcessoForm() {
                                 onChange={(e) => {
                                   const value = e.target.value === "" ? null : Number(e.target.value);
                                   field.onChange(value);
+                                  
+                                  // Atualizar valor total automaticamente
+                                  const valorCausa = value || 0;
+                                  const valorHonorarios = form.getValues("valor_honorarios") || 0;
+                                  const percentualExito = form.getValues("percentual_exito") || 0;
+                                  
+                                  // Calcular o valor do percentual
+                                  const valorPercentual = (percentualExito / 100) * valorCausa;
+                                  
+                                  // Atualizar o campo de valor total
+                                  const valorTotal = valorCausa + valorHonorarios + valorPercentual;
+                                  form.setValue("valor_total_causa", valorTotal);
                                 }}
                               />
                             </FormControl>
@@ -1088,6 +1102,18 @@ export default function ProcessoForm() {
                                 onChange={(e) => {
                                   const value = e.target.value === "" ? null : Number(e.target.value);
                                   field.onChange(value);
+                                  
+                                  // Atualizar valor total automaticamente
+                                  const valorHonorarios = value || 0;
+                                  const valorCausa = form.getValues("valor_causa") || 0;
+                                  const percentualExito = form.getValues("percentual_exito") || 0;
+                                  
+                                  // Calcular o valor do percentual
+                                  const valorPercentual = (percentualExito / 100) * valorCausa;
+                                  
+                                  // Atualizar o campo de valor total
+                                  const valorTotal = valorCausa + valorHonorarios + valorPercentual;
+                                  form.setValue("valor_total_causa", valorTotal);
                                 }}
                               />
                             </FormControl>
@@ -1149,12 +1175,13 @@ export default function ProcessoForm() {
                               step="0.01"
                               {...field}
                               value={field.value === null ? "" : field.value}
-                              onChange={(e) => {
-                                const value = e.target.value === "" ? null : Number(e.target.value);
-                                field.onChange(value);
-                              }}
+                              readOnly
+                              className="bg-muted/50"
                             />
                           </FormControl>
+                          <FormDescription className="text-xs">
+                            Calculado automaticamente com base no valor da causa, honorários e percentual
+                          </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
