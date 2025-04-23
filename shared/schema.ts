@@ -71,6 +71,12 @@ export const especie = pgTable("especie", {
   grupo_acao_id: integer("grupo_acao_id").references(() => grupoAcao.id),
 });
 
+export const especieDetalhada = pgTable("especie_detalhada", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 255 }).notNull(),
+  especie_id: integer("especie_id").references(() => especie.id),
+});
+
 export const escritorio = pgTable("escritorio", {
   id: serial("id").primaryKey(),
   nome: varchar("nome", { length: 50 }).notNull(),
@@ -193,6 +199,7 @@ export const processos = pgTable("processos", {
   anotacoes: text("anotacoes"),
   grupo_acao_id: integer("grupo_acao_id").references(() => grupoAcao.id),
   especie_id: integer("especie_id").references(() => especie.id),
+  especie_detalhada_id: integer("especie_detalhada_id").references(() => especieDetalhada.id),
   escritorio_id: integer("escritorio_id").references(() => escritorio.id),
   destino_id: integer("destino_id").references(() => destino.id),
   tipo_acao_id: integer("tipo_acao_id").references(() => tipoAcao.id),
@@ -248,6 +255,10 @@ export const processosRelations = relations(processos, ({ many, one }) => ({
     fields: [processos.especie_id],
     references: [especie.id]
   }),
+  especieDetalhada: one(especieDetalhada, {
+    fields: [processos.especie_detalhada_id],
+    references: [especieDetalhada.id]
+  }),
   escritorio: one(escritorio, {
     fields: [processos.escritorio_id],
     references: [escritorio.id]
@@ -289,10 +300,18 @@ export const pagamentosRelations = relations(pagamentos, ({ one }) => ({
   }),
 }));
 
-export const especieRelations = relations(especie, ({ one }) => ({
+export const especieRelations = relations(especie, ({ one, many }) => ({
   grupoAcao: one(grupoAcao, {
     fields: [especie.grupo_acao_id],
     references: [grupoAcao.id]
+  }),
+  especiesDetalhadas: many(especieDetalhada)
+}));
+
+export const especieDetalhadaRelations = relations(especieDetalhada, ({ one }) => ({
+  especie: one(especie, {
+    fields: [especieDetalhada.especie_id],
+    references: [especie.id]
   }),
 }));
 
