@@ -79,6 +79,7 @@ const processoSchema = z.object({
   anotacoes: z.string().optional(),
   grupo_acao_id: z.number().optional().nullable(),
   especie_id: z.number().optional().nullable(),
+  especie_detalhada_id: z.number().optional().nullable(),
   escritorio_id: z.number().optional().nullable(),
   destino_id: z.number().optional().nullable(),
   tipo_acao_id: z.number().optional().nullable(),
@@ -717,6 +718,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const especieResult = await db.select().from(especie).where(eq(especie.id, processoData.data.especie_id));
         if (especieResult.length === 0) {
           return res.status(400).json({ error: `Espécie com ID ${processoData.data.especie_id} não encontrada.` });
+        }
+      }
+      
+      if (processoData.data.especie_detalhada_id) {
+        const { especieDetalhada } = await import("@shared/schema");
+        const especieDetalhadaResult = await db.select().from(especieDetalhada).where(eq(especieDetalhada.id, processoData.data.especie_detalhada_id));
+        if (especieDetalhadaResult.length === 0) {
+          return res.status(400).json({ error: `Espécie Detalhada com ID ${processoData.data.especie_detalhada_id} não encontrada.` });
         }
       }
       
