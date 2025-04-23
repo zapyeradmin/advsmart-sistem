@@ -800,6 +800,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Garantir que especie_detalhada_id seja convertido para número (tratando valores de string)
         especie_detalhada_id: processoData.data.especie_detalhada_id !== null && processoData.data.especie_detalhada_id !== undefined ? 
           (typeof processoData.data.especie_detalhada_id === 'string' ? parseInt(processoData.data.especie_detalhada_id) : processoData.data.especie_detalhada_id) : null,
+        // Garantir que especie_id seja um valor válido (não 0)
+        especie_id: processoData.data.especie_id !== null && processoData.data.especie_id !== undefined ? 
+          (processoData.data.especie_id === 0 || processoData.data.especie_id === "0" ? null : 
+          (typeof processoData.data.especie_id === 'string' ? parseInt(processoData.data.especie_id) : processoData.data.especie_id)) : null,
       };
       
       // Criar o processo
@@ -853,6 +857,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (dadosAtualizados.especie_detalhada_id !== undefined) {
         dadosAtualizados.especie_detalhada_id = dadosAtualizados.especie_detalhada_id === null ? null : 
           (typeof dadosAtualizados.especie_detalhada_id === 'string' ? parseInt(dadosAtualizados.especie_detalhada_id) : dadosAtualizados.especie_detalhada_id);
+      }
+      
+      // Garantir que especie_id seja um valor válido (não 0)
+      if (dadosAtualizados.especie_id !== undefined) {
+        // Se é 0 ou string "0", definir como null
+        if (dadosAtualizados.especie_id === 0 || dadosAtualizados.especie_id === "0") {
+          dadosAtualizados.especie_id = null;
+        } else if (typeof dadosAtualizados.especie_id === 'string') {
+          // Converter string para número
+          dadosAtualizados.especie_id = parseInt(dadosAtualizados.especie_id);
+        }
       }
       
       // Verificar se está tentando atualizar o número CNJ para um valor já existente
