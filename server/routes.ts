@@ -96,8 +96,10 @@ const processoSchema = z.object({
   tipo_pagamento_id: z.number().optional().nullable(),
   forma_pagamento_id: z.number().optional().nullable(),
   opcao_pagamento_id: z.number().optional().nullable(),
+  numero_parcelas_id: z.number().optional().nullable(),
   data_vencimento_parcela_1: z.string().optional().nullable(),
   data_pagamento_parcela_1: z.string().optional().nullable(),
+  valor_parcela_1: z.number().or(z.string()).optional().nullable(),
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -1043,6 +1045,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Erro ao buscar opções de pagamento:", error);
       res.status(500).json({ error: "Erro ao buscar opções de pagamento." });
+    }
+  });
+  
+  app.get("/api/referencias/numero-parcelas", async (_req, res) => {
+    try {
+      const { db } = await import("./db");
+      const parcelas = await db.query.numeroParcelas.findMany();
+      res.status(200).json(parcelas);
+    } catch (error) {
+      console.error("Erro ao buscar opções de parcelas:", error);
+      res.status(500).json({ error: "Erro ao buscar opções de parcelas." });
     }
   });
 
