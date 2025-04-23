@@ -766,7 +766,11 @@ export default function ProcessoForm() {
                           <FormItem>
                             <FormLabel>Espécie</FormLabel>
                             <Select
-                              onValueChange={field.onChange}
+                              onValueChange={(value) => {
+                                field.onChange(value);
+                                // Ao mudar espécie, limpar espécie detalhada para evitar inconsistências
+                                form.setValue("especie_detalhada_id", null);
+                              }}
                               defaultValue={field.value?.toString()}
                               value={field.value?.toString()}
                               disabled={!grupoAcaoId}
@@ -790,11 +794,49 @@ export default function ProcessoForm() {
                             </Select>
                             <FormDescription className="flex items-center text-xs mt-1">
                               <Info className="h-3 w-3 mr-1 text-muted-foreground" />
-                              {Number(grupoAcaoId) === 1 
+                              {Number(grupoAcaoId) === 5 
                                 ? "Opções do Direito Privado: Cível, Criminal, Família, etc." 
-                                : Number(grupoAcaoId) === 2 
+                                : Number(grupoAcaoId) === 6 
                                 ? "Opções do Direito Previdenciário: Aposentadorias, Benefícios, etc."
                                 : "Opções serão mostradas após selecionar o Grupo de Ação"}
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="especie_detalhada_id"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Espécie Detalhada</FormLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              defaultValue={field.value?.toString()}
+                              value={field.value?.toString()}
+                              disabled={!especieId}
+                            >
+                              <FormControl>
+                                <SelectTrigger className={!especieId ? "bg-muted/50" : "bg-background"}>
+                                  <SelectValue placeholder={
+                                    !especieId 
+                                      ? "Selecione uma espécie primeiro" 
+                                      : "Selecione a espécie detalhada"
+                                  } />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {especiesDetalhadasPorEspecie.map((especieDetalhada: any) => (
+                                  <SelectItem key={especieDetalhada.id} value={especieDetalhada.id.toString()}>
+                                    {especieDetalhada.nome}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormDescription className="flex items-center text-xs mt-1">
+                              <Info className="h-3 w-3 mr-1 text-muted-foreground" />
+                              Selecione uma subcategoria específica para a espécie escolhida
                             </FormDescription>
                             <FormMessage />
                           </FormItem>
