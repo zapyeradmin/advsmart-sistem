@@ -797,6 +797,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           (typeof processoData.data.percentual_exito === 'string' ? parseFloat(processoData.data.percentual_exito) : processoData.data.percentual_exito) : null,
         valor_total_causa: processoData.data.valor_total_causa !== null && processoData.data.valor_total_causa !== undefined ? 
           (typeof processoData.data.valor_total_causa === 'string' ? parseFloat(processoData.data.valor_total_causa) : processoData.data.valor_total_causa) : null,
+        // Garantir que especie_detalhada_id seja convertido para número (tratando valores de string)
+        especie_detalhada_id: processoData.data.especie_detalhada_id !== null && processoData.data.especie_detalhada_id !== undefined ? 
+          (typeof processoData.data.especie_detalhada_id === 'string' ? parseInt(processoData.data.especie_detalhada_id) : processoData.data.especie_detalhada_id) : null,
       };
       
       // Criar o processo
@@ -844,6 +847,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (dadosAtualizados.valor_total_causa !== undefined) {
         dadosAtualizados.valor_total_causa = dadosAtualizados.valor_total_causa === null ? null : 
           (typeof dadosAtualizados.valor_total_causa === 'string' ? parseFloat(dadosAtualizados.valor_total_causa) : dadosAtualizados.valor_total_causa);
+      }
+      
+      // Garantir que especie_detalhada_id seja convertido para número
+      if (dadosAtualizados.especie_detalhada_id !== undefined) {
+        dadosAtualizados.especie_detalhada_id = dadosAtualizados.especie_detalhada_id === null ? null : 
+          (typeof dadosAtualizados.especie_detalhada_id === 'string' ? parseInt(dadosAtualizados.especie_detalhada_id) : dadosAtualizados.especie_detalhada_id);
       }
       
       // Verificar se está tentando atualizar o número CNJ para um valor já existente
