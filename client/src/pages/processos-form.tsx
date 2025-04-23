@@ -326,6 +326,42 @@ export default function ProcessoForm() {
     { id: 7, nome: "Arquivamento" }
   ];
   
+  // Tipos de Pagamento
+  const tiposPagamentoFixos = [
+    { id: 1, nome: "Pagamento à Vista em Dinheiro" },
+    { id: 2, nome: "Pagamento Parcelado em Dinheiro" },
+    { id: 3, nome: "Pagamento Parcelado Mediante Boleto" },
+    { id: 4, nome: "Pagamento via Cartão de Crédito à Vista" },
+    { id: 5, nome: "Pagamento via Cartão de Crédito Parcelado" },
+    { id: 6, nome: "Pagamento por Meio de Transferência Bancária" },
+    { id: 7, nome: "Pagamento por Transferência PIX" },
+    { id: 8, nome: "Pagamento Condicionado ao Êxito" },
+    { id: 9, nome: "Pagamento Híbrido ou Parcial" },
+    { id: 10, nome: "Pagamento Condicionado ao Êxito" },
+    { id: 11, nome: "Pagamento ao Êxito Conforme Acordo entre as Partes" }
+  ];
+  
+  // Formas de Pagamento
+  const formasPagamentoFixas = [
+    { id: 1, nome: "Dinheiro" },
+    { id: 2, nome: "Transferência/Depósito" },
+    { id: 3, nome: "PIX" },
+    { id: 4, nome: "Boleto" },
+    { id: 5, nome: "Cartão de Crédito à Vista" },
+    { id: 6, nome: "Cartão de Crédito Parcelado" },
+    { id: 7, nome: "Pagamento Condicionado ao Êxito" },
+    { id: 8, nome: "Pagamento ao Êxito Conforme Acordo entre as Partes" }
+  ];
+  
+  // Opções Bancárias
+  const opcoesBancariasFixas = [
+    { id: 1, nome: "Conta 1: Banco Bradesco | Conta Pessoa Física | Conta Corrente e Poupança | Agência: 0586 | Conta: 100350-0" },
+    { id: 2, nome: "Conta 2 : Banco Bradesco  | Conta Pessoa Jurídica | Conta Corrente | Agência: 0586 | Conta: 87.763-8" },
+    { id: 3, nome: "Conta 3: Cooperativa Sicredi  | Conta Pessoa Jurídica | Conta Corrente | Agência: 2206 | Conta: 25.488-6" },
+    { id: 4, nome: "Conta 4: Banco Caixa Econômica Federal | Conta Pessoa Física | Conta corrente | Operação: 3701  | Agência: 0914 | Conta: 593509975-2" },
+    { id: 5, nome: "Conta 5: Banco do Brasil | Conta Pessoa Física | Conta corrente | Agência: 0981 | Conta: 101.521-4" }
+  ];
+  
   // Etapas
   const etapasFixas = [
     { id: 1, nome: "Petição Inicial" },
@@ -1061,31 +1097,44 @@ export default function ProcessoForm() {
                       />
                     </div>
                     
-                    {(tipoProcesso === "Processo_Êxito" || tipoProcesso === "Processo_Híbrido") && (
-                      <FormField
-                        control={form.control}
-                        name="percentual_exito"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Percentual de Êxito (%)</FormLabel>
-                            <FormControl>
-                              <Input
-                                type="number"
-                                placeholder="0,00"
-                                step="0.01"
-                                {...field}
-                                value={field.value === null ? "" : field.value}
-                                onChange={(e) => {
-                                  const value = e.target.value === "" ? null : Number(e.target.value);
-                                  field.onChange(value);
-                                }}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    )}
+                    <FormField
+                      control={form.control}
+                      name="percentual_exito"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Percentual de honorários no Êxito (%)</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              placeholder="0,00"
+                              step="0.01"
+                              {...field}
+                              value={field.value === null ? "" : field.value}
+                              onChange={(e) => {
+                                const value = e.target.value === "" ? null : Number(e.target.value);
+                                field.onChange(value);
+                                
+                                // Atualizar valor total automaticamente
+                                const valorCausa = form.getValues("valor_causa") || 0;
+                                const valorHonorarios = form.getValues("valor_honorarios") || 0;
+                                const percentualExito = value || 0;
+                                
+                                // Calcular o valor total: Valor Causa + Honorários + Percentual de Êxito
+                                const valorPercentual = (percentualExito / 100) * valorCausa;
+                                const valorTotal = valorCausa + valorHonorarios + valorPercentual;
+                                
+                                // Atualizar o campo de valor total
+                                form.setValue("valor_total_causa", valorTotal);
+                              }}
+                            />
+                          </FormControl>
+                          <FormDescription className="text-xs">
+                            Percentual aplicado sobre o valor da causa
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     
                     <FormField
                       control={form.control}
@@ -1129,17 +1178,11 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {Array.isArray(tiposPagamento) ? tiposPagamento.map((tipo: any) => (
+                                {tiposPagamentoFixos.map((tipo) => (
                                   <SelectItem key={tipo.id} value={tipo.id.toString()}>
                                     {tipo.nome}
                                   </SelectItem>
-                                )) : (
-                                  <>
-                                    <SelectItem value="1">À Vista</SelectItem>
-                                    <SelectItem value="2">Parcelado</SelectItem>
-                                    <SelectItem value="3">Gratuito</SelectItem>
-                                  </>
-                                )}
+                                ))}
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -1164,21 +1207,11 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {Array.isArray(formasPagamento) ? formasPagamento.map((forma: any) => (
+                                {formasPagamentoFixas.map((forma) => (
                                   <SelectItem key={forma.id} value={forma.id.toString()}>
                                     {forma.nome}
                                   </SelectItem>
-                                )) : (
-                                  <>
-                                    <SelectItem value="1">Dinheiro</SelectItem>
-                                    <SelectItem value="2">Cartão de Crédito</SelectItem>
-                                    <SelectItem value="3">Cartão de Débito</SelectItem>
-                                    <SelectItem value="4">Transferência</SelectItem>
-                                    <SelectItem value="5">PIX</SelectItem>
-                                    <SelectItem value="6">Boleto</SelectItem>
-                                    <SelectItem value="7">Cheque</SelectItem>
-                                  </>
-                                )}
+                                ))}
                               </SelectContent>
                             </Select>
                             <FormMessage />
@@ -1191,7 +1224,7 @@ export default function ProcessoForm() {
                         name="opcao_pagamento_id"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Opção de Pagamento</FormLabel>
+                            <FormLabel>Opção Bancária</FormLabel>
                             <Select
                               onValueChange={field.onChange}
                               defaultValue={field.value?.toString()}
@@ -1203,21 +1236,11 @@ export default function ProcessoForm() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {Array.isArray(opcoesPagamento) ? opcoesPagamento.map((opcao: any) => (
+                                {opcoesBancariasFixas.map((opcao) => (
                                   <SelectItem key={opcao.id} value={opcao.id.toString()}>
                                     {opcao.nome}
                                   </SelectItem>
-                                )) : (
-                                  <>
-                                    <SelectItem value="1">1 parcela</SelectItem>
-                                    <SelectItem value="2">2 parcelas</SelectItem>
-                                    <SelectItem value="3">3 parcelas</SelectItem>
-                                    <SelectItem value="4">4 parcelas</SelectItem>
-                                    <SelectItem value="5">5 parcelas</SelectItem>
-                                    <SelectItem value="6">6 parcelas</SelectItem>
-                                    <SelectItem value="7">12 parcelas</SelectItem>
-                                  </>
-                                )}
+                                ))}
                               </SelectContent>
                             </Select>
                             <FormMessage />
