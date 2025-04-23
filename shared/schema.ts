@@ -117,6 +117,12 @@ export const opcaoPagamento = pgTable("opcao_pagamento", {
   nome: varchar("nome", { length: 100 }).notNull(),
 });
 
+export const numeroParcelas = pgTable("numero_parcelas", {
+  id: serial("id").primaryKey(),
+  numero: integer("numero").notNull(),
+  nome: varchar("nome", { length: 30 }).notNull(),
+});
+
 export const opcaoBancariaRecebimento = pgTable("opcao_bancaria_recebimento", {
   id: serial("id").primaryKey(),
   nome: varchar("nome", { length: 100 }).notNull(),
@@ -217,8 +223,10 @@ export const processos = pgTable("processos", {
   tipo_pagamento_id: integer("tipo_pagamento_id").references(() => tipoPagamento.id),
   forma_pagamento_id: integer("forma_pagamento_id").references(() => formaPagamento.id),
   opcao_pagamento_id: integer("opcao_pagamento_id").references(() => opcaoPagamento.id),
+  numero_parcelas_id: integer("numero_parcelas_id").references(() => numeroParcelas.id),
   data_vencimento_parcela_1: date("data_vencimento_parcela_1"),
   data_pagamento_parcela_1: date("data_pagamento_parcela_1"),
+  valor_parcela_1: decimal("valor_parcela_1", { precision: 10, scale: 2 }),
 });
 
 export const pagamentos = pgTable("pagamentos", {
@@ -278,6 +286,10 @@ export const processosRelations = relations(processos, ({ many, one }) => ({
   etapa: one(etapa, {
     fields: [processos.etapa_id],
     references: [etapa.id]
+  }),
+  numeroParcelas: one(numeroParcelas, {
+    fields: [processos.numero_parcelas_id],
+    references: [numeroParcelas.id]
   }),
 }));
 
