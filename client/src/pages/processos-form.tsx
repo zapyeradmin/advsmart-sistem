@@ -419,48 +419,43 @@ export default function ProcessoForm() {
   
   // Grupos de Ação
   const gruposAcaoFixos = [
-    { id: 1, nome: "Espécie Direito Privado" },
-    { id: 2, nome: "Espécie Direito Previdenciário" }
+    { id: 5, nome: "Espécie Direito Privado" },
+    { id: 6, nome: "Espécie Direito Público" },
+    { id: 7, nome: "Espécie Direito Criminal" },
+    { id: 8, nome: "Espécie Direito Trabalhista" }
   ];
   
   // Espécies de Direito Privado
   const especiesDireitoPrivado = [
-    { id: 101, nome: "Cível", grupo_acao_id: 1 },
-    { id: 102, nome: "Criminal", grupo_acao_id: 1 },
-    { id: 103, nome: "Família", grupo_acao_id: 1 },
-    { id: 104, nome: "Penal", grupo_acao_id: 1 },
-    { id: 105, nome: "Trabalhista", grupo_acao_id: 1 },
-    { id: 106, nome: "Consumidor", grupo_acao_id: 1 },
-    { id: 107, nome: "Imobiliário", grupo_acao_id: 1 },
-    { id: 108, nome: "Empresarial", grupo_acao_id: 1 },
-    { id: 109, nome: "Eleitoral", grupo_acao_id: 1 }
+    { id: 1, nome: "Direito Civil", grupo_acao_id: 5 },
+    { id: 2, nome: "Direito do Consumidor", grupo_acao_id: 5 },
+    { id: 3, nome: "Direito Empresarial", grupo_acao_id: 5 },
+    { id: 4, nome: "Direito Contratual", grupo_acao_id: 5 },
+    { id: 5, nome: "Direito Imobiliário", grupo_acao_id: 5 },
+    { id: 6, nome: "Direito de Família", grupo_acao_id: 5 },
+    { id: 7, nome: "Direito Sucessório", grupo_acao_id: 5 }
   ];
   
-  // Espécies de Direito Previdenciário
-  const especiesDireitoPrevidenciario = [
-    { id: 201, nome: "Aposentadoria Rural", grupo_acao_id: 2 },
-    { id: 202, nome: "Aposentadoria Urbana", grupo_acao_id: 2 },
-    { id: 203, nome: "Aposentadoria Híbrida", grupo_acao_id: 2 },
-    { id: 204, nome: "Revisão Aposentadoria", grupo_acao_id: 2 },
-    { id: 205, nome: "Auxílio-Reclusão Rural", grupo_acao_id: 2 },
-    { id: 206, nome: "Auxílio-Reclusão Urbano", grupo_acao_id: 2 },
-    { id: 207, nome: "Benefício por Incapacidade Rural", grupo_acao_id: 2 },
-    { id: 208, nome: "Benefício por Incapacidade Urbano", grupo_acao_id: 2 },
-    { id: 209, nome: "BPC LOAS – Deficiente", grupo_acao_id: 2 },
-    { id: 210, nome: "BPC LOAS – Idoso", grupo_acao_id: 2 },
-    { id: 211, nome: "Salário-Maternidade Urbano", grupo_acao_id: 2 },
-    { id: 212, nome: "Salário-Maternidade Rural", grupo_acao_id: 2 },
-    { id: 213, nome: "Pensão por Morte Rural", grupo_acao_id: 2 },
-    { id: 214, nome: "Pensão por Morte Urbano", grupo_acao_id: 2 },
-    { id: 215, nome: "Auxílio-Acidente Rural", grupo_acao_id: 2 },
-    { id: 216, nome: "Auxílio-Acidente Urbano", grupo_acao_id: 2 },
-    { id: 217, nome: "Planejamento Previdenciário", grupo_acao_id: 2 },
-    { id: 218, nome: "Alterar Representante", grupo_acao_id: 2 },
-    { id: 219, nome: "Restabelecimento do Benefício por Incapacidade Rural", grupo_acao_id: 2 },
-    { id: 220, nome: "Restabelecimento do Benefício por Incapacidade Urbana", grupo_acao_id: 2 },
-    { id: 221, nome: "Prorrogação de Benefício por Incapacidade Rural", grupo_acao_id: 2 },
-    { id: 222, nome: "Prorrogação de Benefício por Incapacidade Urbana", grupo_acao_id: 2 },
-    { id: 223, nome: "Averbação de Vínculo no INSS", grupo_acao_id: 2 }
+  // Espécies de Direito Público
+  const especiesDireitoPublico = [
+    { id: 8, nome: "Direito Administrativo", grupo_acao_id: 6 },
+    { id: 9, nome: "Direito Tributário", grupo_acao_id: 6 },
+    { id: 10, nome: "Direito Previdenciário", grupo_acao_id: 6 },
+    { id: 11, nome: "Direito Ambiental", grupo_acao_id: 6 }
+  ];
+  
+  // Espécies de Direito Criminal
+  const especiesDireitoCriminal = [
+    { id: 12, nome: "Direito Penal", grupo_acao_id: 7 },
+    { id: 13, nome: "Direito Processual Penal", grupo_acao_id: 7 },
+    { id: 14, nome: "Execução Penal", grupo_acao_id: 7 }
+  ];
+  
+  // Espécies de Direito Trabalhista
+  const especiesDireitoTrabalhista = [
+    { id: 15, nome: "Reclamação Trabalhista", grupo_acao_id: 8 },
+    { id: 16, nome: "Acordo Coletivo", grupo_acao_id: 8 },
+    { id: 17, nome: "Consultoria Trabalhista", grupo_acao_id: 8 }
   ];
   
   // Observe grupo de ação para filtrar espécies
@@ -470,9 +465,18 @@ export default function ProcessoForm() {
   const getEspeciesPorGrupo = () => {
     if (!grupoAcaoId) return [];
     
-    return Number(grupoAcaoId) === 1 
-      ? especiesDireitoPrivado 
-      : especiesDireitoPrevidenciario;
+    switch (Number(grupoAcaoId)) {
+      case 5:
+        return especiesDireitoPrivado;
+      case 6:
+        return especiesDireitoPublico;
+      case 7:
+        return especiesDireitoCriminal;
+      case 8:
+        return especiesDireitoTrabalhista;
+      default:
+        return [];
+    }
   };
   
   // Lista de espécies filtradas com base no grupo selecionado
