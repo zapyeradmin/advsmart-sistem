@@ -366,55 +366,55 @@ export default function ProcessoForm() {
   
   // Etapas
   const etapasFixas = [
-    { id: 1, nome: "Petição Inicial" },
-    { id: 2, nome: "Distribuição" },
-    { id: 3, nome: "Autuação" },
-    { id: 4, nome: "Publicação no Diário da Justiça" },
-    { id: 5, nome: "Citação do Réu" },
-    { id: 6, nome: "Intimação das Partes" },
-    { id: 7, nome: "Contestação" },
-    { id: 8, nome: "Réplica" },
-    { id: 9, nome: "Agravo de Instrumento" },
-    { id: 10, nome: "Impugnação" },
-    { id: 11, nome: "Reconvenção" },
-    { id: 12, nome: "Produção de Provas" },
-    { id: 13, nome: "Provas Apresentadas" },
-    { id: 14, nome: "Diligência" },
-    { id: 15, nome: "Perícia" },
-    { id: 16, nome: "Audiências" },
-    { id: 17, nome: "Oitiva de Testemunhas" },
-    { id: 18, nome: "Inspeção Judicial" },
-    { id: 19, nome: "Despacho" },
-    { id: 20, nome: "Decisão Liminar" },
-    { id: 21, nome: "Sentença" },
-    { id: 22, nome: "Cumprimento de Sentença" },
-    { id: 23, nome: "Homologação de Acordo" },
-    { id: 24, nome: "Arquivamento Provisório" },
-    { id: 25, nome: "Apelação" },
-    { id: 26, nome: "Agravo Retido" },
-    { id: 27, nome: "Recurso Especial" },
-    { id: 28, nome: "Recurso Extraordinário" },
-    { id: 29, nome: "Embargos de Declaração" },
-    { id: 30, nome: "Penhora de Bens" },
-    { id: 31, nome: "Arresto" },
-    { id: 32, nome: "Avaliação de Bens" },
-    { id: 33, nome: "Remição" },
-    { id: 34, nome: "Trânsito em Julgado" },
-    { id: 35, nome: "Baixa Definitiva" },
-    { id: 36, nome: "Arquivamento" },
-    { id: 37, nome: "Certidão de Julgamento" },
-    { id: 38, nome: "Concessão de Benefício (Previdenciário)" },
-    { id: 39, nome: "Revisão de Benefício (Previdenciário)" },
-    { id: 40, nome: "Restabelecimento de Benefício (Previdenciário)" },
-    { id: 41, nome: "Reclamação Trabalhista" },
-    { id: 42, nome: "Recurso Ordinário para o TST" },
-    { id: 43, nome: "Prisão Preventiva (Criminal)" },
-    { id: 44, nome: "Relaxamento de Prisão (Criminal)" },
-    { id: 45, nome: "Suspensão Condicional do Processo (Criminal)" },
-    { id: 46, nome: "Juntada de Documentos" },
-    { id: 47, nome: "Certidão de Intimação" },
-    { id: 48, nome: "Expedição de Alvará" },
-    { id: 49, nome: "Emissão de Mandado" }
+    { id: 50, nome: "Petição Inicial" },
+    { id: 51, nome: "Distribuição" },
+    { id: 52, nome: "Autuação" },
+    { id: 53, nome: "Publicação no Diário da Justiça" },
+    { id: 54, nome: "Citação do Réu" },
+    { id: 55, nome: "Intimação das Partes" },
+    { id: 56, nome: "Contestação" },
+    { id: 57, nome: "Réplica" },
+    { id: 58, nome: "Agravo de Instrumento" },
+    { id: 59, nome: "Impugnação" },
+    { id: 60, nome: "Reconvenção" },
+    { id: 61, nome: "Produção de Provas" },
+    { id: 62, nome: "Provas Apresentadas" },
+    { id: 63, nome: "Diligência" },
+    { id: 64, nome: "Perícia" },
+    { id: 65, nome: "Audiências" },
+    { id: 66, nome: "Oitiva de Testemunhas" },
+    { id: 67, nome: "Inspeção Judicial" },
+    { id: 68, nome: "Despacho" },
+    { id: 69, nome: "Decisão Liminar" },
+    { id: 70, nome: "Sentença" },
+    { id: 71, nome: "Cumprimento de Sentença" },
+    { id: 72, nome: "Homologação de Acordo" },
+    { id: 73, nome: "Arquivamento Provisório" },
+    { id: 74, nome: "Apelação" },
+    { id: 75, nome: "Agravo Retido" },
+    { id: 76, nome: "Recurso Especial" },
+    { id: 77, nome: "Recurso Extraordinário" },
+    { id: 78, nome: "Embargos de Declaração" },
+    { id: 79, nome: "Penhora de Bens" },
+    { id: 80, nome: "Arresto" },
+    { id: 81, nome: "Avaliação de Bens" },
+    { id: 82, nome: "Remição" },
+    { id: 83, nome: "Trânsito em Julgado" },
+    { id: 84, nome: "Baixa Definitiva" },
+    { id: 85, nome: "Arquivamento" },
+    { id: 86, nome: "Certidão de Julgamento" },
+    { id: 87, nome: "Concessão de Benefício (Previdenciário)" },
+    { id: 88, nome: "Revisão de Benefício (Previdenciário)" },
+    { id: 89, nome: "Restabelecimento de Benefício (Previdenciário)" },
+    { id: 90, nome: "Reclamação Trabalhista" },
+    { id: 91, nome: "Recurso Ordinário para o TST" },
+    { id: 92, nome: "Prisão Preventiva (Criminal)" },
+    { id: 93, nome: "Relaxamento de Prisão (Criminal)" },
+    { id: 94, nome: "Suspensão Condicional do Processo (Criminal)" },
+    { id: 95, nome: "Juntada de Documentos" },
+    { id: 96, nome: "Certidão de Intimação" },
+    { id: 97, nome: "Expedição de Alvará" },
+    { id: 98, nome: "Emissão de Mandado" }
   ];
   
   // Grupos de Ação
@@ -680,17 +680,17 @@ export default function ProcessoForm() {
                             </FormControl>
                             <SelectContent>
                               {clienteTipo === "PF" ? (
-                                clientesPF?.map((cliente: any) => (
+                                Array.isArray(clientesPF) ? clientesPF.map((cliente: any) => (
                                   <SelectItem key={cliente.id} value={cliente.id.toString()}>
                                     {cliente.nome_completo} - CPF: {cliente.cpf}
                                   </SelectItem>
-                                ))
+                                )) : null
                               ) : (
-                                clientesPJ?.map((cliente: any) => (
+                                Array.isArray(clientesPJ) ? clientesPJ.map((cliente: any) => (
                                   <SelectItem key={cliente.id} value={cliente.id.toString()}>
                                     {cliente.razao_social} - CNPJ: {cliente.cnpj}
                                   </SelectItem>
-                                ))
+                                )) : null
                               )}
                             </SelectContent>
                           </Select>
