@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import AndamentoList from "@/components/andamento-processo/andamento-list";
 
 export default function ProcessoDetalhes() {
   const params = useParams();
@@ -614,26 +615,9 @@ export default function ProcessoDetalhes() {
           </TabsContent>
           
           <TabsContent value="historico" className="mt-6">
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Calendar className="h-5 w-5 text-accent" />
-                  Histórico de Andamentos
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="rounded-md border border-dashed p-8 text-center">
-                  <Calendar className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-                  <h3 className="font-medium mb-1">Histórico de Andamentos</h3>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Não há registros de andamentos para este processo.
-                  </p>
-                  <Button>
-                    Adicionar Andamento
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+            {processo && params.id && (
+              <AndamentoList processoId={parseInt(params.id)} />
+            )}
           </TabsContent>
         </Tabs>
       </main>
