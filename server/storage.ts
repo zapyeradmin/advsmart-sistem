@@ -1,4 +1,8 @@
-import { users, type User, type InsertUser, clientesPF, clientesPJ, processos, type ClientePF, type ClientePJ, type Processo } from "@shared/schema";
+import { 
+  users, clientesPF, clientesPJ, processos, andamentoProcesso, tipoAndamento,
+  type User, type InsertUser, type ClientePF, type ClientePJ, type Processo, 
+  type Andamento, type TipoAndamento, type InsertAndamento 
+} from "@shared/schema";
 import { db } from "./db";
 import { eq, and, isNull, isNotNull, desc, or, asc } from "drizzle-orm";
 import session from "express-session";
@@ -50,6 +54,14 @@ export interface IStorage {
   createProcesso(processo: Omit<Processo, "id">): Promise<Processo>;
   updateProcesso(id: number, processo: Partial<Processo>): Promise<Processo | undefined>;
   deleteProcesso(id: number): Promise<boolean>;
+  
+  // Andamentos de Processo
+  getAndamento(id: number): Promise<Andamento | undefined>;
+  getAndamentosByProcesso(processoId: number): Promise<Andamento[]>;
+  createAndamento(andamento: InsertAndamento): Promise<Andamento>;
+  updateAndamento(id: number, andamento: Partial<Andamento>): Promise<Andamento | undefined>;
+  deleteAndamento(id: number): Promise<boolean>;
+  getAllTiposAndamento(): Promise<TipoAndamento[]>;
   
   // Armazenamento de sessão
   sessionStore: any;
