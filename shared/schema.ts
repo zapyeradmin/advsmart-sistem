@@ -9,6 +9,7 @@ import {
   pgEnum,
   varchar,
   uniqueIndex,
+  timestamp,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -97,9 +98,26 @@ export const etapa = pgTable("etapa", {
   nome: varchar("nome", { length: 100 }).notNull(),
 });
 
-export const andamentoProcesso = pgTable("andamento_processo", {
+export const tipoAndamento = pgTable("tipo_andamento", {
   id: serial("id").primaryKey(),
   nome: varchar("nome", { length: 100 }).notNull(),
+});
+
+export const andamentoProcesso = pgTable("andamento_processo", {
+  id: serial("id").primaryKey(),
+  processo_id: integer("processo_id").notNull().references(() => processos.id, { onDelete: "cascade" }),
+  data: timestamp("data").notNull().defaultNow(),
+  tipo_andamento_id: integer("tipo_andamento_id").references(() => tipoAndamento.id),
+  descricao: text("descricao").notNull(),
+  etapa_id: integer("etapa_id").references(() => etapa.id),
+  data_prazo: timestamp("data_prazo"),
+  responsavel: varchar("responsavel", { length: 100 }),
+  status: varchar("status", { length: 50 }).default("Pendente"),
+  arquivos: text("arquivos"), // URLs para arquivos relacionados
+  observacoes: text("observacoes"),
+  criado_por: integer("criado_por").references(() => users.id),
+  criado_em: timestamp("criado_em").notNull().defaultNow(),
+  atualizado_em: timestamp("atualizado_em"),
 });
 
 export const tipoPagamento = pgTable("tipo_pagamento", {
@@ -253,8 +271,28 @@ export const clientesPJRelations = relations(clientesPJ, ({ many }) => ({
   processos: many(processos),
 }));
 
+export const andamentoProcessoRelations = relations(andamentoProcesso, ({ one }) => ({
+  processo: one(processos, {
+    fields: [andamentoProcesso.processo_id],
+    references: [processos.id]
+  }),
+  tipoAndamento: one(tipoAndamento, {
+    fields: [andamentoProcesso.tipo_andamento_id],
+    references: [tipoAndamento.id]
+  }),
+  etapa: one(etapa, {
+    fields: [andamentoProcesso.etapa_id],
+    references: [etapa.id]
+  }),
+  criadoPor: one(users, {
+    fields: [andamentoProcesso.criado_por],
+    references: [users.id]
+  }),
+}));
+
 export const processosRelations = relations(processos, ({ many, one }) => ({
   pagamentos: many(pagamentos),
+  andamentos: many(andamentoProcesso),
   grupoAcao: one(grupoAcao, {
     fields: [processos.grupo_acao_id],
     references: [grupoAcao.id]
@@ -328,9 +366,19 @@ export const especieDetalhadaRelations = relations(especieDetalhada, ({ one }) =
 }));
 
 // Types
+// Tipos de inserção para andamento
+export const insertAndamentoSchema = createInsertSchema(andamentoProcesso).omit({
+  id: true, 
+  criado_em: true,
+  atualizado_em: true
+});
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
+export type InsertAndamento = z.infer<typeof insertAndamentoSchema>;
 export type User = typeof users.$inferSelect;
 export type ClientePF = typeof clientesPF.$inferSelect;
 export type ClientePJ = typeof clientesPJ.$inferSelect;
 export type Processo = typeof processos.$inferSelect;
 export type Pagamento = typeof pagamentos.$inferSelect;
+export type Andamento = typeof andamentoProcesso.$inferSelect;
+export type TipoAndamento = typeof tipoAndamento.$inferSelect;
