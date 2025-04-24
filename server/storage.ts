@@ -336,6 +336,90 @@ export class DatabaseStorage implements IStorage {
       return false;
     }
   }
+
+  // Implementação de métodos para andamentos de processo
+  async getAndamento(id: number): Promise<Andamento | undefined> {
+    try {
+      const [andamento] = await db.select().from(andamentoProcesso).where(eq(andamentoProcesso.id, id));
+      return andamento || undefined;
+    } catch (error) {
+      console.error("Erro ao buscar andamento:", error);
+      return undefined;
+    }
+  }
+
+  async getAndamentosByProcesso(processoId: number): Promise<Andamento[]> {
+    try {
+      return await db.select()
+        .from(andamentoProcesso)
+        .where(eq(andamentoProcesso.processo_id, processoId))
+        .orderBy(desc(andamentoProcesso.data));
+    } catch (error) {
+      console.error(`Erro ao buscar andamentos do processo #${processoId}:`, error);
+      return [];
+    }
+  }
+
+  async createAndamento(andamento: InsertAndamento): Promise<Andamento> {
+    try {
+      // Garantir que temos valores padrão para campos importantes
+      const dadosAndamento = {
+        ...andamento,
+        data: andamento.data || new Date(),
+        status: andamento.status || "Pendente",
+        criado_em: new Date()
+      };
+
+      const [newAndamento] = await db.insert(andamentoProcesso)
+        .values(dadosAndamento)
+        .returning();
+      
+      return newAndamento;
+    } catch (error) {
+      console.error("Erro ao criar andamento:", error);
+      throw error;
+    }
+  }
+
+  async updateAndamento(id: number, andamento: Partial<Andamento>): Promise<Andamento | undefined> {
+    try {
+      // Atualizar campo de data de atualização
+      const dadosAtualizados = {
+        ...andamento,
+        atualizado_em: new Date()
+      };
+
+      const [updatedAndamento] = await db
+        .update(andamentoProcesso)
+        .set(dadosAtualizados)
+        .where(eq(andamentoProcesso.id, id))
+        .returning();
+      
+      return updatedAndamento;
+    } catch (error) {
+      console.error("Erro ao atualizar andamento:", error);
+      return undefined;
+    }
+  }
+
+  async deleteAndamento(id: number): Promise<boolean> {
+    try {
+      await db.delete(andamentoProcesso).where(eq(andamentoProcesso.id, id));
+      return true;
+    } catch (error) {
+      console.error("Erro ao excluir andamento:", error);
+      return false;
+    }
+  }
+
+  async getAllTiposAndamento(): Promise<TipoAndamento[]> {
+    try {
+      return await db.select().from(tipoAndamento).orderBy(asc(tipoAndamento.nome));
+    } catch (error) {
+      console.error("Erro ao listar tipos de andamento:", error);
+      return [];
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();

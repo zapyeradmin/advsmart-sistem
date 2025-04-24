@@ -3,9 +3,10 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
 import { 
-  clientesPF, clientesPJ, processos, 
+  clientesPF, clientesPJ, processos, andamentoProcesso, tipoAndamento,
   grupoAcao, especie, escritorio, destino, tipoAcao, 
-  fase, etapa, tipoPagamento, formaPagamento, opcaoPagamento 
+  fase, etapa, tipoPagamento, formaPagamento, opcaoPagamento,
+  especieDetalhada, numeroParcelas
 } from "@shared/schema";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
@@ -917,6 +918,177 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Erro ao excluir processo:", error);
       res.status(500).json({ error: "Erro ao excluir processo." });
+    }
+  });
+
+  // Esquema para validação de andamento do processo
+  const andamentoSchema = z.object({
+    processo_id: z.number(),
+    data: z.string().or(z.date()).optional(),
+    tipo_andamento_id: z.number().optional().nullable(),
+    descricao: z.string(),
+    etapa_id: z.number().optional().nullable(),
+    data_prazo: z.string().or(z.date()).optional().nullable(),
+    responsavel: z.string().optional().nullable(),
+    status: z.string().optional(),
+    arquivos: z.string().optional().nullable(),
+    observacoes: z.string().optional().nullable(),
+    criado_por: z.number().optional().nullable(),
+  });
+
+  // Rotas para gerenciar os andamentos de processo
+  app.get("/api/andamentos/tipos", async (_req, res) => {
+    try {
+      const tipos = await storage.getAllTiposAndamento();
+      res.status(200).json(tipos);
+    } catch (error) {
+      console.error("Erro ao buscar tipos de andamento:", error);
+      res.status(500).json({ error: "Erro ao buscar tipos de andamento." });
+    }
+  });
+
+  app.get("/api/processos/:processoId/andamentos", async (req, res) => {
+    try {
+      const processoId = parseInt(req.params.processoId);
+      if (isNaN(processoId)) {
+        return res.status(400).json({ error: "ID de processo inválido." });
+      }
+      
+      // Verificar se o processo existe
+      const processo = await storage.getProcesso(processoId);
+      if (!processo) {
+        return res.status(404).json({ error: "Processo não encontrado." });
+      }
+      
+      const andamentos = await storage.getAndamentosByProcesso(processoId);
+      res.status(200).json(andamentos);
+    } catch (error) {
+      console.error("Erro ao buscar andamentos:", error);
+      res.status(500).json({ error: "Erro ao buscar andamentos do processo." });
+    }
+  });
+
+  app.get("/api/andamentos/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      const andamento = await storage.getAndamento(id);
+      if (!andamento) {
+        return res.status(404).json({ error: "Andamento não encontrado." });
+      }
+      
+      res.status(200).json(andamento);
+    } catch (error) {
+      console.error("Erro ao buscar andamento:", error);
+      res.status(500).json({ error: "Erro ao buscar andamento." });
+    }
+  });
+
+  app.post("/api/processos/:processoId/andamentos", async (req, res) => {
+    try {
+      const processoId = parseInt(req.params.processoId);
+      if (isNaN(processoId)) {
+        return res.status(400).json({ error: "ID de processo inválido." });
+      }
+      
+      // Verificar se o processo existe
+      const processo = await storage.getProcesso(processoId);
+      if (!processo) {
+        return res.status(404).json({ error: "Processo não encontrado." });
+      }
+      
+      // Validar e preparar os dados do andamento
+      const andamentoData = andamentoSchema.safeParse({
+        ...req.body,
+        processo_id: processoId,
+        criado_por: req.user?.id
+      });
+      
+      if (!andamentoData.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos", 
+          details: andamentoData.error.errors 
+        });
+      }
+      
+      // Criar o andamento
+      const newAndamento = await storage.createAndamento(andamentoData.data);
+      
+      res.status(201).json(newAndamento);
+    } catch (error) {
+      console.error("Erro ao criar andamento:", error);
+      res.status(500).json({ error: "Erro ao criar andamento." });
+    }
+  });
+
+  app.put("/api/andamentos/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Verificar se o andamento existe
+      const andamentoExistente = await storage.getAndamento(id);
+      if (!andamentoExistente) {
+        return res.status(404).json({ error: "Andamento não encontrado." });
+      }
+      
+      // Validar os dados de atualização
+      const dados = req.body;
+      
+      // Atualizar apenas os campos permitidos
+      const dadosValidos: any = {};
+      
+      if (dados.descricao !== undefined) dadosValidos.descricao = dados.descricao;
+      if (dados.data !== undefined) dadosValidos.data = dados.data;
+      if (dados.tipo_andamento_id !== undefined) dadosValidos.tipo_andamento_id = dados.tipo_andamento_id;
+      if (dados.etapa_id !== undefined) dadosValidos.etapa_id = dados.etapa_id;
+      if (dados.data_prazo !== undefined) dadosValidos.data_prazo = dados.data_prazo;
+      if (dados.responsavel !== undefined) dadosValidos.responsavel = dados.responsavel;
+      if (dados.status !== undefined) dadosValidos.status = dados.status;
+      if (dados.arquivos !== undefined) dadosValidos.arquivos = dados.arquivos;
+      if (dados.observacoes !== undefined) dadosValidos.observacoes = dados.observacoes;
+      
+      // Atualizar o andamento
+      const andamentoAtualizado = await storage.updateAndamento(id, dadosValidos);
+      if (!andamentoAtualizado) {
+        return res.status(500).json({ error: "Erro ao atualizar andamento." });
+      }
+      
+      res.status(200).json(andamentoAtualizado);
+    } catch (error) {
+      console.error("Erro ao atualizar andamento:", error);
+      res.status(500).json({ error: "Erro ao atualizar andamento." });
+    }
+  });
+
+  app.delete("/api/andamentos/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Verificar se o andamento existe
+      const andamentoExistente = await storage.getAndamento(id);
+      if (!andamentoExistente) {
+        return res.status(404).json({ error: "Andamento não encontrado." });
+      }
+      
+      // Excluir o andamento
+      const sucesso = await storage.deleteAndamento(id);
+      if (!sucesso) {
+        return res.status(500).json({ error: "Erro ao excluir andamento." });
+      }
+      
+      res.status(200).json({ message: "Andamento excluído com sucesso." });
+    } catch (error) {
+      console.error("Erro ao excluir andamento:", error);
+      res.status(500).json({ error: "Erro ao excluir andamento." });
     }
   });
 
