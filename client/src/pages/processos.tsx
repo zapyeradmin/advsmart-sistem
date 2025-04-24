@@ -268,7 +268,10 @@ export default function ProcessosPage() {
   
   // Calcular valores totais para os cards de resumo
   const totalValorCausas = processosFiltrados?.reduce((acc: number, processo: any) => {
-    return acc + (processo.valor_total_causa || 0);
+    // Garantir que o valor seja um número, pois vem como string do backend
+    const valorTotalCausa = processo.valor_total_causa ? 
+      parseFloat(processo.valor_total_causa) : 0;
+    return acc + valorTotalCausa;
   }, 0) || 0;
 
   return (
