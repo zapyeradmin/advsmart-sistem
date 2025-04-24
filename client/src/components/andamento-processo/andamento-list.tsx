@@ -42,7 +42,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Plus, FileEdit, Trash2, FileText } from 'lucide-react';
-import { AndamentoForm } from './andamento-form';
 
 // Tipos
 interface TipoAndamento {
@@ -78,9 +77,6 @@ interface AndamentoListProps {
 
 export default function AndamentoList({ processoId }: AndamentoListProps) {
   const { toast } = useToast();
-  const [showAddDialog, setShowAddDialog] = useState(false);
-  const [showEditDialog, setShowEditDialog] = useState(false);
-  const [selectedAndamento, setSelectedAndamento] = useState<Andamento | null>(null);
   
   // Buscar andamentos do processo
   const { 
@@ -166,12 +162,6 @@ export default function AndamentoList({ processoId }: AndamentoListProps) {
     }
   };
   
-  // Handler para edição de andamento
-  const handleEdit = (andamento: Andamento) => {
-    setSelectedAndamento(andamento);
-    setShowEditDialog(true);
-  };
-  
   // Handler para exclusão de andamento
   const handleDelete = (id: number) => {
     excluirAndamentoMutation.mutate(id);
@@ -208,30 +198,10 @@ export default function AndamentoList({ processoId }: AndamentoListProps) {
               Registros de movimentação e atualização do processo
             </CardDescription>
           </div>
-          <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-            <DialogTrigger asChild>
-              <Button className="flex items-center gap-1" size="sm">
-                <Plus className="h-4 w-4" />
-                <span>Novo Andamento</span>
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-3xl">
-              <DialogHeader>
-                <DialogTitle>Novo Andamento</DialogTitle>
-                <DialogDescription>
-                  Preencha os dados do andamento do processo
-                </DialogDescription>
-              </DialogHeader>
-              
-              <AndamentoForm 
-                processoId={processoId}
-                onSuccess={() => {
-                  setShowAddDialog(false);
-                  refetch();
-                }}
-              />
-            </DialogContent>
-          </Dialog>
+          <Button className="flex items-center gap-1" size="sm">
+            <Plus className="h-4 w-4" />
+            <span>Novo Andamento</span>
+          </Button>
         </div>
       </CardHeader>
       
@@ -288,7 +258,6 @@ export default function AndamentoList({ processoId }: AndamentoListProps) {
                           variant="outline" 
                           size="icon" 
                           className="h-8 w-8"
-                          onClick={() => handleEdit(andamento)}
                         >
                           <FileEdit className="h-4 w-4" />
                         </Button>
@@ -327,30 +296,6 @@ export default function AndamentoList({ processoId }: AndamentoListProps) {
           </div>
         )}
       </CardContent>
-      
-      {/* Dialog de edição */}
-      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>Editar Andamento</DialogTitle>
-            <DialogDescription>
-              Altere os dados do andamento do processo
-            </DialogDescription>
-          </DialogHeader>
-          
-          {selectedAndamento && (
-            <AndamentoForm 
-              processoId={processoId}
-              andamento={selectedAndamento}
-              onSuccess={() => {
-                setShowEditDialog(false);
-                setSelectedAndamento(null);
-                refetch();
-              }}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
     </Card>
   );
 }
