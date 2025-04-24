@@ -924,11 +924,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Esquema para validação de andamento do processo
   const andamentoSchema = z.object({
     processo_id: z.number(),
-    data: z.string().or(z.date()).optional(),
+    data: z.string().transform(str => new Date(str)).optional(),
     tipo_andamento_id: z.number().optional().nullable(),
     descricao: z.string(),
     etapa_id: z.number().optional().nullable(),
-    data_prazo: z.string().or(z.date()).optional().nullable(),
+    data_prazo: z.string().transform(str => str ? new Date(str) : null).optional().nullable(),
     responsavel: z.string().optional().nullable(),
     status: z.string().optional(),
     arquivos: z.string().optional().nullable(),
