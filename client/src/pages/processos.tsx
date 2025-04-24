@@ -268,7 +268,7 @@ export default function ProcessosPage() {
   
   // Calcular valores totais para os cards de resumo
   const totalValorCausas = processosFiltrados?.reduce((acc: number, processo: any) => {
-    return acc + (processo.valor_causa || 0);
+    return acc + (processo.valor_total_causa || 0);
   }, 0) || 0;
 
   return (
@@ -398,7 +398,7 @@ export default function ProcessosPage() {
                       <CardContent className="p-4">
                         <div className="flex justify-between items-start">
                           <div>
-                            <p className="text-sm font-medium text-accent">Valor Total</p>
+                            <p className="text-sm font-medium text-accent">Valor Total das Causas</p>
                             <h3 className="text-2xl font-bold mt-1">
                               {formatCurrency(totalValorCausas)}
                             </h3>
