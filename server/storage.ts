@@ -686,29 +686,70 @@ export class DatabaseStorage implements IStorage {
         throw new Error(`Faturamento ${faturamentoId} não encontrado`);
       }
 
-      // 2. Registrar um pagamento na tabela pagamentos
-      const pagamentoData = {
-        processo_id: faturamento.processo_id,
-        numero_parcela: parcela,
-        valor_parcela: Number(dados.valor || 0),
-        data_vencimento: dados.dataVencimento,
-        data_pagamento: new Date().toISOString().split('T')[0],
-        situacao: "Quitada",
-        forma_pagamento_id: Number(dados.formaPagamentoId || null),
-        destino_id: Number(dados.destinoId || null),
-        opcao_bancaria_recebimento_id: Number(dados.opcaoBancariaId || null),
-        comprovante: dados.comprovante || null,
-        anotacoes: dados.observacoes || null
-      };
+      // 2. Verificar se já existe um pagamento para essa parcela
+      const pagamentosExistentes = await db
+        .select()
+        .from(pagamentos)
+        .where(
+          and(
+            eq(pagamentos.processo_id, faturamento.processo_id),
+            eq(pagamentos.numero_parcela, parcela)
+          )
+        );
 
-      const [pagamento] = await db.insert(pagamentos).values(pagamentoData).returning();
+      let dataHoje = new Date().toISOString().split('T')[0];
+      
+      // Se já existir um pagamento para essa parcela, atualizamos
+      if (pagamentosExistentes.length > 0) {
+        await db
+          .update(pagamentos)
+          .set({
+            data_pagamento: dataHoje,
+            situacao: "Quitada",
+            forma_pagamento_id: Number(dados.formaPagamentoId || null),
+            opcao_bancaria_recebimento_id: Number(dados.opcaoBancariaId || null),
+            anotacoes: dados.observacoes || null
+          })
+          .where(
+            and(
+              eq(pagamentos.processo_id, faturamento.processo_id),
+              eq(pagamentos.numero_parcela, parcela)
+            )
+          );
+        
+        console.log(`Pagamento existente da parcela ${parcela} para o processo ${faturamento.processo_id} atualizado`);
+      } else {
+        // Caso contrário, criamos um novo pagamento
+        await db
+          .insert(pagamentos)
+          .values({
+            processo_id: faturamento.processo_id,
+            numero_parcela: parcela,
+            valor_parcela: faturamento.valor_total / faturamento.numero_parcelas,
+            data_vencimento: dados.dataVencimento || null,
+            data_pagamento: dataHoje,
+            situacao: "Quitada",
+            forma_pagamento_id: Number(dados.formaPagamentoId || null),
+            destino_id: Number(dados.destinoId || null),
+            opcao_bancaria_recebimento_id: Number(dados.opcaoBancariaId || null),
+            comprovante: dados.comprovante || null,
+            anotacoes: dados.observacoes || null
+          });
+          
+        console.log(`Novo pagamento registrado para parcela ${parcela} do processo ${faturamento.processo_id}`);
+      }
 
       // 3. Atualizar o status do faturamento baseado no número de parcelas pagas
-      // Buscar todos os pagamentos deste processo
+      // Buscar todos os pagamentos deste processo novamente (para pegar o estado atualizado)
       const pagamentosDoProcesso = await db
         .select()
         .from(pagamentos)
-        .where(eq(pagamentos.processo_id, faturamento.processo_id));
+        .where(
+          and(
+            eq(pagamentos.processo_id, faturamento.processo_id),
+            eq(pagamentos.situacao, "Quitada")
+          )
+        );
 
       // Verificar se todas as parcelas foram pagas
       const totalParcelas = faturamento.numero_parcelas;

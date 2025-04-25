@@ -1571,6 +1571,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Não falhar o processo principal se houver erro aqui
       }
       
+      // Atualizar o faturamento associado ao processo
+      try {
+        // Buscar o faturamento associado ao processo
+        const faturamentos = await storage.getFaturamentosByProcesso(processoId);
+        if (faturamentos && faturamentos.length > 0) {
+          const faturamento = faturamentos[0]; // Usamos o primeiro faturamento
+          
+          // Preparar dados para registrar pagamento no faturamento
+          const pagamentoData = {
+            valor: 0, // O valor será calculado pelo backend
+            dataVencimento: null, // Será determinado pelo backend
+            formaPagamentoId: formaPagamentoId,
+            opcaoBancariaId: opcaoBancariaId,
+            observacoes: observacao || ""
+          };
+          
+          // Registrar pagamento no faturamento
+          const resultado = await storage.registrarPagamentoParcela(faturamento.id, parseInt(parcelaNumero), pagamentoData);
+          
+          if (resultado) {
+            console.log(`Faturamento ${faturamento.id} atualizado com sucesso após pagamento da parcela ${parcelaNumero}.`);
+          } else {
+            console.error(`Erro ao atualizar faturamento ${faturamento.id} após pagamento da parcela ${parcelaNumero}.`);
+          }
+        } else {
+          console.warn(`Não foi encontrado faturamento para o processo ${processoId}`);
+        }
+      } catch (faturamentoError) {
+        console.error("Erro ao atualizar faturamento para registro de pagamento:", faturamentoError);
+      }
+      
       // Criar um registro de andamento para o processo
       await storage.createAndamento({
         processo_id: processoId,
