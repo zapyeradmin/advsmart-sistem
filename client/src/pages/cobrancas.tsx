@@ -712,18 +712,26 @@ export default function CobrancasPage() {
           </p>
           
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            {/* Total de Faturas */}
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg">Total de Faturas</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-3xl font-bold">{faturas.length}</div>
-                <p className="text-muted-foreground text-sm">
-                  {formatCurrency(faturas.reduce((acc, f) => acc + f.valorTotal, 0))}
-                </p>
+                {(() => {
+                  const valorTotal = faturas.reduce((acc, f) => acc + f.valorTotal, 0);
+                  console.log("Total de todas as faturas:", valorTotal);
+                  return (
+                    <p className="text-muted-foreground text-sm">
+                      {formatCurrency(valorTotal)}
+                    </p>
+                  );
+                })()}
               </CardContent>
             </Card>
             
+            {/* Em Andamento */}
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg">Em Andamento</CardTitle>
@@ -732,28 +740,34 @@ export default function CobrancasPage() {
                 <div className="text-3xl font-bold text-yellow-500">
                   {faturas.filter(f => f.status === "emdia" || f.status === "parcial").length}
                 </div>
-                <p className="text-muted-foreground text-sm">
-                  {formatCurrency(
-                    // Valor em andamento: total das faturas em andamento menos valores já pagos
-                    faturas
-                      .filter(f => f.status === "emdia" || f.status === "parcial")
-                      .reduce((acc, f) => {
-                        // Total da fatura
-                        const total = f.valorTotal;
-                        
-                        // Soma valores já pagos
-                        const valorPago = f.parcelas
-                          .filter(p => p.dataPagamento !== null)
-                          .reduce((sum, p) => sum + p.valor, 0);
-                        
-                        // Resultado: valor total - valor pago
-                        return acc + (total - valorPago);
-                      }, 0)
-                  )}
-                </p>
+                {(() => {
+                  // Valor em andamento: total das faturas em andamento menos valores já pagos
+                  const valorEmAndamento = faturas
+                    .filter(f => f.status === "emdia" || f.status === "parcial")
+                    .reduce((acc, f) => {
+                      // Total da fatura
+                      const total = f.valorTotal;
+                      
+                      // Soma valores já pagos
+                      const valorPago = f.parcelas
+                        .filter(p => p.dataPagamento !== null)
+                        .reduce((sum, p) => sum + p.valor, 0);
+                      
+                      // Resultado: valor total - valor pago
+                      return acc + (total - valorPago);
+                    }, 0);
+                  
+                  console.log("Total em andamento:", valorEmAndamento);
+                  return (
+                    <p className="text-muted-foreground text-sm">
+                      {formatCurrency(valorEmAndamento)}
+                    </p>
+                  );
+                })()}
               </CardContent>
             </Card>
             
+            {/* Vencidas */}
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg">Vencidas</CardTitle>
@@ -762,26 +776,32 @@ export default function CobrancasPage() {
                 <div className="text-3xl font-bold text-red-500">
                   {faturas.filter(f => f.status === "vencida").length}
                 </div>
-                <p className="text-muted-foreground text-sm">
-                  {formatCurrency(
-                    // Soma apenas das parcelas que estão em atraso
-                    faturas.reduce((acc, f) => {
-                      // Parcelas vencidas são aquelas com data de vencimento passada e sem data de pagamento
-                      const hoje = new Date();
-                      const valorParcelasVencidas = f.parcelas
-                        .filter(p => {
-                          const dataVencimento = new Date(p.dataVencimento);
-                          return dataVencimento < hoje && !p.dataPagamento;
-                        })
-                        .reduce((sum, p) => sum + p.valor, 0);
-                        
-                      return acc + valorParcelasVencidas;
-                    }, 0)
-                  )}
-                </p>
+                {(() => {
+                  // Soma apenas das parcelas que estão em atraso
+                  const valorVencido = faturas.reduce((acc, f) => {
+                    // Parcelas vencidas são aquelas com data de vencimento passada e sem data de pagamento
+                    const hoje = new Date();
+                    const valorParcelasVencidas = f.parcelas
+                      .filter(p => {
+                        const dataVencimento = new Date(p.dataVencimento);
+                        return dataVencimento < hoje && !p.dataPagamento;
+                      })
+                      .reduce((sum, p) => sum + p.valor, 0);
+                      
+                    return acc + valorParcelasVencidas;
+                  }, 0);
+                  
+                  console.log("Total vencido:", valorVencido);
+                  return (
+                    <p className="text-muted-foreground text-sm">
+                      {formatCurrency(valorVencido)}
+                    </p>
+                  );
+                })()}
               </CardContent>
             </Card>
             
+            {/* Recebidas */}
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg">Recebidas</CardTitle>
@@ -790,18 +810,23 @@ export default function CobrancasPage() {
                 <div className="text-3xl font-bold text-green-500">
                   {faturas.filter(f => f.status === "paga").length}
                 </div>
-                <p className="text-muted-foreground text-sm">
-                  {formatCurrency(
-                    // Soma apenas das parcelas que foram pagas
-                    faturas.reduce((acc, f) => {
-                      const valorParcelasPagas = f.parcelas
-                        .filter(p => p.dataPagamento !== null)
-                        .reduce((sum, p) => sum + p.valor, 0);
-                        
-                      return acc + valorParcelasPagas;
-                    }, 0)
-                  )}
-                </p>
+                {(() => {
+                  // Soma apenas das parcelas que foram pagas
+                  const valorRecebido = faturas.reduce((acc, f) => {
+                    const valorParcelasPagas = f.parcelas
+                      .filter(p => p.dataPagamento !== null)
+                      .reduce((sum, p) => sum + p.valor, 0);
+                      
+                    return acc + valorParcelasPagas;
+                  }, 0);
+                  
+                  console.log("Total recebido:", valorRecebido);
+                  return (
+                    <p className="text-muted-foreground text-sm">
+                      {formatCurrency(valorRecebido)}
+                    </p>
+                  );
+                })()}
               </CardContent>
             </Card>
           </div>
