@@ -1202,6 +1202,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Erro ao buscar andamentos do processo." });
     }
   });
+  
+  // Rota para buscar os pagamentos de um processo
+  app.get("/api/processos/:id/pagamentos", async (req, res) => {
+    try {
+      const processoId = parseInt(req.params.id);
+      if (isNaN(processoId)) {
+        return res.status(400).json({ error: "ID de processo inválido." });
+      }
+      
+      // Verificar se o processo existe
+      const processo = await storage.getProcesso(processoId);
+      if (!processo) {
+        return res.status(404).json({ error: "Processo não encontrado." });
+      }
+      
+      // Obter os pagamentos associados ao processo
+      const pagamentos = await storage.getPagamentosByProcessoId(processoId);
+      res.status(200).json(pagamentos);
+    } catch (error) {
+      console.error("Erro ao buscar pagamentos do processo:", error);
+      res.status(500).json({ error: "Erro ao buscar pagamentos do processo." });
+    }
+  });
 
   app.get("/api/andamentos/:id", async (req, res) => {
     try {

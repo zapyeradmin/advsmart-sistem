@@ -74,6 +74,9 @@ export interface IStorage {
   updateFaturamentoStatus(id: number, status: "emdia" | "parcial" | "vencida" | "paga"): Promise<Faturamento | undefined>;
   registrarPagamentoParcela(faturamentoId: number, parcela: number, dados: any): Promise<boolean>;
   
+  // Pagamentos
+  getPagamentosByProcessoId(processoId: number): Promise<Pagamento[]>;
+  
   // Armazenamento de sessão
   sessionStore: any;
 }
@@ -779,6 +782,41 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error("Erro ao registrar pagamento de parcela:", error);
       return false;
+    }
+  }
+  
+  // Implementação para buscar pagamentos de um processo
+  async getPagamentosByProcessoId(processoId: number): Promise<Pagamento[]> {
+    try {
+      const { db } = await import("./db");
+      const { pagamentos, formaPagamento, opcaoBancariaRecebimento } = await import("@shared/schema");
+      const { eq } = await import("drizzle-orm");
+      
+      // Buscar todos os pagamentos do processo ordenados pelo número da parcela
+      const result = await db.select({
+        id: pagamentos.id,
+        processo_id: pagamentos.processo_id,
+        numero_parcela: pagamentos.numero_parcela,
+        valor_parcela: pagamentos.valor_parcela,
+        data_vencimento: pagamentos.data_vencimento,
+        data_pagamento: pagamentos.data_pagamento,
+        situacao: pagamentos.situacao,
+        forma_pagamento_id: pagamentos.forma_pagamento_id,
+        forma_pagamento_nome: formaPagamento.nome,
+        opcao_bancaria_id: pagamentos.opcao_bancaria_recebimento_id,
+        opcao_bancaria_nome: opcaoBancariaRecebimento.nome,
+        anotacoes: pagamentos.anotacoes
+      })
+      .from(pagamentos)
+      .leftJoin(formaPagamento, eq(pagamentos.forma_pagamento_id, formaPagamento.id))
+      .leftJoin(opcaoBancariaRecebimento, eq(pagamentos.opcao_bancaria_recebimento_id, opcaoBancariaRecebimento.id))
+      .where(eq(pagamentos.processo_id, processoId))
+      .orderBy(pagamentos.numero_parcela);
+      
+      return result;
+    } catch (error) {
+      console.error(`Erro ao buscar pagamentos do processo #${processoId}:`, error);
+      return [];
     }
   }
 }
