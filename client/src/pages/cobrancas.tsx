@@ -733,6 +733,134 @@ export default function CobrancasPage() {
     <div className="flex h-screen overflow-hidden">
       <Sidebar />
       
+      {/* Diálogo para mostrar detalhes da fatura quando redirecionado da página de processos */}
+      {selectedFatura && (
+        <Dialog open={showDetalhesFatura} onOpenChange={setShowDetalhesFatura}>
+          <DialogContent className="max-w-[900px] overflow-y-auto max-h-[85vh]">
+            <DialogHeader>
+              <DialogTitle>Detalhes da Fatura</DialogTitle>
+              <DialogDescription>
+                Informações detalhadas sobre a fatura e parcelas
+              </DialogDescription>
+            </DialogHeader>
+            
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Processo</p>
+                  <p className="font-medium">{selectedFatura.numeroProcesso}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Cliente</p>
+                  <p>{selectedFatura.clienteNome}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Status</p>
+                  <Badge
+                    variant="outline"
+                    className={getStatusBadge(selectedFatura.status).classes}
+                  >
+                    {getStatusBadge(selectedFatura.status).label}
+                  </Badge>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Data Emissão</p>
+                  <p>{new Date(selectedFatura.dataEmissao).toLocaleDateString('pt-BR')}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Vencimento</p>
+                  <p>{new Date(selectedFatura.dataVencimento).toLocaleDateString('pt-BR')}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Valor Total</p>
+                  <p className="font-bold">{formatCurrency(selectedFatura.valorTotal)}</p>
+                </div>
+              </div>
+              
+              <Separator />
+              
+              <div className="overflow-x-auto">
+                <h3 className="font-medium mb-3">Parcelas</h3>
+                <Table className="w-full">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-[80px]">Parcela</TableHead>
+                      <TableHead className="w-[120px]">Vencimento</TableHead>
+                      <TableHead className="w-[120px]">Valor</TableHead>
+                      <TableHead className="w-[150px]">Status</TableHead>
+                      <TableHead className="w-[150px]">Pagamento</TableHead>
+                      <TableHead className="w-[100px]"></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {selectedFatura.parcelas.map((parcela, index) => {
+                      const isVencida = new Date(parcela.dataVencimento) < new Date() && parcela.status !== "paga";
+                      const isPaga = parcela.status === "paga";
+                      
+                      return (
+                        <TableRow key={index}>
+                          <TableCell className="font-medium">{parcela.numero}</TableCell>
+                          <TableCell>{new Date(parcela.dataVencimento).toLocaleDateString('pt-BR')}</TableCell>
+                          <TableCell>{formatCurrency(parcela.valor)}</TableCell>
+                          <TableCell>
+                            {isPaga ? (
+                              <Badge variant="outline" className="bg-green-500/10 text-green-500 border-green-500/20">
+                                Paga
+                              </Badge>
+                            ) : isVencida ? (
+                              <Badge variant="outline" className="bg-red-500/10 text-red-500 border-red-500/20">
+                                Vencida
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline" className="bg-blue-500/10 text-blue-500 border-blue-500/20">
+                                Em dia
+                              </Badge>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {parcela.dataPagamento ? (
+                              new Date(parcela.dataPagamento).toLocaleDateString('pt-BR')
+                            ) : (
+                              <span className="text-muted-foreground">Pendente</span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            {!isPaga && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="w-full"
+                                onClick={() => handlePagarParcela(selectedFatura, parcela)}
+                              >
+                                Confirmar
+                              </Button>
+                            )}
+                            {isPaga && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="w-full"
+                                onClick={() => {
+                                  setSelectedParcela(parcela);
+                                  setSelectedFatura(selectedFatura);
+                                  setShowComprovante(true);
+                                }}
+                              >
+                                Comprovante
+                              </Button>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+      
       <div className="flex-1 overflow-y-auto">
         <main className="container mx-auto py-6 px-4 md:px-6">
           <h1 className="text-3xl font-bold mb-2">Cobranças</h1>
