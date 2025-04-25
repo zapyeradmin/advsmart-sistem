@@ -126,7 +126,7 @@ function ProcessoListItem({ id, numero, tipo, cliente, dataInicio, fase, progres
               <DropdownMenuItem onClick={() => id && navigate(`/processos/${id}`)}>
                 <Eye className="h-4 w-4 mr-2" /> Ver detalhes
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem onClick={() => id && navigate(`/gestao-processos?processo=${id}&acao=novo-andamento`)}>
                 <Plus className="h-4 w-4 mr-2" /> Adicionar andamento
               </DropdownMenuItem>
               <DropdownMenuSeparator />
