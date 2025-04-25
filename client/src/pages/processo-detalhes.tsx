@@ -24,7 +24,8 @@ import {
   MoreHorizontal,
   DownloadCloud,
   UserCheck,
-  Bookmark
+  Bookmark,
+  PlusCircle
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -296,6 +297,15 @@ export default function ProcessoDetalhes() {
             </Badge>
             
             <div className="ml-auto flex items-center gap-2">
+              <Button 
+                variant="outline" 
+                className="flex items-center gap-2"
+                onClick={() => navigate(`/gestao-processos?processo_id=${processo.id}&acao=novo_andamento`)}
+              >
+                <PlusCircle className="h-4 w-4" />
+                <span>Adicionar andamento</span>
+              </Button>
+              
               <Button variant="outline" className="flex items-center gap-2">
                 <DownloadCloud className="h-4 w-4" />
                 <span>Exportar</span>

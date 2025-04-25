@@ -1,9 +1,10 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getQueryFn } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
 import { formatDate } from '@/lib/utils';
 import { Sidebar } from "@/components/ui/sidebar";
+import { useLocation, useSearch } from 'wouter';
 
 // Componentes
 import {
@@ -90,6 +91,8 @@ export default function GestaoProcessos() {
   const [showAndamentoForm, setShowAndamentoForm] = useState(false);
   const [selectedAndamento, setSelectedAndamento] = useState<Andamento | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [, setLocation] = useLocation();
+  const search = useSearch();
   
   // Buscar a lista de processos
   const {
@@ -100,6 +103,27 @@ export default function GestaoProcessos() {
     queryKey: ['/api/processos'],
     queryFn: getQueryFn({ on401: "throw" }),
   });
+  
+  // Processar parâmetros da URL
+  useEffect(() => {
+    // Verificar se foi redirecionado da página de detalhes do processo com ID
+    const params = new URLSearchParams(search);
+    const processoId = params.get('processo_id');
+    const acao = params.get('acao');
+    
+    if (processoId && processos.length > 0) {
+      const processo = processos.find(p => p.id === parseInt(processoId));
+      if (processo) {
+        setSelectedProcesso(processo);
+        
+        // Se a ação for adicionar andamento, abrir o formulário automaticamente
+        if (acao === 'novo_andamento') {
+          setSelectedAndamento(null);
+          setShowAndamentoForm(true);
+        }
+      }
+    }
+  }, [search, processos]);
 
   // Buscar a lista de tipos de andamento
   const {
