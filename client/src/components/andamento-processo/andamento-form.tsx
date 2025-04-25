@@ -300,9 +300,9 @@ export function AndamentoForm({ processoId, andamento, onSuccess }: AndamentoFor
             name="responsavel"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Responsável</FormLabel>
+                <FormLabel>Advogado Responsável</FormLabel>
                 <FormControl>
-                  <Input placeholder="Nome do responsável" {...field} />
+                  <Input placeholder="Nome do advogado responsável" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
