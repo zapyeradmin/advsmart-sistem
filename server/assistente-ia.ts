@@ -3,7 +3,7 @@ import { Request, Response } from 'express';
 
 // Configuração para a API Arcee
 const ARCEE_API_URL = 'https://conductor.arcee.ai/v1/chat/completions';
-const ARCEE_MODEL = 'virtuoso-medium';
+const ARCEE_MODEL = 'virtuoso-small';
 
 // Prompt do sistema para o Assistente Jurídico
 const SYSTEM_PROMPT = `
