@@ -362,11 +362,27 @@ export class DatabaseStorage implements IStorage {
 
   async createAndamento(andamento: InsertAndamento): Promise<Andamento> {
     try {
+      // Converter strings de data para objetos Date
+      const dadosProcessados = { ...andamento };
+      
+      // Processar campo data se existir e for string
+      if (dadosProcessados.data) {
+        if (typeof dadosProcessados.data === 'string') {
+          dadosProcessados.data = new Date(dadosProcessados.data);
+        }
+      } else {
+        dadosProcessados.data = new Date();
+      }
+      
+      // Processar campo data_prazo se existir e for string
+      if (dadosProcessados.data_prazo && typeof dadosProcessados.data_prazo === 'string') {
+        dadosProcessados.data_prazo = new Date(dadosProcessados.data_prazo);
+      }
+      
       // Garantir que temos valores padrão para campos importantes
       const dadosAndamento = {
-        ...andamento,
-        data: andamento.data || new Date(),
-        status: andamento.status || "Pendente",
+        ...dadosProcessados,
+        status: dadosProcessados.status || "Pendente",
         criado_em: new Date()
       };
 
@@ -383,9 +399,22 @@ export class DatabaseStorage implements IStorage {
 
   async updateAndamento(id: number, andamento: Partial<Andamento>): Promise<Andamento | undefined> {
     try {
+      // Converter strings de data para objetos Date
+      const dadosProcessados = { ...andamento };
+      
+      // Processar campo data se existir
+      if (dadosProcessados.data && typeof dadosProcessados.data === 'string') {
+        dadosProcessados.data = new Date(dadosProcessados.data);
+      }
+      
+      // Processar campo data_prazo se existir
+      if (dadosProcessados.data_prazo && typeof dadosProcessados.data_prazo === 'string') {
+        dadosProcessados.data_prazo = new Date(dadosProcessados.data_prazo);
+      }
+      
       // Atualizar campo de data de atualização
       const dadosAtualizados = {
-        ...andamento,
+        ...dadosProcessados,
         atualizado_em: new Date()
       };
 
