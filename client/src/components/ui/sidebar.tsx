@@ -22,7 +22,6 @@ import {
   LogOut,
   ClipboardList,
   CircleDollarSign,
-  CreditCard,
   MessageCircle,
   BookOpen
 } from "lucide-react";
@@ -234,7 +233,6 @@ export function MobileSidebar() {
                   Análise Financeira
                 </SidebarLink>
               </li>
-              
               <li>
                 <SidebarLink 
                   href="/assistente-ia" 
@@ -243,6 +241,7 @@ export function MobileSidebar() {
                 >
                   Assistente Jurídico IA
                 </SidebarLink>
+              </li>
               <li>
                 <SidebarLink 
                   href="/recursos-legais" 
@@ -251,7 +250,6 @@ export function MobileSidebar() {
                 >
                   Recursos Legais
                 </SidebarLink>
-              </li>
               </li>
               
               <li className="mt-6 px-4">
@@ -440,21 +438,20 @@ export function Sidebar() {
               </li>
               <li>
                 <SidebarLink 
-                  href="/recursos-legais" 
-                  icon={<BookOpen className="h-5 w-5" />} 
-                  active={location.startsWith("/recursos-legais")}
-                >
-                  Recursos Legais
-                </SidebarLink>
-              </li>
-              
-              <li>
-                <SidebarLink 
                   href="/assistente-ia" 
                   icon={<MessageCircle className="h-5 w-5" />} 
                   active={location === "/assistente-ia"}
                 >
                   Assistente Jurídico IA
+                </SidebarLink>
+              </li>
+              <li>
+                <SidebarLink 
+                  href="/recursos-legais" 
+                  icon={<BookOpen className="h-5 w-5" />} 
+                  active={location.startsWith("/recursos-legais")}
+                >
+                  Recursos Legais
                 </SidebarLink>
               </li>
               
