@@ -278,6 +278,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Erro ao buscar origens." });
     }
   });
+  
+  // Endpoint para buscar advogados (usuários com papel = advogado)
+  app.get("/api/referencias/advogados", async (_req, res) => {
+    try {
+      // Buscar apenas os usuários com papel = 'advogado'
+      const { db } = await import("./db");
+      const advogados = await db.query.users.findMany({
+        columns: {
+          id: true,
+          nome_completo: true,
+          papel: true
+        },
+        where: (users) => eq(users.papel, 'advogado')
+      });
+      res.status(200).json(advogados);
+    } catch (error) {
+      console.error("Erro ao buscar advogados:", error);
+      res.status(500).json({ error: "Erro ao buscar advogados." });
+    }
+  });
 
   app.get("/api/referencias/parceiros", async (_req, res) => {
     try {

@@ -117,6 +117,15 @@ export function AndamentoForm({ processoId, andamento, onSuccess }: AndamentoFor
     queryFn: getQueryFn({ on401: "throw" }),
   });
   
+  // Buscar advogados (usuários com papel = advogado)
+  const {
+    data: advogados = [],
+    isLoading: advogadosLoading,
+  } = useQuery<{id: number, nome_completo: string}[]>({
+    queryKey: ['/api/referencias/advogados'],
+    queryFn: getQueryFn({ on401: "throw" }),
+  });
+  
   // Mutation para criar/atualizar andamento
   const mutation = useMutation({
     mutationFn: async (data: any) => {
