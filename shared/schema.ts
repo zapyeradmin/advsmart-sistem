@@ -464,8 +464,126 @@ export const conversasIA = pgTable("conversas_ia", {
   tags: text("tags").array(),
 });
 
+// Tabelas para o Sistema de Recomendação Dinâmica de Recursos Legais
+export const categoriasRecursosLegais = pgTable("categorias_recursos_legais", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 100 }).notNull(),
+  descricao: text("descricao"),
+  ordem: integer("ordem"),
+  icone: varchar("icone", { length: 50 }),
+  criado_em: timestamp("criado_em").defaultNow().notNull(),
+  atualizado_em: timestamp("atualizado_em"),
+});
+
+export const recursosLegais = pgTable("recursos_legais", {
+  id: serial("id").primaryKey(),
+  tipo: varchar("tipo", { length: 50 }).notNull(), // legislacao, jurisprudencia, modelo, artigo, etc.
+  titulo: varchar("titulo", { length: 255 }).notNull(),
+  descricao: text("descricao"),
+  conteudo: text("conteudo"),
+  url: text("url"),
+  arquivo: text("arquivo"),
+  publicado: boolean("publicado").default(true).notNull(),
+  destacado: boolean("destacado").default(false),
+  visualizacoes: integer("visualizacoes").default(0),
+  categoria_id: integer("categoria_id").references(() => categoriasRecursosLegais.id),
+  criado_por: integer("criado_por").references(() => users.id),
+  criado_em: timestamp("criado_em").defaultNow().notNull(),
+  atualizado_em: timestamp("atualizado_em"),
+  tags: text("tags").array(),
+  areas_direito: text("areas_direito").array(),
+  termo_busca: text("termo_busca"),
+  relevancia: integer("relevancia").default(0),
+});
+
+// Tabela de termos de busca (para permitir pesquisas mais relevantes)
+export const termosBusca = pgTable("termos_busca", {
+  id: serial("id").primaryKey(),
+  termo: varchar("termo", { length: 255 }).notNull(),
+  frequencia: integer("frequencia").default(1).notNull(),
+  criado_em: timestamp("criado_em").defaultNow().notNull(),
+  atualizado_em: timestamp("atualizado_em"),
+});
+
+// Associações entre recursos e outras entidades
+export const recursosProcessos = pgTable("recursos_processos", {
+  id: serial("id").primaryKey(),
+  recurso_id: integer("recurso_id").notNull().references(() => recursosLegais.id, { onDelete: 'cascade' }),
+  processo_id: integer("processo_id").notNull().references(() => processos.id, { onDelete: 'cascade' }),
+  relevancia: integer("relevancia").default(0),
+  adicionado_por: integer("adicionado_por").references(() => users.id),
+  criado_em: timestamp("criado_em").defaultNow().notNull(),
+});
+
+export const recursosRecomendados = pgTable("recursos_recomendados", {
+  id: serial("id").primaryKey(),
+  recurso_id: integer("recurso_id").notNull().references(() => recursosLegais.id, { onDelete: 'cascade' }),
+  usuario_id: integer("usuario_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  conversa_id: integer("conversa_id").references(() => conversasIA.id),
+  processo_id: integer("processo_id").references(() => processos.id),
+  recomendado_em: timestamp("recomendado_em").defaultNow().notNull(),
+  visualizado: boolean("visualizado").default(false),
+  relevancia: integer("relevancia").default(0),
+  contexto: text("contexto"),
+});
+
+// Relations
+export const categoriasRecursosLegaisRelations = relations(categoriasRecursosLegais, ({ many }) => ({
+  recursos: many(recursosLegais),
+}));
+
+export const recursosLegaisRelations = relations(recursosLegais, ({ one, many }) => ({
+  categoria: one(categoriasRecursosLegais, {
+    fields: [recursosLegais.categoria_id],
+    references: [categoriasRecursosLegais.id],
+  }),
+  criadoPor: one(users, {
+    fields: [recursosLegais.criado_por],
+    references: [users.id],
+  }),
+  processos: many(recursosProcessos),
+  recomendacoes: many(recursosRecomendados),
+}));
+
+export const recursosProcessosRelations = relations(recursosProcessos, ({ one }) => ({
+  recurso: one(recursosLegais, {
+    fields: [recursosProcessos.recurso_id],
+    references: [recursosLegais.id],
+  }),
+  processo: one(processos, {
+    fields: [recursosProcessos.processo_id],
+    references: [processos.id],
+  }),
+  adicionadoPor: one(users, {
+    fields: [recursosProcessos.adicionado_por],
+    references: [users.id],
+  }),
+}));
+
+export const recursosRecomendadosRelations = relations(recursosRecomendados, ({ one }) => ({
+  recurso: one(recursosLegais, {
+    fields: [recursosRecomendados.recurso_id],
+    references: [recursosLegais.id],
+  }),
+  usuario: one(users, {
+    fields: [recursosRecomendados.usuario_id],
+    references: [users.id],
+  }),
+  conversa: one(conversasIA, {
+    fields: [recursosRecomendados.conversa_id],
+    references: [conversasIA.id],
+  }),
+  processo: one(processos, {
+    fields: [recursosRecomendados.processo_id],
+    references: [processos.id],
+  }),
+}));
+
 export type Pagamento = typeof pagamentos.$inferSelect;
 export type Faturamento = typeof faturamentos.$inferSelect;
 export type Andamento = typeof andamentoProcesso.$inferSelect;
 export type TipoAndamento = typeof tipoAndamento.$inferSelect;
 export type ConversaIA = typeof conversasIA.$inferSelect;
+export type RecursoLegal = typeof recursosLegais.$inferSelect;
+export type CategoriaRecursoLegal = typeof categoriasRecursosLegais.$inferSelect;
+export type RecursoRecomendado = typeof recursosRecomendados.$inferSelect;
