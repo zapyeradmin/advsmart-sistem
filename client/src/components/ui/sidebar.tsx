@@ -20,7 +20,9 @@ import {
   Menu,
   X, 
   LogOut,
-  ClipboardList
+  ClipboardList,
+  CircleDollarSign,
+  CreditCard
 } from "lucide-react";
 
 interface SidebarLinkProps {
@@ -180,9 +182,18 @@ export function MobileSidebar() {
                 <SidebarLink 
                   href="/financeiro" 
                   icon={<BanknoteIcon className="h-5 w-5" />} 
-                  active={location.startsWith("/financeiro")}
+                  active={location.startsWith("/financeiro") && location !== "/cobrancas"}
                 >
                   Financeiro
+                </SidebarLink>
+              </li>
+              <li>
+                <SidebarLink 
+                  href="/cobrancas" 
+                  icon={<CircleDollarSign className="h-5 w-5" />} 
+                  active={location === "/cobrancas"}
+                >
+                  Cobranças
                 </SidebarLink>
               </li>
               <li>
@@ -356,9 +367,18 @@ export function Sidebar() {
                 <SidebarLink 
                   href="/financeiro" 
                   icon={<BanknoteIcon className="h-5 w-5" />} 
-                  active={location.startsWith("/financeiro")}
+                  active={location.startsWith("/financeiro") && location !== "/cobrancas"}
                 >
                   Financeiro
+                </SidebarLink>
+              </li>
+              <li>
+                <SidebarLink 
+                  href="/cobrancas" 
+                  icon={<CircleDollarSign className="h-5 w-5" />} 
+                  active={location === "/cobrancas"}
+                >
+                  Cobranças
                 </SidebarLink>
               </li>
               <li>

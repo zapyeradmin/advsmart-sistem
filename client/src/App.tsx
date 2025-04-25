@@ -14,6 +14,7 @@ import ProcessosForm from "@/pages/processos-form";
 import ProcessoDetalhes from "@/pages/processo-detalhes";
 import GestaoProcessos from "@/pages/gestao-processos";
 import FinanceiroPage from "@/pages/financeiro";
+import CobrancasPage from "@/pages/cobrancas";
 import RelatoriosPage from "@/pages/relatorios";
 import AgendaPage from "@/pages/agenda";
 import DocumentosPage from "@/pages/documentos";
@@ -39,6 +40,7 @@ function Router() {
       <ProtectedRoute path="/processos/:id" component={ProcessoDetalhes} />
       <ProtectedRoute path="/gestao-processos" component={GestaoProcessos} />
       <ProtectedRoute path="/financeiro" component={FinanceiroPage} />
+      <ProtectedRoute path="/cobrancas" component={CobrancasPage} />
       <ProtectedRoute path="/relatorios" component={RelatoriosPage} />
       <ProtectedRoute path="/relatorios-financeiros" component={RelatoriosFinanceirosPage} />
       <ProtectedRoute path="/agenda" component={AgendaPage} />
