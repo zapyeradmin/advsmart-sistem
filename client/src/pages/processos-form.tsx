@@ -1449,12 +1449,16 @@ export default function ProcessoForm() {
                                 field.onChange(value);
                                 // Calcular valor da parcela quando usuário seleciona número de parcelas
                                 const valorTotalCausa = form.getValues("valor_total_causa");
-                                const numeroParcela = Number(value);
-                                const parcelaSelected = numeroParcelas.find((p: any) => p.id === Number(value));
+                                const parcelaId = Number(value);
                                 
-                                if (valorTotalCausa && parcelaSelected?.numero) {
-                                  const valorParcela = Number(valorTotalCausa) / parcelaSelected.numero;
-                                  form.setValue("valor_parcela_1", valorParcela);
+                                if (valorTotalCausa && Array.isArray(numeroParcelas)) {
+                                  const parcelaSelected = numeroParcelas.find((p: any) => p.id === parcelaId);
+                                  
+                                  if (parcelaSelected && parcelaSelected.numero) {
+                                    console.log('Calculando valor da parcela:', valorTotalCausa, '/', parcelaSelected.numero);
+                                    const valorParcela = Number(valorTotalCausa) / Number(parcelaSelected.numero);
+                                    form.setValue("valor_parcela_1", valorParcela);
+                                  }
                                 }
                               }}
                               defaultValue={field.value?.toString()}

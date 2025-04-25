@@ -270,9 +270,15 @@ export default function ProcessosPage() {
   const totalValorCausas = processosFiltrados?.reduce((acc: number, processo: any) => {
     // Garantir que o valor seja um número, pois vem como string do backend
     const valorTotalCausa = processo.valor_total_causa ? 
-      parseFloat(processo.valor_total_causa) : 0;
+      (typeof processo.valor_total_causa === 'string' ? 
+        parseFloat(processo.valor_total_causa) : 
+        Number(processo.valor_total_causa)) : 0;
+    
+    console.log(`Processo ${processo.id}: Valor total da causa = ${valorTotalCausa}`);
     return acc + valorTotalCausa;
   }, 0) || 0;
+  
+  console.log('Valor total das causas calculado:', totalValorCausas);
 
   return (
     <div className="flex h-screen overflow-hidden">
