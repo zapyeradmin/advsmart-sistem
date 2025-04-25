@@ -1,7 +1,7 @@
 import { 
   users, clientesPF, clientesPJ, processos, andamentoProcesso, tipoAndamento, 
   faturamentos, pagamentos, formaPagamento, opcaoBancariaRecebimento, destino,
-  conversasIA,
+  conversasIA, permissoesUsuario,
   type User, type InsertUser, type ClientePF, type ClientePJ, type Processo, 
   type Andamento, type TipoAndamento, type InsertAndamento, type Faturamento, type Pagamento,
   type ConversaIA

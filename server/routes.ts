@@ -311,7 +311,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         username: users.username,
         nome_completo: users.nome_completo,
         email: users.email,
-        papel: users.papel
+        papel: users.papel,
+        ativo: users.ativo,
+        ultima_atualizacao: users.ultima_atualizacao
       }).from(users);
       
       res.status(200).json(resultados);
@@ -341,7 +343,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         nome_completo,
         email,
         papel,
-        password: hashedPassword
+        password: hashedPassword,
+        ativo: true
       });
       
       // Retornar o usuário criado (sem a senha)
@@ -350,6 +353,217 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Erro ao criar usuário:", error);
       res.status(500).json({ error: "Erro ao criar usuário." });
+    }
+  });
+  
+  // Endpoint para atualizar dados do usuário
+  app.put("/api/usuarios/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      // Verificar se o usuário existe
+      const usuarioExistente = await storage.getUser(id);
+      if (!usuarioExistente) {
+        return res.status(404).json({ error: "Usuário não encontrado" });
+      }
+      
+      // Não permitir a alteração da senha por este endpoint
+      const { password, ...dadosAtualizacao } = req.body;
+      
+      // Atualizar o usuário
+      const usuarioAtualizado = await storage.updateUser(id, dadosAtualizacao);
+      if (!usuarioAtualizado) {
+        return res.status(500).json({ error: "Erro ao atualizar usuário" });
+      }
+      
+      // Retornar o usuário atualizado (sem a senha)
+      const { password: _, ...usuarioSemSenha } = usuarioAtualizado;
+      res.status(200).json(usuarioSemSenha);
+    } catch (error) {
+      console.error("Erro ao atualizar usuário:", error);
+      res.status(500).json({ error: "Erro ao atualizar usuário" });
+    }
+  });
+  
+  // Endpoint para redefinir senha do usuário
+  app.post("/api/usuarios/:id/redefinir-senha", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      const { novaSenha } = req.body;
+      if (!novaSenha || novaSenha.length < 6) {
+        return res.status(400).json({ error: "Senha inválida. Deve ter pelo menos 6 caracteres." });
+      }
+      
+      // Verificar se o usuário existe
+      const usuarioExistente = await storage.getUser(id);
+      if (!usuarioExistente) {
+        return res.status(404).json({ error: "Usuário não encontrado" });
+      }
+      
+      // Alterar a senha
+      const senhaAlterada = await storage.changeUserPassword(id, novaSenha);
+      if (!senhaAlterada) {
+        return res.status(500).json({ error: "Erro ao redefinir senha" });
+      }
+      
+      res.status(200).json({ message: "Senha redefinida com sucesso" });
+    } catch (error) {
+      console.error("Erro ao redefinir senha:", error);
+      res.status(500).json({ error: "Erro ao redefinir senha" });
+    }
+  });
+  
+  // Endpoint para ativar um usuário
+  app.post("/api/usuarios/:id/ativar", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      // Verificar se o usuário existe
+      const usuarioExistente = await storage.getUser(id);
+      if (!usuarioExistente) {
+        return res.status(404).json({ error: "Usuário não encontrado" });
+      }
+      
+      // Ativar o usuário
+      const ativado = await storage.activateUser(id);
+      if (!ativado) {
+        return res.status(500).json({ error: "Erro ao ativar usuário" });
+      }
+      
+      res.status(200).json({ message: "Usuário ativado com sucesso" });
+    } catch (error) {
+      console.error("Erro ao ativar usuário:", error);
+      res.status(500).json({ error: "Erro ao ativar usuário" });
+    }
+  });
+  
+  // Endpoint para desativar um usuário
+  app.post("/api/usuarios/:id/desativar", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      // Não permitir desativar o admin principal (ID 1)
+      if (id === 1) {
+        return res.status(403).json({ error: "Não é permitido desativar o administrador principal" });
+      }
+      
+      // Verificar se o usuário existe
+      const usuarioExistente = await storage.getUser(id);
+      if (!usuarioExistente) {
+        return res.status(404).json({ error: "Usuário não encontrado" });
+      }
+      
+      // Desativar o usuário
+      const desativado = await storage.deactivateUser(id);
+      if (!desativado) {
+        return res.status(500).json({ error: "Erro ao desativar usuário" });
+      }
+      
+      res.status(200).json({ message: "Usuário desativado com sucesso" });
+    } catch (error) {
+      console.error("Erro ao desativar usuário:", error);
+      res.status(500).json({ error: "Erro ao desativar usuário" });
+    }
+  });
+  
+  // Endpoint para excluir um usuário
+  app.delete("/api/usuarios/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      // Não permitir excluir o admin principal (ID 1)
+      if (id === 1) {
+        return res.status(403).json({ error: "Não é permitido excluir o administrador principal" });
+      }
+      
+      // Verificar se o usuário existe
+      const usuarioExistente = await storage.getUser(id);
+      if (!usuarioExistente) {
+        return res.status(404).json({ error: "Usuário não encontrado" });
+      }
+      
+      // Excluir o usuário
+      const excluido = await storage.deleteUser(id);
+      if (!excluido) {
+        return res.status(500).json({ error: "Erro ao excluir usuário" });
+      }
+      
+      res.status(200).json({ message: "Usuário excluído com sucesso" });
+    } catch (error) {
+      console.error("Erro ao excluir usuário:", error);
+      res.status(500).json({ error: "Erro ao excluir usuário" });
+    }
+  });
+  
+  // Endpoint para obter as permissões de um usuário
+  app.get("/api/usuarios/:id/permissoes", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      // Verificar se o usuário existe
+      const usuarioExistente = await storage.getUser(id);
+      if (!usuarioExistente) {
+        return res.status(404).json({ error: "Usuário não encontrado" });
+      }
+      
+      // Obter as permissões
+      const permissoes = await storage.getPermissoesByUsuario(id);
+      
+      res.status(200).json(permissoes);
+    } catch (error) {
+      console.error("Erro ao obter permissões:", error);
+      res.status(500).json({ error: "Erro ao obter permissões" });
+    }
+  });
+  
+  // Endpoint para definir uma permissão para um usuário
+  app.post("/api/usuarios/:id/permissoes", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      const { recurso, permitido } = req.body;
+      if (!recurso) {
+        return res.status(400).json({ error: "Recurso não especificado" });
+      }
+      
+      // Verificar se o usuário existe
+      const usuarioExistente = await storage.getUser(id);
+      if (!usuarioExistente) {
+        return res.status(404).json({ error: "Usuário não encontrado" });
+      }
+      
+      // Definir a permissão
+      const permissaoDefinida = await storage.setPermissao(id, recurso, permitido === true);
+      if (!permissaoDefinida) {
+        return res.status(500).json({ error: "Erro ao definir permissão" });
+      }
+      
+      res.status(200).json({ message: "Permissão definida com sucesso" });
+    } catch (error) {
+      console.error("Erro ao definir permissão:", error);
+      res.status(500).json({ error: "Erro ao definir permissão" });
     }
   });
 

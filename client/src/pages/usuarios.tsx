@@ -27,8 +27,55 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { Loader2, UserPlus, UserCog, User } from 'lucide-react';
+import { 
+  Loader2, 
+  UserPlus, 
+  UserCog, 
+  User, 
+  Edit, 
+  Key, 
+  Lock, 
+  Unlock, 
+  Trash, 
+  ShieldCheck,
+  Power,
+  PowerOff,
+  Ban,
+  CheckCircle2,
+  MoreVertical,
+  Check,
+  X
+} from 'lucide-react';
 import { Sidebar } from '@/components/ui/sidebar';
+import { 
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import {
+  Switch
+} from "@/components/ui/switch";
+import { format } from 'date-fns';
 
 // Esquema do formulário de criação de usuário
 const userFormSchema = z.object({
