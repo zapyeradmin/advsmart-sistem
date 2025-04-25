@@ -4,7 +4,7 @@ import {
   type Andamento, type TipoAndamento, type InsertAndamento 
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, isNull, isNotNull, desc, or, asc } from "drizzle-orm";
+import { eq, and, isNull, isNotNull, desc, or, asc, sql } from "drizzle-orm";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
@@ -474,15 +474,15 @@ export class DatabaseStorage implements IStorage {
           if (processo) {
             // Se o processo não tiver data de requerimento, atualize com a data do andamento
             if (!processo.data_requerimento) {
-              // Usar sql para garantir compatibilidade de tipos
+              // Usar formato de string simples para armazenar a data
+              const formattedDate = new Date(
+                typeof newAndamento.data === 'string'
+                  ? newAndamento.data
+                  : newAndamento.data
+              ).toISOString().split('T')[0];
+                
               await db.update(processos)
-                .set({ 
-                  data_requerimento: sql`${
-                    typeof newAndamento.data === 'string' 
-                      ? newAndamento.data 
-                      : newAndamento.data.toISOString()
-                  }` 
-                })
+                .set({ data_requerimento: formattedDate })
                 .where(eq(processos.id, newAndamento.processo_id));
             }
           }
@@ -547,15 +547,15 @@ export class DatabaseStorage implements IStorage {
           
           // Se este é o andamento mais antigo do processo, atualizar a data do processo
           if (andamentosOrdenados.length > 0 && andamentosOrdenados[0].id === updatedAndamento.id) {
-            // Usar sql para garantir compatibilidade de tipos
+            // Usar formato de string simples para armazenar a data
+            const formattedDate = new Date(
+              typeof updatedAndamento.data === 'string'
+                ? updatedAndamento.data
+                : updatedAndamento.data
+            ).toISOString().split('T')[0];
+              
             await db.update(processos)
-              .set({ 
-                data_requerimento: sql`${
-                  typeof updatedAndamento.data === 'string' 
-                    ? updatedAndamento.data 
-                    : updatedAndamento.data.toISOString()
-                }` 
-              })
+              .set({ data_requerimento: formattedDate })
               .where(eq(processos.id, andamentoOriginal.processo_id));
           }
         } catch (updateError) {
