@@ -115,7 +115,7 @@ export default function ChatInterface() {
     setMessages([
       {
         role: "assistant",
-        content: "Olá, sou o Assistente Jurídico IA. Como posso ajudar você com questões legais hoje?",
+        content: "Olá, sou o Novus Jus IA, seu assistente jurídico especializado. Como posso ajudar você com questões legais hoje?",
         timestamp: new Date().toLocaleTimeString(),
       },
     ]);
