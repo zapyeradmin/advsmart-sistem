@@ -1747,6 +1747,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Importar o controlador do Assistente IA
+  const { AssistenteIAController } = await import("./assistente-ia");
+
+  // Rota para o Assistente IA
+  app.post("/api/assistente-ia/chat", async (req, res) => {
+    await AssistenteIAController.processChatMessage(req, res);
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
