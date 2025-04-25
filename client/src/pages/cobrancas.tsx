@@ -269,7 +269,7 @@ export default function CobrancasPage() {
         
         const vencimento = new Date(dataVencimento);
         
-        let status: "pendente" | "paga" | "vencida" = "pendente";
+        let status: "emdia" | "paga" | "vencida" = "emdia";
         if (dataPagamento) {
           status = "paga";
           totalPago += valor;
@@ -368,6 +368,11 @@ export default function CobrancasPage() {
   // Obter status com cor adequada
   const getStatusBadge = (status: string) => {
     switch (status) {
+      case "emdia":
+        return {
+          label: "Em dia",
+          classes: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+        };
       case "pendente":
         return {
           label: "Pendente",
@@ -386,7 +391,7 @@ export default function CobrancasPage() {
       case "parcial":
         return {
           label: "Pagamento Parcial",
-          classes: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+          classes: "bg-purple-500/10 text-purple-500 border-purple-500/20",
         };
       default:
         return {

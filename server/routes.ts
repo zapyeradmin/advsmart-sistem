@@ -1408,7 +1408,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } = req.body;
       
       // Validar os dados de entrada
-      if (!processoId || !parcelaNumero || !tipoPagamentoId || !formaPagamentoId || !opcaoBancariaId) {
+      if (!processoId || !parcelaNumero || !formaPagamentoId || !opcaoBancariaId) {
         return res.status(400).json({ error: "Dados incompletos. Todos os campos são obrigatórios." });
       }
       
@@ -1427,10 +1427,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Criamos um objeto dinâmico para a atualização
       const dadosAtualizados: any = {
         [dataPagamentoCampo]: dataAtual,
-        tipo_pagamento_id: parseInt(tipoPagamentoId),
         forma_pagamento_id: parseInt(formaPagamentoId),
         opcao_bancaria_recebimento_id: parseInt(opcaoBancariaId)
       };
+      
+      // Se houver tipo de pagamento, incluir
+      if (tipoPagamentoId) {
+        dadosAtualizados.tipo_pagamento_id = parseInt(tipoPagamentoId);
+      }
       
       // Se houver observação, adiciona aos dados
       if (observacao) {
@@ -1444,6 +1448,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (!processoAtualizado) {
         return res.status(500).json({ error: "Erro ao registrar pagamento." });
+      }
+      
+      // Atualizar pagamento na tabela de pagamentos se ela existir
+      try {
+        const { db } = await import("./db");
+        const pagamentos = await db.query.pagamentos.findMany({
+          where: (pagamentos, { and, eq }) => and(
+            eq(pagamentos.processo_id, processoId),
+            eq(pagamentos.numero_parcela, parseInt(parcelaNumero))
+          )
+        });
+        
+        if (pagamentos.length > 0) {
+          await db.update(db.pagamentos)
+            .set({
+              data_pagamento: dataAtual,
+              situacao: "Quitada",
+              forma_pagamento_id: parseInt(formaPagamentoId),
+              opcao_bancaria_recebimento_id: parseInt(opcaoBancariaId)
+            })
+            .where(({ and, eq }) => and(
+              eq(db.pagamentos.processo_id, processoId),
+              eq(db.pagamentos.numero_parcela, parseInt(parcelaNumero))
+            ));
+        }
+      } catch (dbError) {
+        console.error("Erro ao atualizar na tabela de pagamentos:", dbError);
+        // Não falhar o processo principal se houver erro aqui
       }
       
       // Criar um registro de andamento para o processo
@@ -1460,6 +1492,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         success: true, 
         message: "Pagamento registrado com sucesso",
         dataPagamento: dataAtual,
+        status: "paga",
         processo: processoAtualizado
       });
     } catch (error) {
