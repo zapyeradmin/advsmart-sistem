@@ -238,10 +238,24 @@ export default function CobrancasPage() {
       const parcelas: Parcela[] = [];
       let totalPago = 0;
       
-      // Calcular valor de cada parcela caso não esteja definido
-      const valorCausa = processo.valor_causa;
+      // Calcular valor de cada parcela usando o valor total da causa
+      const valorTotalCausa = processo.valor_total_causa || processo.valor_causa || 0;
+      const valorCausa = processo.valor_causa || 0;
+      const valorHonorarios = processo.valor_honorarios || 0;
+      const percentualExito = processo.percentual_exito || 0;
+      
+      // Validar se precisa recalcular o valor total
+      const valorPercentual = (percentualExito / 100) * valorCausa;
+      const valorTotalCalculado = valorCausa + valorHonorarios + valorPercentual;
+      
+      // Usar o valor total calculado ou o armazenado
+      const valorTotalFinal = valorTotalCausa > 0 ? valorTotalCausa : valorTotalCalculado;
+      
+      // Calcular valor por parcela
       const numeroParcelas = processo.numero_parcelas_id || 1;
-      const valorPorParcela = valorCausa / numeroParcelas;
+      const valorPorParcela = valorTotalFinal / numeroParcelas;
+      
+      console.log(`Processo ${processo.id}: Valor total da causa = ${valorTotalFinal}`);
       
       // Definir as datas de vencimento caso não existam
       const dataBase = processo.data_requerimento || processo.data_entrada || new Date().toISOString();
@@ -308,7 +322,7 @@ export default function CobrancasPage() {
           clienteNome: processo.cliente_nome,
           dataEmissao: processo.data_requerimento || new Date().toISOString(),
           dataVencimento: parcelas[0].dataVencimento,
-          valorTotal: processo.valor_causa,
+          valorTotal: valorTotalFinal,
           status,
           parcelas,
         });
