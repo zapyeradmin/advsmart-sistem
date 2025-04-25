@@ -2036,6 +2036,450 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ROTAS DO RECOMENDADOR DINÂMICO DE RECURSOS LEGAIS
+
+  // Rotas para categorias de recursos legais
+  app.get("/api/recursos-legais/categorias", async (_req, res) => {
+    try {
+      const categorias = await storage.getCategoriasRecursosLegais();
+      res.status(200).json(categorias);
+    } catch (error) {
+      console.error("Erro ao buscar categorias de recursos legais:", error);
+      res.status(500).json({ error: "Erro ao buscar categorias de recursos legais." });
+    }
+  });
+
+  app.get("/api/recursos-legais/categorias/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+
+      const categoria = await storage.getCategoriaRecursoLegal(id);
+      if (!categoria) {
+        return res.status(404).json({ error: "Categoria não encontrada" });
+      }
+
+      res.status(200).json(categoria);
+    } catch (error) {
+      console.error(`Erro ao buscar categoria de recurso legal ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao buscar categoria de recurso legal." });
+    }
+  });
+
+  app.post("/api/recursos-legais/categorias", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const categoriaSchema = z.object({
+        nome: z.string().min(2, "Nome deve ter pelo menos 2 caracteres"),
+        descricao: z.string().optional(),
+        ordem: z.number().optional(),
+        icone: z.string().optional()
+      });
+
+      const validacao = categoriaSchema.safeParse(req.body);
+      if (!validacao.success) {
+        return res.status(400).json({ error: validacao.error.errors });
+      }
+
+      const categoria = await storage.createCategoriaRecursoLegal(validacao.data);
+      res.status(201).json(categoria);
+    } catch (error) {
+      console.error("Erro ao criar categoria de recurso legal:", error);
+      res.status(500).json({ error: "Erro ao criar categoria de recurso legal." });
+    }
+  });
+
+  app.put("/api/recursos-legais/categorias/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+
+      const categoriaSchema = z.object({
+        nome: z.string().min(2, "Nome deve ter pelo menos 2 caracteres").optional(),
+        descricao: z.string().optional(),
+        ordem: z.number().optional(),
+        icone: z.string().optional()
+      });
+
+      const validacao = categoriaSchema.safeParse(req.body);
+      if (!validacao.success) {
+        return res.status(400).json({ error: validacao.error.errors });
+      }
+
+      const categoria = await storage.updateCategoriaRecursoLegal(id, validacao.data);
+      if (!categoria) {
+        return res.status(404).json({ error: "Categoria não encontrada" });
+      }
+
+      res.status(200).json(categoria);
+    } catch (error) {
+      console.error(`Erro ao atualizar categoria de recurso legal ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao atualizar categoria de recurso legal." });
+    }
+  });
+
+  app.delete("/api/recursos-legais/categorias/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+
+      const resultado = await storage.deleteCategoriaRecursoLegal(id);
+      if (!resultado) {
+        return res.status(404).json({ error: "Categoria não encontrada ou não pôde ser excluída" });
+      }
+
+      res.status(200).json({ success: true, message: "Categoria excluída com sucesso" });
+    } catch (error) {
+      console.error(`Erro ao excluir categoria de recurso legal ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao excluir categoria de recurso legal." });
+    }
+  });
+
+  // Rotas para recursos legais
+  app.get("/api/recursos-legais", async (req, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 50;
+      const offset = req.query.offset ? parseInt(req.query.offset as string) : 0;
+      
+      const recursos = await storage.getRecursosLegais(limit, offset);
+      res.status(200).json(recursos);
+    } catch (error) {
+      console.error("Erro ao buscar recursos legais:", error);
+      res.status(500).json({ error: "Erro ao buscar recursos legais." });
+    }
+  });
+
+  app.get("/api/recursos-legais/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+
+      const recurso = await storage.getRecursoLegal(id);
+      if (!recurso) {
+        return res.status(404).json({ error: "Recurso não encontrado" });
+      }
+
+      // Incrementar visualização do recurso
+      await storage.incrementarVisualizacaoRecurso(id);
+
+      res.status(200).json(recurso);
+    } catch (error) {
+      console.error(`Erro ao buscar recurso legal ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao buscar recurso legal." });
+    }
+  });
+
+  app.get("/api/recursos-legais/categoria/:categoriaId", async (req, res) => {
+    try {
+      const categoriaId = parseInt(req.params.categoriaId);
+      if (isNaN(categoriaId)) {
+        return res.status(400).json({ error: "ID de categoria inválido" });
+      }
+
+      const recursos = await storage.getRecursosByCategoria(categoriaId);
+      res.status(200).json(recursos);
+    } catch (error) {
+      console.error(`Erro ao buscar recursos por categoria ID ${req.params.categoriaId}:`, error);
+      res.status(500).json({ error: "Erro ao buscar recursos por categoria." });
+    }
+  });
+
+  app.get("/api/recursos-legais/tipo/:tipo", async (req, res) => {
+    try {
+      const recursos = await storage.getRecursosByTipo(req.params.tipo);
+      res.status(200).json(recursos);
+    } catch (error) {
+      console.error(`Erro ao buscar recursos por tipo ${req.params.tipo}:`, error);
+      res.status(500).json({ error: "Erro ao buscar recursos por tipo." });
+    }
+  });
+
+  app.get("/api/recursos-legais/area/:area", async (req, res) => {
+    try {
+      const recursos = await storage.getRecursosByAreaDireito(req.params.area);
+      res.status(200).json(recursos);
+    } catch (error) {
+      console.error(`Erro ao buscar recursos por área ${req.params.area}:`, error);
+      res.status(500).json({ error: "Erro ao buscar recursos por área." });
+    }
+  });
+
+  app.get("/api/recursos-legais/pesquisa", async (req, res) => {
+    try {
+      const termo = req.query.q as string;
+      if (!termo) {
+        return res.status(400).json({ error: "Termo de pesquisa não fornecido" });
+      }
+
+      const recursos = await storage.pesquisarRecursosLegais(termo);
+      res.status(200).json(recursos);
+    } catch (error) {
+      console.error(`Erro ao pesquisar recursos por termo '${req.query.q}':`, error);
+      res.status(500).json({ error: "Erro ao pesquisar recursos." });
+    }
+  });
+
+  app.post("/api/recursos-legais", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const recursoSchema = z.object({
+        tipo: z.string().min(1, "Tipo é obrigatório"),
+        titulo: z.string().min(3, "Título deve ter pelo menos 3 caracteres"),
+        descricao: z.string().optional(),
+        conteudo: z.string().optional(),
+        url: z.string().url("URL inválida").optional(),
+        arquivo: z.string().optional(),
+        publicado: z.boolean().optional().default(true),
+        destacado: z.boolean().optional().default(false),
+        categoria_id: z.number().optional(),
+        criado_por: z.number().optional(),
+        tags: z.array(z.string()).optional(),
+        areas_direito: z.array(z.string()).optional(),
+        termo_busca: z.string().optional()
+      });
+
+      const validacao = recursoSchema.safeParse(req.body);
+      if (!validacao.success) {
+        return res.status(400).json({ error: validacao.error.errors });
+      }
+
+      // Definir o criador como o usuário autenticado se não for fornecido
+      const dadosRecurso = {
+        ...validacao.data,
+        criado_por: validacao.data.criado_por || req.user?.id
+      };
+
+      const recurso = await storage.createRecursoLegal(dadosRecurso);
+      res.status(201).json(recurso);
+    } catch (error) {
+      console.error("Erro ao criar recurso legal:", error);
+      res.status(500).json({ error: "Erro ao criar recurso legal." });
+    }
+  });
+
+  app.put("/api/recursos-legais/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+
+      const recursoSchema = z.object({
+        tipo: z.string().min(1, "Tipo é obrigatório").optional(),
+        titulo: z.string().min(3, "Título deve ter pelo menos 3 caracteres").optional(),
+        descricao: z.string().optional(),
+        conteudo: z.string().optional(),
+        url: z.string().url("URL inválida").optional(),
+        arquivo: z.string().optional(),
+        publicado: z.boolean().optional(),
+        destacado: z.boolean().optional(),
+        categoria_id: z.number().optional(),
+        relevancia: z.number().optional(),
+        tags: z.array(z.string()).optional(),
+        areas_direito: z.array(z.string()).optional(),
+        termo_busca: z.string().optional()
+      });
+
+      const validacao = recursoSchema.safeParse(req.body);
+      if (!validacao.success) {
+        return res.status(400).json({ error: validacao.error.errors });
+      }
+
+      const recurso = await storage.updateRecursoLegal(id, validacao.data);
+      if (!recurso) {
+        return res.status(404).json({ error: "Recurso não encontrado" });
+      }
+
+      res.status(200).json(recurso);
+    } catch (error) {
+      console.error(`Erro ao atualizar recurso legal ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao atualizar recurso legal." });
+    }
+  });
+
+  app.delete("/api/recursos-legais/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+
+      const resultado = await storage.deleteRecursoLegal(id);
+      if (!resultado) {
+        return res.status(404).json({ error: "Recurso não encontrado ou não pôde ser excluído" });
+      }
+
+      res.status(200).json({ success: true, message: "Recurso excluído com sucesso" });
+    } catch (error) {
+      console.error(`Erro ao excluir recurso legal ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao excluir recurso legal." });
+    }
+  });
+
+  // Rotas para recomendações
+  app.get("/api/recomendacoes/usuario/:usuarioId", async (req, res) => {
+    try {
+      const usuarioId = parseInt(req.params.usuarioId);
+      if (isNaN(usuarioId)) {
+        return res.status(400).json({ error: "ID de usuário inválido" });
+      }
+
+      // Se o usuário solicitar informações de outro usuário, verificar autorização
+      if (req.isAuthenticated() && req.user!.id !== usuarioId && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para acessar recomendações de outro usuário" });
+      }
+
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+      const offset = req.query.offset ? parseInt(req.query.offset as string) : 0;
+      
+      const recomendacoes = await storage.getRecomendacoesUsuario(usuarioId, limit, offset);
+      res.status(200).json(recomendacoes);
+    } catch (error) {
+      console.error(`Erro ao buscar recomendações para usuário ID ${req.params.usuarioId}:`, error);
+      res.status(500).json({ error: "Erro ao buscar recomendações." });
+    }
+  });
+
+  app.get("/api/recomendacoes/nao-vistas/:usuarioId", async (req, res) => {
+    try {
+      const usuarioId = parseInt(req.params.usuarioId);
+      if (isNaN(usuarioId)) {
+        return res.status(400).json({ error: "ID de usuário inválido" });
+      }
+
+      // Se o usuário solicitar informações de outro usuário, verificar autorização
+      if (req.isAuthenticated() && req.user!.id !== usuarioId && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para acessar recomendações de outro usuário" });
+      }
+
+      const recomendacoes = await storage.getRecomendacoesNaoVistas(usuarioId);
+      res.status(200).json(recomendacoes);
+    } catch (error) {
+      console.error(`Erro ao buscar recomendações não vistas para usuário ID ${req.params.usuarioId}:`, error);
+      res.status(500).json({ error: "Erro ao buscar recomendações não vistas." });
+    }
+  });
+
+  app.post("/api/recomendacoes/marcar-visualizada/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+
+      const recomendacao = await storage.marcarRecomendacaoComoVisualizada(id);
+      if (!recomendacao) {
+        return res.status(404).json({ error: "Recomendação não encontrada" });
+      }
+
+      // Verificar se o usuário tem permissão para marcar esta recomendação
+      if (recomendacao.usuario_id !== req.user!.id && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para modificar esta recomendação" });
+      }
+
+      res.status(200).json({ success: true, message: "Recomendação marcada como visualizada" });
+    } catch (error) {
+      console.error(`Erro ao marcar recomendação ID ${req.params.id} como visualizada:`, error);
+      res.status(500).json({ error: "Erro ao marcar recomendação como visualizada." });
+    }
+  });
+
+  // Rotas para geração de recomendações baseadas em IA
+  app.post("/api/recomendacoes/gerar-por-texto", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const { texto, quantidade = 3 } = req.body;
+      if (!texto) {
+        return res.status(400).json({ error: "Texto para análise não fornecido" });
+      }
+
+      const recomendacoes = await storage.gerarRecomendacoesPorContexto(texto, req.user!.id, quantidade);
+      res.status(200).json(recomendacoes);
+    } catch (error) {
+      console.error("Erro ao gerar recomendações por texto:", error);
+      res.status(500).json({ error: "Erro ao gerar recomendações baseadas no texto." });
+    }
+  });
+
+  app.post("/api/recomendacoes/gerar-por-conversa/:conversaId", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const conversaId = parseInt(req.params.conversaId);
+      if (isNaN(conversaId)) {
+        return res.status(400).json({ error: "ID de conversa inválido" });
+      }
+
+      const quantidade = req.body.quantidade || 3;
+      
+      const recomendacoes = await storage.gerarRecomendacoesPorConversa(conversaId, quantidade);
+      res.status(200).json(recomendacoes);
+    } catch (error) {
+      console.error(`Erro ao gerar recomendações para conversa ID ${req.params.conversaId}:`, error);
+      res.status(500).json({ error: "Erro ao gerar recomendações baseadas na conversa." });
+    }
+  });
+
+  app.post("/api/recomendacoes/gerar-por-processo/:processoId", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const processoId = parseInt(req.params.processoId);
+      if (isNaN(processoId)) {
+        return res.status(400).json({ error: "ID de processo inválido" });
+      }
+
+      const quantidade = req.body.quantidade || 3;
+      
+      const recomendacoes = await storage.gerarRecomendacoesPorProcesso(processoId, quantidade);
+      res.status(200).json(recomendacoes);
+    } catch (error) {
+      console.error(`Erro ao gerar recomendações para processo ID ${req.params.processoId}:`, error);
+      res.status(500).json({ error: "Erro ao gerar recomendações baseadas no processo." });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

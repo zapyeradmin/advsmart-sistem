@@ -1705,17 +1705,54 @@ export class DatabaseStorage implements IStorage {
         throw new Error(`Processo ID ${processoId} não encontrado`);
       }
       
-      // 2. Extrair elementos relevantes do processo para busca
+      // 2. Buscar IDs de referências relacionadas ao processo
+      const [dadosGrupoAcao] = await db
+        .select({ nome: grupoAcao.nome })
+        .from(grupoAcao)
+        .where(eq(grupoAcao.id, processo.grupo_acao_id || 0))
+        .limit(1);
+
+      const [dadosEspecie] = await db
+        .select({ nome: especie.nome })
+        .from(especie)
+        .where(eq(especie.id, processo.especie_id || 0))
+        .limit(1);
+
+      const [dadosTipoAcao] = await db
+        .select({ nome: tipoAcao.nome })
+        .from(tipoAcao)
+        .where(eq(tipoAcao.id, processo.tipo_acao_id || 0))
+        .limit(1);
+
+      const [dadosFase] = await db
+        .select({ nome: fase.nome })
+        .from(fase)
+        .where(eq(fase.id, processo.fase_id || 0))
+        .limit(1);
+
+      const [dadosEtapa] = await db
+        .select({ nome: etapa.nome })
+        .from(etapa)
+        .where(eq(etapa.id, processo.etapa_id || 0))
+        .limit(1);
+      
+      // 3. Extrair elementos relevantes do processo para busca
       const frasesBusca: string[] = [];
       
       // Adicionar elementos do processo que são relevantes para busca
-      if (processo.grupo_acao) frasesBusca.push(`grupo de ação ${processo.grupo_acao}`);
-      if (processo.especie) frasesBusca.push(`espécie ${processo.especie}`);
-      if (processo.tipo_acao) frasesBusca.push(`tipo de ação ${processo.tipo_acao}`);
-      if (processo.fase) frasesBusca.push(`fase ${processo.fase}`);
-      if (processo.etapa) frasesBusca.push(`etapa ${processo.etapa}`);
+      if (dadosGrupoAcao?.nome) frasesBusca.push(`grupo de ação ${dadosGrupoAcao.nome}`);
+      if (dadosEspecie?.nome) frasesBusca.push(`espécie ${dadosEspecie.nome}`);
+      if (dadosTipoAcao?.nome) frasesBusca.push(`tipo de ação ${dadosTipoAcao.nome}`);
+      if (dadosFase?.nome) frasesBusca.push(`fase ${dadosFase.nome}`);
+      if (dadosEtapa?.nome) frasesBusca.push(`etapa ${dadosEtapa.nome}`);
       
-      // 3. Buscar recursos relacionados às frases extraídas
+      // Se não houver frases específicas, usar dados básicos do processo
+      if (frasesBusca.length === 0) {
+        if (processo.numero_cnj) frasesBusca.push(`processo ${processo.numero_cnj}`);
+        if (processo.descricao) frasesBusca.push(processo.descricao);
+      }
+      
+      // 4. Buscar recursos relacionados às frases extraídas
       let recursos: RecursoLegal[] = [];
       
       for (const frase of frasesBusca) {
@@ -1732,30 +1769,55 @@ export class DatabaseStorage implements IStorage {
         }
       }
       
-      // 4. Ordenar recursos por relevância e limitar à quantidade solicitada
-      recursos.sort((a, b) => b.relevancia - a.relevancia);
+      // 5. Ordenar recursos por relevância e limitar à quantidade solicitada
+      recursos.sort((a, b) => (b.relevancia || 0) - (a.relevancia || 0));
       recursos = recursos.slice(0, quantidade);
       
-      // 5. Criar recomendações para cada recurso encontrado
+      // 6. Criar recomendações para cada recurso encontrado
       const recomendacoes: RecursoRecomendado[] = [];
       
       // Verificar se o processo tem advogado associado
       if (!processo.advogado_responsavel_id) {
-        return [];
-      }
-      
-      for (const recurso of recursos) {
-        try {
-          const recomendacao = await this.criarRecomendacao(
-            processo.advogado_responsavel_id,
-            recurso.id,
-            `Recomendado com base no processo judicial ${processo.numero_cnj || processoId}`,
-            undefined,
-            processoId
-          );
-          recomendacoes.push(recomendacao);
-        } catch (error) {
-          console.error(`Erro ao criar recomendação para o recurso ID ${recurso.id}:`, error);
+        // Se não tiver, usar o primeiro administrador
+        const [admin] = await db
+          .select()
+          .from(users)
+          .where(eq(users.papel, 'administrador'))
+          .limit(1);
+          
+        if (!admin) {
+          return [];
+        }
+        
+        for (const recurso of recursos) {
+          try {
+            const recomendacao = await this.criarRecomendacao(
+              admin.id,
+              recurso.id,
+              `Recomendado com base no processo judicial ${processo.numero_cnj || processoId}`,
+              undefined,
+              processoId
+            );
+            recomendacoes.push(recomendacao);
+          } catch (error) {
+            console.error(`Erro ao criar recomendação para o recurso ID ${recurso.id}:`, error);
+          }
+        }
+      } else {
+        // Se tiver advogado responsável, usar ele
+        for (const recurso of recursos) {
+          try {
+            const recomendacao = await this.criarRecomendacao(
+              processo.advogado_responsavel_id,
+              recurso.id,
+              `Recomendado com base no processo judicial ${processo.numero_cnj || processoId}`,
+              undefined,
+              processoId
+            );
+            recomendacoes.push(recomendacao);
+          } catch (error) {
+            console.error(`Erro ao criar recomendação para o recurso ID ${recurso.id}:`, error);
+          }
         }
       }
       
