@@ -121,10 +121,21 @@ export function AndamentoForm({ processoId, andamento, onSuccess }: AndamentoFor
   const {
     data: advogados = [],
     isLoading: advogadosLoading,
-  } = useQuery<{id: number, nome_completo: string}[]>({
+    refetch: refetchAdvogados,
+  } = useQuery<{id: number, nome_completo: string, papel: string}[]>({
     queryKey: ['/api/referencias/advogados'],
     queryFn: getQueryFn({ on401: "throw" }),
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
+    refetchOnReconnect: true,
   });
+  
+  // Forçar refetch dos advogados quando o componente é montado
+  useEffect(() => {
+    // Invalidar o cache para garantir que temos os dados mais recentes
+    queryClient.invalidateQueries({ queryKey: ['/api/referencias/advogados'] });
+    refetchAdvogados();
+  }, [refetchAdvogados]);
   
   // Mutation para criar/atualizar andamento
   const mutation = useMutation({
