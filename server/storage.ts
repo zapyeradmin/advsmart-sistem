@@ -27,6 +27,7 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  hashPassword(password: string): Promise<string>;
   
   // Clientes Pessoa Física
   getClientePF(id: number): Promise<ClientePF | undefined>;
@@ -124,6 +125,10 @@ export class DatabaseStorage implements IStorage {
     
     const [user] = await db.insert(users).values(userWithDefaults).returning();
     return user;
+  }
+  
+  async hashPassword(password: string): Promise<string> {
+    return hashPassword(password);
   }
   
   // Implementação de métodos para clientes pessoa física

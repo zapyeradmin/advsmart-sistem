@@ -333,8 +333,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Hash da senha usando a função do auth.ts
-      const { hashPassword } = await import("./auth");
-      const hashedPassword = await hashPassword(password);
+      const hashedPassword = await storage.hashPassword(password);
       
       // Criar o usuário
       const novoUsuario = await storage.createUser({
