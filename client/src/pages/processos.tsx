@@ -79,7 +79,9 @@ function ProcessoListItem({ id, numero, tipo, tipoProcesso, cliente, dataInicio,
   };
 
   // Função para formatar o tipo de processo para exibição
-  const formatTipoProcesso = (tipo: string) => {
+  const formatTipoProcesso = (tipo: string | undefined) => {
+    if (!tipo) return "Não definido";
+    
     switch (tipo.toLowerCase()) {
       case "processo":
         return "Processo Regular";
@@ -309,6 +311,31 @@ export default function ProcessosPage() {
     const status = determinarStatus(processo.fase_id);
     return status === "Concluído";
   });
+  
+  // Função para gerar props do componente ProcessoListItem
+  const getProcessoListItemProps = (processo: any, status: string, dataFormatada: string): ProcessoListItemProps => {
+    // Determinar o valor total da causa - usar valor_total_causa se disponível, caso contrário usa valor_causa
+    const valorTotalProcesso = processo.valor_total_causa ? 
+      (typeof processo.valor_total_causa === 'string' ? 
+        parseFloat(processo.valor_total_causa) : 
+        Number(processo.valor_total_causa)) 
+      : processo.valor_causa || 0;
+    
+    return {
+      id: processo.id,
+      numero: processo.numero_cnj || "Sem número CNJ",
+      tipo: getEspecieNome(processo.especie_id) || processo.tipo_processo,
+      tipoProcesso: processo.tipo_processo || "Processo",
+      cliente: getClienteNome(processo),
+      dataInicio: dataFormatada,
+      fase: getFaseNome(processo.fase_id) || "Sem fase",
+      etapa: getEtapaNome(processo.etapa_id) || "Não definida",
+      progresso: calcularProgresso(processo.fase_id),
+      valorCausa: valorTotalProcesso,
+      advogadoResponsavel: processo.advogado_responsavel || "Não informado",
+      status: status
+    };
+  };
   
   // Calcular valores totais para os cards de resumo
   const totalValorCausas = processosFiltrados?.reduce((acc: number, processo: any) => {
