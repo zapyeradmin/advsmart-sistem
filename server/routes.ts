@@ -958,6 +958,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
+      // Garantir que especie_detalhada_id seja um valor válido (não 0)
+      if (dadosAtualizados.especie_detalhada_id !== undefined) {
+        // Se é 0 ou string "0", definir como null
+        if (dadosAtualizados.especie_detalhada_id === 0 || dadosAtualizados.especie_detalhada_id === "0") {
+          dadosAtualizados.especie_detalhada_id = null;
+        } else if (typeof dadosAtualizados.especie_detalhada_id === 'string') {
+          // Converter string para número
+          dadosAtualizados.especie_detalhada_id = parseInt(dadosAtualizados.especie_detalhada_id);
+        }
+      }
+      
+      // Garantir que advogado_responsavel_id seja um valor válido (não 0)
+      if (dadosAtualizados.advogado_responsavel_id !== undefined) {
+        // Se é 0 ou string "0", definir como null
+        if (dadosAtualizados.advogado_responsavel_id === 0 || dadosAtualizados.advogado_responsavel_id === "0") {
+          dadosAtualizados.advogado_responsavel_id = null;
+        } else if (typeof dadosAtualizados.advogado_responsavel_id === 'string') {
+          // Converter string para número
+          dadosAtualizados.advogado_responsavel_id = parseInt(dadosAtualizados.advogado_responsavel_id);
+        }
+      }
+      
       // Verificar se está tentando atualizar o número CNJ para um valor já existente
       if (dadosAtualizados.numero_cnj !== undefined && 
           dadosAtualizados.numero_cnj !== null && 

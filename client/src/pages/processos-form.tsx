@@ -789,6 +789,7 @@ export default function ProcessoForm() {
                               <Input
                                 placeholder="Ex: 3ª Vara Cível"
                                 {...field}
+                                value={field.value || ""}
                               />
                             </FormControl>
                             <FormMessage />
@@ -806,6 +807,7 @@ export default function ProcessoForm() {
                               <Input
                                 placeholder="Ex: São Paulo"
                                 {...field}
+                                value={field.value || ""}
                               />
                             </FormControl>
                             <FormMessage />
