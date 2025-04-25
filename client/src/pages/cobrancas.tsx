@@ -167,7 +167,7 @@ type PagamentoFormValues = z.infer<typeof pagamentoSchema>;
 
 export default function CobrancasPage() {
   const { toast } = useToast();
-  const [, navigate] = useLocation();
+  const [location, navigate] = useLocation();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [sorting, setSorting] = useState({ field: "dataVencimento", order: "asc" });
@@ -178,6 +178,8 @@ export default function CobrancasPage() {
   const [isConfirmingPagamento, setIsConfirmingPagamento] = useState(false);
   const [showComprovante, setShowComprovante] = useState(false);
   const [currentTab, setCurrentTab] = useState("todas");
+  const [showDetalhesFatura, setShowDetalhesFatura] = useState(false);
+  const [processoIdFromUrl, setProcessoIdFromUrl] = useState<number | null>(null);
 
   // Buscar processos
   const {
@@ -369,8 +371,35 @@ export default function CobrancasPage() {
     
     // Executar a função assíncrona
     gerarFaturas();
+    
+    // Verificar se há um ID de processo na URL e abrir a fatura correspondente
+    const urlParams = new URLSearchParams(window.location.search);
+    const processoParam = urlParams.get('processo');
+    
+    if (processoParam) {
+      const processoId = parseInt(processoParam);
+      if (!isNaN(processoId)) {
+        setProcessoIdFromUrl(processoId);
+      }
+    }
   }, [processos]);
 
+  // Efeito para abrir detalhes da fatura quando houver processoId na URL
+  useEffect(() => {
+    if (processoIdFromUrl && faturas.length > 0) {
+      // Procurar a fatura correspondente ao processo
+      const fatura = faturas.find(f => f.processoId === processoIdFromUrl);
+      if (fatura) {
+        setSelectedFatura(fatura);
+        setShowDetalhesFatura(true);
+        // Limpar o parâmetro do URL para não reabrir automaticamente se a página for recarregada
+        setProcessoIdFromUrl(null);
+        // Também podemos limpar a URL sem recarregar a página
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+  }, [processoIdFromUrl, faturas]);
+  
   // Filtrar e ordenar faturas
   const filteredFaturas = useMemo(() => {
     let result = [...faturas];

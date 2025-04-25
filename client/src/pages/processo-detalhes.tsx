@@ -657,7 +657,10 @@ export default function ProcessoDetalhes() {
                   </div>
                   
                   <div className="pt-4">
-                    <Button variant="outline">
+                    <Button 
+                      variant="outline"
+                      onClick={() => navigate(`/cobrancas?processo=${processo.id}`)}
+                    >
                       Registrar Novo Pagamento
                     </Button>
                   </div>
