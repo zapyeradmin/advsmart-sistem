@@ -315,7 +315,10 @@ export default function CobrancasPage() {
           const vencimento = new Date(dataVencimento);
           
           let status: "emdia" | "paga" | "vencida" = "emdia";
-          if (dataPagamento) {
+          
+          // Verificar se tem um pagamento confirmado
+          if (dataPagamento && pagamento) {
+            // Só marcar como paga se houver um registro real na tabela de pagamentos
             status = "paga";
             totalPago += valor;
           } else if (vencimento < hoje) {
