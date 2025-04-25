@@ -385,7 +385,12 @@ export type InsertAndamento = z.infer<typeof insertAndamentoSchema>;
 export type User = typeof users.$inferSelect;
 export type ClientePF = typeof clientesPF.$inferSelect;
 export type ClientePJ = typeof clientesPJ.$inferSelect;
-export type Processo = typeof processos.$inferSelect;
+export type ProcessoBase = typeof processos.$inferSelect;
+// Tipo Processo ampliado com propriedades dinâmicas para a UI
+export type Processo = ProcessoBase & {
+  cliente_nome?: string;
+  advogado_responsavel?: string;
+};
 export type Pagamento = typeof pagamentos.$inferSelect;
 export type Andamento = typeof andamentoProcesso.$inferSelect;
 export type TipoAndamento = typeof tipoAndamento.$inferSelect;

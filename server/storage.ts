@@ -265,7 +265,38 @@ export class DatabaseStorage implements IStorage {
   async getProcesso(id: number): Promise<Processo | undefined> {
     try {
       const [processo] = await db.select().from(processos).where(eq(processos.id, id));
-      return processo || undefined;
+      
+      if (!processo) return undefined;
+      
+      let clienteNome = '';
+      let advogadoResponsavel = '';
+      
+      // Buscar nome do cliente com base no tipo (PF ou PJ)
+      if (processo.cliente_tipo === 'PF' && processo.cliente_id) {
+        const clientePF = await this.getClientePF(processo.cliente_id);
+        if (clientePF) {
+          clienteNome = clientePF.nome_completo;
+        }
+      } else if (processo.cliente_tipo === 'PJ' && processo.cliente_id) {
+        const clientePJ = await this.getClientePJ(processo.cliente_id);
+        if (clientePJ) {
+          clienteNome = clientePJ.razao_social;
+        }
+      }
+      
+      // Buscar nome do advogado responsável
+      if (processo.advogado_responsavel_id) {
+        const advogado = await this.getUser(processo.advogado_responsavel_id);
+        if (advogado) {
+          advogadoResponsavel = advogado.nome_completo || advogado.username;
+        }
+      }
+      
+      return {
+        ...processo,
+        cliente_nome: clienteNome,
+        advogado_responsavel: advogadoResponsavel
+      };
     } catch (error) {
       console.error("Erro ao buscar processo:", error);
       return undefined;
@@ -275,7 +306,11 @@ export class DatabaseStorage implements IStorage {
   async getProcessoByCNJ(numeroCNJ: string): Promise<Processo | undefined> {
     try {
       const [processo] = await db.select().from(processos).where(eq(processos.numero_cnj, numeroCNJ));
-      return processo || undefined;
+      
+      if (!processo) return undefined;
+      
+      // Buscar o processo completo com as informações de cliente e advogado
+      return this.getProcesso(processo.id);
     } catch (error) {
       console.error("Erro ao buscar processo por número CNJ:", error);
       return undefined;
@@ -284,7 +319,42 @@ export class DatabaseStorage implements IStorage {
   
   async getAllProcessos(): Promise<Processo[]> {
     try {
-      return await db.select().from(processos).orderBy(desc(processos.id));
+      const result = await db.select().from(processos).orderBy(desc(processos.id));
+      
+      // Processar cada processo para adicionar informações complementares
+      const processosCompletos = await Promise.all(result.map(async (processo) => {
+        let clienteNome = '';
+        let advogadoResponsavel = '';
+        
+        // Buscar nome do cliente com base no tipo (PF ou PJ)
+        if (processo.cliente_tipo === 'PF' && processo.cliente_id) {
+          const clientePF = await this.getClientePF(processo.cliente_id);
+          if (clientePF) {
+            clienteNome = clientePF.nome_completo;
+          }
+        } else if (processo.cliente_tipo === 'PJ' && processo.cliente_id) {
+          const clientePJ = await this.getClientePJ(processo.cliente_id);
+          if (clientePJ) {
+            clienteNome = clientePJ.razao_social;
+          }
+        }
+        
+        // Buscar nome do advogado responsável
+        if (processo.advogado_responsavel_id) {
+          const advogado = await this.getUser(processo.advogado_responsavel_id);
+          if (advogado) {
+            advogadoResponsavel = advogado.nome_completo || advogado.username;
+          }
+        }
+        
+        return {
+          ...processo,
+          cliente_nome: clienteNome,
+          advogado_responsavel: advogadoResponsavel
+        };
+      }));
+      
+      return processosCompletos;
     } catch (error) {
       console.error("Erro ao listar processos:", error);
       return [];
