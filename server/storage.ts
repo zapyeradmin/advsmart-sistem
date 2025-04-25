@@ -1,8 +1,10 @@
 import { 
   users, clientesPF, clientesPJ, processos, andamentoProcesso, tipoAndamento, 
   faturamentos, pagamentos, formaPagamento, opcaoBancariaRecebimento, destino,
+  conversasIA,
   type User, type InsertUser, type ClientePF, type ClientePJ, type Processo, 
-  type Andamento, type TipoAndamento, type InsertAndamento, type Faturamento, type Pagamento
+  type Andamento, type TipoAndamento, type InsertAndamento, type Faturamento, type Pagamento,
+  type ConversaIA
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, isNull, isNotNull, desc, or, asc, sql } from "drizzle-orm";
@@ -76,6 +78,21 @@ export interface IStorage {
   
   // Pagamentos
   getPagamentosByProcessoId(processoId: number): Promise<Pagamento[]>;
+  
+  // Assistente IA
+  salvarConversaIA(
+    usuarioId: number | null, 
+    pergunta: string, 
+    resposta: string, 
+    areaDireito?: string, 
+    tags?: string[]
+  ): Promise<ConversaIA>;
+  getConversasIA(limit?: number, offset?: number): Promise<ConversaIA[]>;
+  getConversasIAByUsuario(usuarioId: number, limit?: number, offset?: number): Promise<ConversaIA[]>;
+  getConversasIAByAreaDireito(areaDireito: string, limit?: number, offset?: number): Promise<ConversaIA[]>;
+  registrarFeedbackConversa(conversaId: number, feedback: 1 | 0 | -1): Promise<boolean>;
+  getAreasDireitoPopulares(): Promise<{area: string, count: number}[]>;
+  getTagsPopulares(): Promise<{tag: string, count: number}[]>;
   
   // Armazenamento de sessão
   sessionStore: any;
@@ -816,6 +833,132 @@ export class DatabaseStorage implements IStorage {
       return result;
     } catch (error) {
       console.error(`Erro ao buscar pagamentos do processo #${processoId}:`, error);
+      return [];
+    }
+  }
+
+  // Implementação dos métodos para o Assistente IA
+  async salvarConversaIA(
+    usuarioId: number | null, 
+    pergunta: string, 
+    resposta: string, 
+    areaDireito?: string, 
+    tags?: string[]
+  ): Promise<ConversaIA> {
+    try {
+      const [conversa] = await db.insert(conversasIA).values({
+        usuario_id: usuarioId,
+        pergunta,
+        resposta,
+        area_direito: areaDireito,
+        tags: tags,
+        feedback: null,
+      }).returning();
+      
+      return conversa;
+    } catch (error) {
+      console.error("Erro ao salvar conversa do assistente IA:", error);
+      throw error;
+    }
+  }
+
+  async getConversasIA(limit: number = 100, offset: number = 0): Promise<ConversaIA[]> {
+    try {
+      const conversas = await db
+        .select()
+        .from(conversasIA)
+        .orderBy(desc(conversasIA.timestamp))
+        .limit(limit)
+        .offset(offset);
+      
+      return conversas;
+    } catch (error) {
+      console.error("Erro ao buscar conversas do assistente IA:", error);
+      return [];
+    }
+  }
+
+  async getConversasIAByUsuario(usuarioId: number, limit: number = 100, offset: number = 0): Promise<ConversaIA[]> {
+    try {
+      const conversas = await db
+        .select()
+        .from(conversasIA)
+        .where(eq(conversasIA.usuario_id, usuarioId))
+        .orderBy(desc(conversasIA.timestamp))
+        .limit(limit)
+        .offset(offset);
+      
+      return conversas;
+    } catch (error) {
+      console.error("Erro ao buscar conversas do assistente IA por usuário:", error);
+      return [];
+    }
+  }
+
+  async getConversasIAByAreaDireito(areaDireito: string, limit: number = 100, offset: number = 0): Promise<ConversaIA[]> {
+    try {
+      const conversas = await db
+        .select()
+        .from(conversasIA)
+        .where(eq(conversasIA.area_direito, areaDireito))
+        .orderBy(desc(conversasIA.timestamp))
+        .limit(limit)
+        .offset(offset);
+      
+      return conversas;
+    } catch (error) {
+      console.error("Erro ao buscar conversas do assistente IA por área do direito:", error);
+      return [];
+    }
+  }
+
+  async registrarFeedbackConversa(conversaId: number, feedback: 1 | 0 | -1): Promise<boolean> {
+    try {
+      await db
+        .update(conversasIA)
+        .set({ feedback })
+        .where(eq(conversasIA.id, conversaId));
+      
+      return true;
+    } catch (error) {
+      console.error("Erro ao registrar feedback para conversa:", error);
+      return false;
+    }
+  }
+
+  async getAreasDireitoPopulares(): Promise<{area: string, count: number}[]> {
+    try {
+      // Usando SQL bruto para consultas de agregação mais complexas
+      const result = await db.execute(sql`
+        SELECT area_direito as area, COUNT(*) as count 
+        FROM conversas_ia 
+        WHERE area_direito IS NOT NULL 
+        GROUP BY area_direito 
+        ORDER BY count DESC
+        LIMIT 10
+      `);
+      
+      return result.rows as {area: string, count: number}[];
+    } catch (error) {
+      console.error("Erro ao buscar áreas de direito populares:", error);
+      return [];
+    }
+  }
+
+  async getTagsPopulares(): Promise<{tag: string, count: number}[]> {
+    try {
+      // Usando SQL bruto para consultas com arrays
+      const result = await db.execute(sql`
+        SELECT tag, COUNT(*) as count 
+        FROM conversas_ia, unnest(tags) as tag 
+        GROUP BY tag 
+        ORDER BY count DESC
+        LIMIT 20
+      `);
+      
+      return result.rows as {tag: string, count: number}[];
+    } catch (error) {
+      console.error("Erro ao buscar tags populares:", error);
       return [];
     }
   }

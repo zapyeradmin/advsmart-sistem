@@ -426,7 +426,20 @@ export type Processo = ProcessoBase & {
   advogado_responsavel?: string;
   faturamento_id?: number; // ID do faturamento associado (caso exista)
 };
+// Tabela para armazenar histórico de conversas do assistente IA
+export const conversasIA = pgTable("conversas_ia", {
+  id: serial("id").primaryKey(),
+  usuario_id: integer("usuario_id").references(() => users.id),
+  pergunta: text("pergunta").notNull(),
+  resposta: text("resposta").notNull(),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+  feedback: integer("feedback"), // 1 (positivo), 0 (neutro), -1 (negativo)
+  area_direito: varchar("area_direito", { length: 100 }),
+  tags: text("tags").array(),
+});
+
 export type Pagamento = typeof pagamentos.$inferSelect;
 export type Faturamento = typeof faturamentos.$inferSelect;
 export type Andamento = typeof andamentoProcesso.$inferSelect;
 export type TipoAndamento = typeof tipoAndamento.$inferSelect;
+export type ConversaIA = typeof conversasIA.$inferSelect;
