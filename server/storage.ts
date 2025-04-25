@@ -731,9 +731,10 @@ export class DatabaseStorage implements IStorage {
           data_vencimento: dataHoje, // Usar a data atual caso não tenha uma data de vencimento
           data_pagamento: dataHoje,
           situacao: "Quitada",
-          forma_pagamento_id: Number(dados.formaPagamentoId || 0),
-          destino_id: Number(dados.destinoId || 0),
-          opcao_bancaria_recebimento_id: Number(dados.opcaoBancariaId || 0),
+          forma_pagamento_id: Number(dados.formaPagamentoId || null),
+          // Use null em vez de 0 para os campos de chave estrangeira que podem ser nulos
+          destino_id: null,
+          opcao_bancaria_recebimento_id: Number(dados.opcaoBancariaId || null),
           comprovante: dados.comprovante || null,
           anotacoes: `pago em ${dataHoje.replace(/-/g, '/')} `
         };
