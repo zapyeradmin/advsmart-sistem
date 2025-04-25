@@ -123,7 +123,7 @@ interface Fatura {
   dataEmissao: string;
   dataVencimento: string;
   valorTotal: number;
-  status: "pendente" | "paga" | "vencida" | "parcial";
+  status: "emdia" | "paga" | "vencida" | "parcial";
   parcelas: Parcela[];
 }
 
@@ -132,7 +132,7 @@ interface Parcela {
   dataVencimento: string;
   dataPagamento: string | null;
   valor: number;
-  status: "pendente" | "paga" | "vencida";
+  status: "emdia" | "paga" | "vencida";
 }
 
 interface TipoPagamento {
@@ -288,7 +288,7 @@ export default function CobrancasPage() {
       
       if (parcelas.length > 0) {
         // Determinar status geral da fatura
-        let status: "pendente" | "paga" | "vencida" | "parcial" = "pendente";
+        let status: "emdia" | "paga" | "vencida" | "parcial" = "emdia";
         const temVencida = parcelas.some(p => p.status === "vencida");
         const todasPagas = parcelas.every(p => p.status === "paga");
         const algumaPaga = parcelas.some(p => p.status === "paga");
@@ -339,7 +339,7 @@ export default function CobrancasPage() {
     
     // Aplicar filtro de aba
     if (currentTab === "pendentes") {
-      result = result.filter((fatura) => fatura.status === "pendente" || fatura.status === "parcial");
+      result = result.filter((fatura) => fatura.status === "emdia" || fatura.status === "parcial");
     } else if (currentTab === "vencidas") {
       result = result.filter((fatura) => fatura.status === "vencida");
     } else if (currentTab === "pagas") {
@@ -602,12 +602,12 @@ export default function CobrancasPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-3xl font-bold text-yellow-500">
-                  {faturas.filter(f => f.status === "pendente" || f.status === "parcial").length}
+                  {faturas.filter(f => f.status === "emdia" || f.status === "parcial").length}
                 </div>
                 <p className="text-muted-foreground text-sm">
                   {formatCurrency(
                     faturas
-                      .filter(f => f.status === "pendente" || f.status === "parcial")
+                      .filter(f => f.status === "emdia" || f.status === "parcial")
                       .reduce((acc, f) => acc + f.valorTotal, 0)
                   )}
                 </p>
@@ -672,7 +672,7 @@ export default function CobrancasPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="todos">Todos os status</SelectItem>
-                    <SelectItem value="pendente">Pendentes</SelectItem>
+                    <SelectItem value="emdia">Em dia</SelectItem>
                     <SelectItem value="parcial">Pagamento Parcial</SelectItem>
                     <SelectItem value="vencida">Vencidas</SelectItem>
                     <SelectItem value="paga">Pagas</SelectItem>
