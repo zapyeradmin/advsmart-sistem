@@ -600,6 +600,9 @@ export default function CobrancasPage() {
         return f;
       });
       
+      // Atualizar o estado local com as faturas atualizadas
+      setFaturas(faturasAtualizadas);
+      
       // Recarregar a página para a aba "pagas" se todas as parcelas foram pagas
       if (selectedFatura?.status === "paga") {
         setCurrentTab("pagas");
