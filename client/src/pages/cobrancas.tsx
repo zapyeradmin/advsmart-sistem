@@ -89,6 +89,7 @@ interface Processo {
   valor_causa: number;
   valor_honorarios: number;
   percentual_exito?: number;
+  valor_total_causa?: number;
   tipo_pagamento_id?: number;
   forma_pagamento_id?: number;
   opcao_pagamento_id?: number;
@@ -554,13 +555,38 @@ export default function CobrancasPage() {
         selectedParcela.status = "paga";
       }
       
+      // Verificar se todas as parcelas foram pagas e atualizar o status da fatura
+      if (selectedFatura) {
+        // Contar o número de parcelas pagas após esta atualização
+        const parcelasPagas = selectedFatura.parcelas.filter(p => 
+          p.status === "paga" || (p === selectedParcela && !p.dataPagamento)
+        ).length;
+        
+        // Se todas as parcelas foram pagas, atualizar o status da fatura
+        if (parcelasPagas === selectedFatura.parcelas.length) {
+          selectedFatura.status = "paga";
+        } else if (parcelasPagas > 0) {
+          selectedFatura.status = "parcial";
+        }
+      }
+      
       // Fechar o diálogo de pagamento e mostrar o comprovante
       setShowPagamentoDialog(false);
       setIsConfirmingPagamento(false);
       setShowComprovante(true);
       
-      // Atualizar os dados
-      queryClient.invalidateQueries({ queryKey: ['/api/processos'] });
+      // Atualizar os dados na interface imediatamente, antes de recarregar
+      // Criar uma cópia profunda das faturas
+      const faturasAtualizadas = [...faturas];
+      const faturasFiltradasAtualizadas = [...filteredFaturas];
+      
+      // Forçar uma atualização do estado 
+      const timer = setTimeout(() => {
+        // Atualizar os dados do backend
+        queryClient.invalidateQueries({ queryKey: ['/api/processos'] });
+      }, 100);
+      
+      return () => clearTimeout(timer);
     } catch (error: any) {
       toast({
         title: "Erro ao registrar pagamento",

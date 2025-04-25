@@ -1453,25 +1453,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Atualizar pagamento na tabela de pagamentos se ela existir
       try {
         const { db } = await import("./db");
-        const pagamentos = await db.query.pagamentos.findMany({
-          where: (pagamentos, { and, eq }) => and(
+        const { pagamentos } = await import("@shared/schema");
+        const { and, eq } = await import("drizzle-orm");
+        
+        // Verificar se existem pagamentos para a parcela
+        const pgmts = await db.select().from(pagamentos).where(
+          and(
             eq(pagamentos.processo_id, processoId),
             eq(pagamentos.numero_parcela, parseInt(parcelaNumero))
           )
-        });
+        );
         
-        if (pagamentos.length > 0) {
-          await db.update(db.pagamentos)
+        // Se existirem, atualizar o registro
+        if (pgmts.length > 0) {
+          await db.update(pagamentos)
             .set({
               data_pagamento: dataAtual,
               situacao: "Quitada",
               forma_pagamento_id: parseInt(formaPagamentoId),
               opcao_bancaria_recebimento_id: parseInt(opcaoBancariaId)
             })
-            .where(({ and, eq }) => and(
-              eq(db.pagamentos.processo_id, processoId),
-              eq(db.pagamentos.numero_parcela, parseInt(parcelaNumero))
-            ));
+            .where(
+              and(
+                eq(pagamentos.processo_id, processoId),
+                eq(pagamentos.numero_parcela, parseInt(parcelaNumero))
+              )
+            );
+            
+          console.log(`Pagamento da parcela ${parcelaNumero} do processo ${processoId} atualizado com sucesso!`);
+        } else {
+          console.log(`Não foi encontrado registro de pagamento para a parcela ${parcelaNumero} do processo ${processoId}.`);
         }
       } catch (dbError) {
         console.error("Erro ao atualizar na tabela de pagamentos:", dbError);
