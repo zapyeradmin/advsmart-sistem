@@ -1353,7 +1353,11 @@ export default function CobrancasPage() {
                                               variant="outline"
                                               size="sm"
                                               className="gap-1"
-                                              onClick={() => gerarComprovantePagamento(fatura, parcela)}
+                                              onClick={() => {
+                                                setSelectedFatura(fatura);
+                                                setSelectedParcela(parcela);
+                                                generatePDF();
+                                              }}
                                             >
                                               <Receipt className="h-3 w-3" />
                                               Comprovante
