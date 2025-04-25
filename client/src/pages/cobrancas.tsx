@@ -824,9 +824,9 @@ export default function CobrancasPage() {
             <Tabs defaultValue="todas" value={currentTab} onValueChange={setCurrentTab}>
               <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="todas">Todas</TabsTrigger>
-                <TabsTrigger value="pendentes">Pendentes</TabsTrigger>
+                <TabsTrigger value="pendentes">Em andamento</TabsTrigger>
                 <TabsTrigger value="vencidas">Vencidas</TabsTrigger>
-                <TabsTrigger value="pagas">Pagas</TabsTrigger>
+                <TabsTrigger value="pagas">Finalizados</TabsTrigger>
               </TabsList>
               
               <TabsContent value="todas" className="mt-6">
