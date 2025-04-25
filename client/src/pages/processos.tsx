@@ -287,31 +287,6 @@ export default function ProcessosPage() {
     return "Aguardando";
   };
   
-  // Funções para filtrar processos por status
-  const processosFiltrados = processos?.filter((processo: any) => {
-    if (searchTerm) {
-      return processo.numero_cnj?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-             getClienteNome(processo).toLowerCase().includes(searchTerm.toLowerCase()) ||
-             getEspecieNome(processo.especie_id)?.toLowerCase().includes(searchTerm.toLowerCase());
-    }
-    return true;
-  });
-  
-  const processosEmAndamento = processosFiltrados?.filter((processo: any) => {
-    const status = determinarStatus(processo.fase_id);
-    return status === "Em andamento" || status === "Fase Final";
-  });
-  
-  const processosAguardando = processosFiltrados?.filter((processo: any) => {
-    const status = determinarStatus(processo.fase_id);
-    return status === "Aguardando";
-  });
-  
-  const processosConcluidos = processosFiltrados?.filter((processo: any) => {
-    const status = determinarStatus(processo.fase_id);
-    return status === "Concluído";
-  });
-  
   // Função para gerar props do componente ProcessoListItem
   const getProcessoListItemProps = (processo: any, status: string, dataFormatada: string): ProcessoListItemProps => {
     // Determinar o valor total da causa - usar valor_total_causa se disponível, caso contrário usa valor_causa
@@ -337,6 +312,31 @@ export default function ProcessosPage() {
     };
   };
   
+  // Funções para filtrar processos por status
+  const processosFiltrados = processos?.filter((processo: any) => {
+    if (searchTerm) {
+      return processo.numero_cnj?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+             getClienteNome(processo).toLowerCase().includes(searchTerm.toLowerCase()) ||
+             getEspecieNome(processo.especie_id)?.toLowerCase().includes(searchTerm.toLowerCase());
+    }
+    return true;
+  });
+  
+  const processosEmAndamento = processosFiltrados?.filter((processo: any) => {
+    const status = determinarStatus(processo.fase_id);
+    return status === "Em andamento" || status === "Fase Final";
+  });
+  
+  const processosAguardando = processosFiltrados?.filter((processo: any) => {
+    const status = determinarStatus(processo.fase_id);
+    return status === "Aguardando";
+  });
+  
+  const processosConcluidos = processosFiltrados?.filter((processo: any) => {
+    const status = determinarStatus(processo.fase_id);
+    return status === "Concluído";
+  });
+  
   // Calcular valores totais para os cards de resumo
   const totalValorCausas = processosFiltrados?.reduce((acc: number, processo: any) => {
     // Garantir que o valor seja um número, pois vem como string do backend
@@ -345,11 +345,8 @@ export default function ProcessosPage() {
         parseFloat(processo.valor_total_causa) : 
         Number(processo.valor_total_causa)) : 0;
     
-    console.log(`Processo ${processo.id}: Valor total da causa = ${valorTotalCausa}`);
     return acc + valorTotalCausa;
   }, 0) || 0;
-  
-  console.log('Valor total das causas calculado:', totalValorCausas);
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -518,15 +515,7 @@ export default function ProcessosPage() {
                             return (
                               <ProcessoListItem 
                                 key={processo.id}
-                                id={processo.id}
-                                numero={processo.numero_cnj || "Sem número CNJ"}
-                                tipo={getEspecieNome(processo.especie_id) || processo.tipo_processo}
-                                cliente={getClienteNome(processo)}
-                                dataInicio={dataFormatada}
-                                fase={getFaseNome(processo.fase_id) || "Sem fase"}
-                                progresso={calcularProgresso(processo.fase_id)}
-                                valorCausa={processo.valor_causa || 0}
-                                status={status}
+                                {...getProcessoListItemProps(processo, status, dataFormatada)}
                               />
                             );
                           })}
@@ -565,15 +554,7 @@ export default function ProcessosPage() {
                             return (
                               <ProcessoListItem 
                                 key={processo.id}
-                                id={processo.id}
-                                numero={processo.numero_cnj || "Sem número CNJ"}
-                                tipo={getEspecieNome(processo.especie_id) || processo.tipo_processo}
-                                cliente={getClienteNome(processo)}
-                                dataInicio={dataFormatada}
-                                fase={getFaseNome(processo.fase_id) || "Sem fase"}
-                                progresso={calcularProgresso(processo.fase_id)}
-                                valorCausa={processo.valor_causa || 0}
-                                status={status}
+                                {...getProcessoListItemProps(processo, status, dataFormatada)}
                               />
                             );
                           })}
@@ -612,15 +593,7 @@ export default function ProcessosPage() {
                             return (
                               <ProcessoListItem 
                                 key={processo.id}
-                                id={processo.id}
-                                numero={processo.numero_cnj || "Sem número CNJ"}
-                                tipo={getEspecieNome(processo.especie_id) || processo.tipo_processo}
-                                cliente={getClienteNome(processo)}
-                                dataInicio={dataFormatada}
-                                fase={getFaseNome(processo.fase_id) || "Sem fase"}
-                                progresso={calcularProgresso(processo.fase_id)}
-                                valorCausa={processo.valor_causa || 0}
-                                status={status}
+                                {...getProcessoListItemProps(processo, status, dataFormatada)}
                               />
                             );
                           })}
@@ -659,15 +632,7 @@ export default function ProcessosPage() {
                             return (
                               <ProcessoListItem 
                                 key={processo.id}
-                                id={processo.id}
-                                numero={processo.numero_cnj || "Sem número CNJ"}
-                                tipo={getEspecieNome(processo.especie_id) || processo.tipo_processo}
-                                cliente={getClienteNome(processo)}
-                                dataInicio={dataFormatada}
-                                fase={getFaseNome(processo.fase_id) || "Sem fase"}
-                                progresso={calcularProgresso(processo.fase_id)}
-                                valorCausa={processo.valor_causa || 0}
-                                status={status}
+                                {...getProcessoListItemProps(processo, status, dataFormatada)}
                               />
                             );
                           })}
@@ -679,23 +644,11 @@ export default function ProcessosPage() {
                 
                 {/* Tab Content: Arquivados */}
                 <TabsContent value="arquivados" className="mt-6">
-                  <Card className="overflow-hidden">
-                    <CardHeader className="py-4">
-                      <div className="flex justify-between items-center">
-                        <CardTitle className="text-lg font-sans">Processos Arquivados</CardTitle>
-                        <div className="text-sm text-muted-foreground">
-                          Mostrando 0 processo(s)
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="p-0">
-                      <div className="py-8 text-center">
-                        <p className="text-muted-foreground">
-                          Nenhum processo arquivado encontrado.
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
+                  <div className="py-8 text-center">
+                    <p className="text-muted-foreground">
+                      Funcionalidade de arquivamento será implementada em breve.
+                    </p>
+                  </div>
                 </TabsContent>
               </>
             )}
