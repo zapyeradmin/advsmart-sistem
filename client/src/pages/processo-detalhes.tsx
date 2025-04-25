@@ -575,19 +575,43 @@ export default function ProcessoDetalhes() {
               </CardContent>
             </Card>
             
-            {processo.anotacoes && (
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <ClipboardList className="h-5 w-5 text-accent" />
-                    Anotações
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="whitespace-pre-line">{processo.anotacoes}</div>
-                </CardContent>
-              </Card>
-            )}
+            {processo.anotacoes && (() => {
+              // Filtrar anotações removendo registros de pagamento
+              const anotacoesFiltradas = processo.anotacoes
+                .split('\n')
+                .filter((linha: string) => {
+                  // Filtrar todos os tipos de registros de pagamento
+                  return !(
+                    linha.match(/Pagamento parcela|pago em|Pago/i) || // Padrões gerais
+                    linha.match(/\[\d{4}-\d{2}-\d{2}\].*Pagamento/i) || // Registros com data no formato [YYYY-MM-DD]
+                    linha.match(/\[\d{2}\/\d{2}\/\d{4}\].*Pagamento/i) || // Registros com data no formato [DD/MM/YYYY]
+                    linha.match(/Pagamento da parcela/i) || // Pagamentos de parcela específica
+                    linha.match(/parcela \d+:.* pago/i) || // Notações de parcela paga
+                    linha.match(/parcela \d+: pago/i) || // Variação de notação de parcela paga
+                    linha.match(/parcela \d+/i) || // Menção a parcelas em geral
+                    linha.match(/^$/) || // Linhas vazias
+                    linha.match(/\[\d{4}-\d{2}-\d{2}\] Pagamento parcela \d+: pago em \d{2}\/\d{2}\/\d{4}/i) // Formato exato da imagem
+                  );
+                })
+                .join('\n');
+              
+              // Só exibe o card se houver anotações após a filtragem
+              return anotacoesFiltradas.trim() ? (
+                <Card>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <ClipboardList className="h-5 w-5 text-accent" />
+                      Anotações
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="whitespace-pre-line">
+                      {anotacoesFiltradas}
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : null;
+            })()}
           </TabsContent>
           
           <TabsContent value="documentos" className="mt-6">
