@@ -32,7 +32,26 @@ import { Loader2 } from 'lucide-react';
 const andamentoFormSchema = z.object({
   data: z.string().min(1, 'A data é obrigatória'),
   tipo_andamento_id: z.string().min(1, 'O tipo de andamento é obrigatório'),
-  descricao: z.string().min(3, 'A descrição é obrigatória'),
+  descricao: z.string()
+    .min(3, 'A descrição é obrigatória')
+    .refine(
+      (value) => {
+        const lowerCaseValue = value.toLowerCase();
+        return !(
+          lowerCaseValue.includes('pagamento') || 
+          lowerCaseValue.includes('pago') || 
+          lowerCaseValue.includes('pagou') ||
+          lowerCaseValue.includes('parcela') ||
+          lowerCaseValue.includes('fatura') ||
+          lowerCaseValue.includes('cobrança') ||
+          lowerCaseValue.includes('recibo') ||
+          lowerCaseValue.includes('recebido')
+        );
+      },
+      {
+        message: 'Andamentos relacionados a pagamentos devem ser registrados na seção de Pagamentos. Por favor, remova termos como "pagamento", "parcela", etc.'
+      }
+    ),
   etapa_id: z.string().min(1, 'A etapa é obrigatória'),
   data_prazo: z.string().optional(),
   responsavel: z.string().optional(),
@@ -260,6 +279,10 @@ export function AndamentoForm({
                   rows={3}
                 />
               </FormControl>
+              <FormDescription className="text-amber-600">
+                Importante: Registros de pagamentos devem ser adicionados pela aba "Pagamentos". 
+                Não inclua termos como "pagamento", "parcela", etc. neste histórico.
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}

@@ -84,13 +84,29 @@ export default function AndamentoList({ processoId }: AndamentoListProps) {
   
   // Buscar andamentos do processo
   const { 
-    data: andamentos, 
+    data: andamentosRaw, 
     isLoading, 
     error,
     refetch
   } = useQuery<Andamento[]>({
     queryKey: [`/api/processos/${processoId}/andamentos`],
     queryFn: getQueryFn({ on401: "throw" }),
+  });
+  
+  // Filtrar andamentos para remover registros relacionados a pagamentos
+  const andamentos = andamentosRaw?.filter(andamento => {
+    // Verificar se a descrição não contém menções a pagamentos
+    const descricaoLowerCase = andamento.descricao.toLowerCase();
+    return !(
+      descricaoLowerCase.includes('pagamento') || 
+      descricaoLowerCase.includes('pago') || 
+      descricaoLowerCase.includes('pagou') ||
+      descricaoLowerCase.includes('parcela') ||
+      descricaoLowerCase.includes('fatura') ||
+      descricaoLowerCase.includes('cobrança') ||
+      descricaoLowerCase.includes('recibo') ||
+      descricaoLowerCase.includes('recebido')
+    );
   });
   
   // Buscar tipos de andamento
