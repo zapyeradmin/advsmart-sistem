@@ -474,8 +474,15 @@ export class DatabaseStorage implements IStorage {
           if (processo) {
             // Se o processo não tiver data de requerimento, atualize com a data do andamento
             if (!processo.data_requerimento) {
+              // Usar sql para garantir compatibilidade de tipos
               await db.update(processos)
-                .set({ data_requerimento: newAndamento.data })
+                .set({ 
+                  data_requerimento: sql`${
+                    typeof newAndamento.data === 'string' 
+                      ? newAndamento.data 
+                      : newAndamento.data.toISOString()
+                  }` 
+                })
                 .where(eq(processos.id, newAndamento.processo_id));
             }
           }
@@ -540,8 +547,15 @@ export class DatabaseStorage implements IStorage {
           
           // Se este é o andamento mais antigo do processo, atualizar a data do processo
           if (andamentosOrdenados.length > 0 && andamentosOrdenados[0].id === updatedAndamento.id) {
+            // Usar sql para garantir compatibilidade de tipos
             await db.update(processos)
-              .set({ data_requerimento: updatedAndamento.data })
+              .set({ 
+                data_requerimento: sql`${
+                  typeof updatedAndamento.data === 'string' 
+                    ? updatedAndamento.data 
+                    : updatedAndamento.data.toISOString()
+                }` 
+              })
               .where(eq(processos.id, andamentoOriginal.processo_id));
           }
         } catch (updateError) {
