@@ -1372,8 +1372,102 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Erro ao buscar opções de parcelas." });
     }
   });
+  
+  app.get("/api/referencias/opcoes-bancarias-recebimento", async (_req, res) => {
+    try {
+      const { db } = await import("./db");
+      const opcoesBancarias = await db.query.opcaoBancariaRecebimento.findMany();
+      res.status(200).json(opcoesBancarias);
+    } catch (error) {
+      console.error("Erro ao buscar opções bancárias de recebimento:", error);
+      res.status(500).json({ error: "Erro ao buscar opções bancárias de recebimento." });
+    }
+  });
+  
+  app.get("/api/referencias/opcoes-bancarias-pagamento", async (_req, res) => {
+    try {
+      const { db } = await import("./db");
+      const opcoesBancarias = await db.query.opcaoBancariaPagamento.findMany();
+      res.status(200).json(opcoesBancarias);
+    } catch (error) {
+      console.error("Erro ao buscar opções bancárias de pagamento:", error);
+      res.status(500).json({ error: "Erro ao buscar opções bancárias de pagamento." });
+    }
+  });
 
-  // Rota para criar um andamento automático para um processo
+  // Rota para registrar pagamento de parcela
+  app.post("/api/processos/pagamento-parcela", async (req, res) => {
+    try {
+      const { 
+        processoId, 
+        parcelaNumero, 
+        tipoPagamentoId, 
+        formaPagamentoId, 
+        opcaoBancariaId,
+        observacao
+      } = req.body;
+      
+      // Validar os dados de entrada
+      if (!processoId || !parcelaNumero || !tipoPagamentoId || !formaPagamentoId || !opcaoBancariaId) {
+        return res.status(400).json({ error: "Dados incompletos. Todos os campos são obrigatórios." });
+      }
+      
+      // Verificar se o processo existe
+      const processo = await storage.getProcesso(processoId);
+      if (!processo) {
+        return res.status(404).json({ error: "Processo não encontrado." });
+      }
+      
+      // Obter o campo correto para a parcela específica
+      const dataPagamentoCampo = `data_pagamento_parcela_${parcelaNumero}`;
+      
+      // Atualizar o processo com a data de pagamento da parcela
+      const dataAtual = new Date().toISOString().split('T')[0];
+      
+      // Criamos um objeto dinâmico para a atualização
+      const dadosAtualizados: any = {
+        [dataPagamentoCampo]: dataAtual,
+        tipo_pagamento_id: parseInt(tipoPagamentoId),
+        forma_pagamento_id: parseInt(formaPagamentoId),
+        opcao_bancaria_recebimento_id: parseInt(opcaoBancariaId)
+      };
+      
+      // Se houver observação, adiciona aos dados
+      if (observacao) {
+        dadosAtualizados.anotacoes = processo.anotacoes 
+          ? `${processo.anotacoes}\n[${dataAtual}] Pagamento parcela ${parcelaNumero}: ${observacao}`
+          : `[${dataAtual}] Pagamento parcela ${parcelaNumero}: ${observacao}`;
+      }
+      
+      // Atualizar o processo
+      const processoAtualizado = await storage.updateProcesso(processoId, dadosAtualizados);
+      
+      if (!processoAtualizado) {
+        return res.status(500).json({ error: "Erro ao registrar pagamento." });
+      }
+      
+      // Criar um registro de andamento para o processo
+      await storage.createAndamento({
+        processo_id: processoId,
+        data: new Date(dataAtual),
+        tipo_andamento_id: 38, // Usar um tipo de andamento padrão para pagamentos
+        descricao: `Pagamento da parcela ${parcelaNumero} registrado.${observacao ? ' Observação: ' + observacao : ''}`,
+        status: 'Concluído',
+        criado_por: req.user?.id
+      });
+      
+      res.status(200).json({ 
+        success: true, 
+        message: "Pagamento registrado com sucesso",
+        dataPagamento: dataAtual,
+        processo: processoAtualizado
+      });
+    } catch (error) {
+      console.error("Erro ao registrar pagamento:", error);
+      res.status(500).json({ error: "Erro ao registrar pagamento." });
+    }
+  });
+  
   app.post("/api/processos/:processoId/andamento-automatico", async (req, res) => {
     try {
       const processoId = parseInt(req.params.processoId);

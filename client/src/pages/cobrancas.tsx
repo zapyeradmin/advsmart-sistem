@@ -390,9 +390,20 @@ export default function CobrancasPage() {
     setIsConfirmingPagamento(true);
     
     try {
-      // Simular chamada à API para registrar pagamento
-      // TODO: Substituir por chamada real quando a API estiver disponível
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Chamada à API para registrar pagamento
+      const response = await apiRequest("POST", "/api/processos/pagamento-parcela", {
+        processoId: selectedFatura.processoId,
+        parcelaNumero: selectedParcela.numero,
+        tipoPagamentoId: values.tipoPagamentoId,
+        formaPagamentoId: values.formaPagamentoId,
+        opcaoBancariaId: values.opcaoBancariaId,
+        observacao: values.observacao
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Erro ao registrar pagamento");
+      }
       
       // Atualizar o estado para mostrar que o pagamento foi realizado
       toast({
@@ -405,12 +416,12 @@ export default function CobrancasPage() {
       setIsConfirmingPagamento(false);
       setShowComprovante(true);
       
-      // Atualizar os dados (em uma implementação real, refetchQueires seria usado)
-      // queryClient.invalidateQueries(['/api/processos']);
-    } catch (error) {
+      // Atualizar os dados
+      queryClient.invalidateQueries({ queryKey: ['/api/processos'] });
+    } catch (error: any) {
       toast({
         title: "Erro ao registrar pagamento",
-        description: "Ocorreu um erro ao processar o pagamento. Tente novamente.",
+        description: error.message || "Ocorreu um erro ao processar o pagamento. Tente novamente.",
         variant: "destructive",
       });
       setIsConfirmingPagamento(false);
