@@ -744,6 +744,75 @@ export default function ProcessoForm() {
                         </FormItem>
                       )}
                     />
+
+                    <FormField
+                      control={form.control}
+                      name="advogado_responsavel_id"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Advogado Responsável</FormLabel>
+                          <Select
+                            onValueChange={field.onChange}
+                            defaultValue={field.value?.toString()}
+                            value={field.value?.toString()}
+                          >
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione o advogado responsável" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {Array.isArray(advogados) ? advogados.map((advogado: any) => (
+                                <SelectItem key={advogado.id} value={advogado.id.toString()}>
+                                  {advogado.nome_completo}
+                                </SelectItem>
+                              )) : null}
+                            </SelectContent>
+                          </Select>
+                          <FormDescription className="flex items-center text-xs mt-1">
+                            <Info className="h-3 w-3 mr-1 text-muted-foreground" />
+                            Selecione o advogado que ficará responsável pelo caso
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="vara_tribunal"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Vara/Tribunal</FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder="Ex: 3ª Vara Cível"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="comarca"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Comarca</FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder="Ex: São Paulo"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <FormField
