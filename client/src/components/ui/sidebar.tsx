@@ -19,7 +19,8 @@ import {
   Search,
   Menu,
   X, 
-  LogOut
+  LogOut,
+  ClipboardList
 } from "lucide-react";
 
 interface SidebarLinkProps {
@@ -161,9 +162,18 @@ export function MobileSidebar() {
                 <SidebarLink 
                   href="/processos" 
                   icon={<Briefcase className="h-5 w-5" />} 
-                  active={location.startsWith("/processos")}
+                  active={location.startsWith("/processos") && !location.startsWith("/gestao-processos")}
                 >
                   Processos
+                </SidebarLink>
+              </li>
+              <li>
+                <SidebarLink 
+                  href="/gestao-processos" 
+                  icon={<ClipboardList className="h-5 w-5" />} 
+                  active={location.startsWith("/gestao-processos")}
+                >
+                  Gestão de Processos
                 </SidebarLink>
               </li>
               <li>
@@ -328,9 +338,18 @@ export function Sidebar() {
                 <SidebarLink 
                   href="/processos" 
                   icon={<Briefcase className="h-5 w-5" />} 
-                  active={location.startsWith("/processos")}
+                  active={location.startsWith("/processos") && !location.startsWith("/gestao-processos")}
                 >
                   Processos
+                </SidebarLink>
+              </li>
+              <li>
+                <SidebarLink 
+                  href="/gestao-processos" 
+                  icon={<ClipboardList className="h-5 w-5" />} 
+                  active={location.startsWith("/gestao-processos")}
+                >
+                  Gestão de Processos
                 </SidebarLink>
               </li>
               <li>
