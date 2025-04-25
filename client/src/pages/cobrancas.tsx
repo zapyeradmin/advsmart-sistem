@@ -157,7 +157,6 @@ interface OpcaoBancaria {
 
 // Schemas para formulários
 const pagamentoSchema = z.object({
-  tipoPagamentoId: z.string().min(1, "Tipo de pagamento é obrigatório"),
   formaPagamentoId: z.string().min(1, "Forma de pagamento é obrigatória"),
   opcaoBancariaId: z.string().min(1, "Opção bancária é obrigatória"),
   observacao: z.string().optional(),
@@ -222,7 +221,6 @@ export default function CobrancasPage() {
   const form = useForm<PagamentoFormValues>({
     resolver: zodResolver(pagamentoSchema),
     defaultValues: {
-      tipoPagamentoId: "",
       formaPagamentoId: "",
       opcaoBancariaId: "",
       observacao: "",
@@ -456,18 +454,22 @@ export default function CobrancasPage() {
       doc.text(`Data de Pagamento: ${new Date(dataPagamento).toLocaleDateString('pt-BR')}`, margin, margin + 105);
       
       // Obter informações do pagamento
-      const tipoPagamento = tiposPagamento.find(t => t.id.toString() === form.getValues().tipoPagamentoId);
-      const formaPagamento = formasPagamento.find(f => f.id.toString() === form.getValues().formaPagamentoId);
-      const opcaoBancaria = opcoesBancariasRecebimento.find(o => o.id.toString() === form.getValues().opcaoBancariaId);
+      const formaPagamentoId = form.getValues().formaPagamentoId;
+      const opcaoBancariaId = form.getValues().opcaoBancariaId;
       
-      if (tipoPagamento) {
-        doc.text(`Tipo de Pagamento: ${tipoPagamento.nome}`, margin, margin + 115);
-      }
+      const formaPagamento = formaPagamentoId ? formasPagamento.find(f => f.id.toString() === formaPagamentoId) : null;
+      const opcaoBancaria = opcaoBancariaId ? opcoesBancariasRecebimento.find(o => o.id.toString() === opcaoBancariaId) : null;
+      
+      // Escrever informações de pagamento no PDF
+      let yPos = 115;
+      
       if (formaPagamento) {
-        doc.text(`Forma de Pagamento: ${formaPagamento.nome}`, margin, margin + 125);
+        doc.text(`Forma de Pagamento: ${formaPagamento.nome}`, margin, margin + yPos);
+        yPos += 10;
       }
+      
       if (opcaoBancaria) {
-        doc.text(`Conta Bancária: ${opcaoBancaria.nome}`, margin, margin + 135);
+        doc.text(`Conta Bancária: ${opcaoBancaria.nome}`, margin, margin + yPos);
       }
       
       // Informação de autenticação
@@ -503,11 +505,14 @@ export default function CobrancasPage() {
     setIsConfirmingPagamento(true);
     
     try {
+      // Escolher um tipo de pagamento padrão para simplicidade
+      const tipoPagamentoId = tiposPagamento.length > 0 ? tiposPagamento[0].id.toString() : "1";
+      
       // Chamada à API para registrar pagamento
       const response = await apiRequest("POST", "/api/processos/pagamento-parcela", {
         processoId: selectedFatura.processoId,
         parcelaNumero: selectedParcela.numero,
-        tipoPagamentoId: values.tipoPagamentoId,
+        tipoPagamentoId: tipoPagamentoId, // Usar o primeiro tipo por padrão
         formaPagamentoId: values.formaPagamentoId,
         opcaoBancariaId: values.opcaoBancariaId,
         observacao: values.observacao
@@ -523,6 +528,12 @@ export default function CobrancasPage() {
         title: "Pagamento registrado com sucesso!",
         description: `Parcela ${selectedParcela.numero} da fatura ${selectedFatura.numeroProcesso} foi paga.`,
       });
+      
+      // Atualizar a parcela localmente para mostrar como paga
+      if (selectedParcela && !selectedParcela.dataPagamento) {
+        selectedParcela.dataPagamento = new Date().toISOString().split('T')[0];
+        selectedParcela.status = "paga";
+      }
       
       // Fechar o diálogo de pagamento e mostrar o comprovante
       setShowPagamentoDialog(false);
@@ -741,34 +752,6 @@ export default function CobrancasPage() {
                 
                 <FormField
                   control={form.control}
-                  name="tipoPagamentoId"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Tipo de Pagamento</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione o tipo de pagamento" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {tiposPagamento.map((tipo) => (
-                            <SelectItem key={tipo.id} value={tipo.id.toString()}>
-                              {tipo.nome}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={form.control}
                   name="formaPagamentoId"
                   render={({ field }) => (
                     <FormItem>
@@ -912,20 +895,16 @@ export default function CobrancasPage() {
                 
                 <div className="grid grid-cols-2 gap-4 mb-4">
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Tipo de Pagamento</p>
-                    <p>{tiposPagamento.find(t => t.id.toString() === form.getValues().tipoPagamentoId)?.nome || '-'}</p>
-                  </div>
-                  <div>
                     <p className="text-sm font-medium text-muted-foreground">Forma de Pagamento</p>
-                    <p>{formasPagamento.find(f => f.id.toString() === form.getValues().formaPagamentoId)?.nome || '-'}</p>
+                    <p>{formasPagamento.find(f => f.id.toString() === form.getValues()?.formaPagamentoId)?.nome || '-'}</p>
                   </div>
                   <div>
                     <p className="text-sm font-medium text-muted-foreground">Opção Bancária</p>
-                    <p>{opcoesBancariasRecebimento.find(o => o.id.toString() === form.getValues().opcaoBancariaId)?.nome || '-'}</p>
+                    <p>{opcoesBancariasRecebimento.find(o => o.id.toString() === form.getValues()?.opcaoBancariaId)?.nome || '-'}</p>
                   </div>
                   <div>
                     <p className="text-sm font-medium text-muted-foreground">Observação</p>
-                    <p>{form.getValues().observacao || '-'}</p>
+                    <p>{form.getValues()?.observacao || '-'}</p>
                   </div>
                 </div>
                 
