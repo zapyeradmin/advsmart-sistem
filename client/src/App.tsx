@@ -21,6 +21,8 @@ import DocumentosPage from "@/pages/documentos";
 import ConfiguracoesPage from "@/pages/configuracoes";
 import UsuariosPage from "@/pages/usuarios";
 import AssistenteIAPage from "@/pages/assistente-ia";
+import RecursosLegaisPage from "@/pages/recursos-legais";
+import RecursoDetalhesPage from "@/pages/recurso-detalhes";
 import { ProtectedRoute } from "./lib/protected-route";
 import { ThemeProvider } from "next-themes";
 
@@ -49,6 +51,8 @@ function Router() {
       <ProtectedRoute path="/configuracoes" component={ConfiguracoesPage} />
       <ProtectedRoute path="/usuarios" component={UsuariosPage} />
       <ProtectedRoute path="/assistente-ia" component={AssistenteIAPage} />
+      <ProtectedRoute path="/recursos-legais" component={RecursosLegaisPage} />
+      <ProtectedRoute path="/recursos-legais/:id" component={RecursoDetalhesPage} />
       <Route component={NotFound} />
     </Switch>
   );

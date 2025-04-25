@@ -99,7 +99,7 @@ export function DashboardRecomendacoes() {
       ];
       
       // Extrair IDs únicos
-      const recursoIds = [...new Set(todasRecs.map(rec => rec.recurso_id))];
+      const recursoIds = Array.from(new Set(todasRecs.map(rec => rec.recurso_id)));
       
       // Buscar detalhes de cada recurso
       const detalhes: Record<number, RecursoLegal> = {};

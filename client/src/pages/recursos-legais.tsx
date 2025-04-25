@@ -12,7 +12,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { Loader2, Search, Book, FileText, Gavel, BookOpen, Star } from "lucide-react";
-import Layout from "@/components/layout";
+import Layout from "../components/layout";
 import { Link } from "wouter";
 
 export default function RecursosLegais() {
