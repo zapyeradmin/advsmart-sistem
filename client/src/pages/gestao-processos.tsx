@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getQueryFn } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
@@ -20,19 +20,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -142,7 +129,7 @@ export default function GestaoProcessos() {
   });
 
   // Processos filtrados (calculado ao invés de estado)
-  const filteredProcessosData = useMemo(() => {
+  const filteredProcessos = useMemo(() => {
     if (!searchTerm.trim()) {
       return processos;
     }
@@ -256,13 +243,13 @@ export default function GestaoProcessos() {
 
           <CardContent className="p-0">
             <div className="max-h-[600px] overflow-y-auto">
-              {filteredProcessosData.length === 0 ? (
+              {filteredProcessos.length === 0 ? (
                 <div className="py-8 text-center text-muted-foreground">
                   Nenhum processo encontrado
                 </div>
               ) : (
                 <div className="space-y-1 p-2">
-                  {filteredProcessosData.map((processo) => (
+                  {filteredProcessos.map((processo) => (
                     <div
                       key={processo.id}
                       className={`flex flex-col p-3 rounded-md cursor-pointer transition-colors hover:bg-muted ${
