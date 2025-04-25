@@ -1180,7 +1180,7 @@ export default function CobrancasPage() {
                             Ver detalhes
                           </Button>
                         </DialogTrigger>
-                        <DialogContent className="max-w-4xl">
+                        <DialogContent className="max-w-[900px] overflow-y-auto max-h-[85vh]">
                           <DialogHeader>
                             <DialogTitle>Detalhes da Fatura</DialogTitle>
                             <DialogDescription>
@@ -1223,17 +1223,17 @@ export default function CobrancasPage() {
                             
                             <Separator />
                             
-                            <div>
+                            <div className="overflow-x-auto">
                               <h3 className="font-medium mb-3">Parcelas</h3>
-                              <Table>
+                              <Table className="w-full">
                                 <TableHeader>
                                   <TableRow>
-                                    <TableHead>Parcela</TableHead>
-                                    <TableHead>Vencimento</TableHead>
-                                    <TableHead>Valor</TableHead>
-                                    <TableHead>Status</TableHead>
-                                    <TableHead>Pagamento</TableHead>
-                                    <TableHead className="text-right">Ações</TableHead>
+                                    <TableHead className="w-[80px]">Parcela</TableHead>
+                                    <TableHead className="w-[120px]">Vencimento</TableHead>
+                                    <TableHead className="w-[120px]">Valor</TableHead>
+                                    <TableHead className="w-[150px]">Status</TableHead>
+                                    <TableHead className="w-[120px]">Pagamento</TableHead>
+                                    <TableHead className="text-right w-[120px]">Ações</TableHead>
                                   </TableRow>
                                 </TableHeader>
                                 <TableBody>
