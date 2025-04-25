@@ -465,6 +465,26 @@ export class DatabaseStorage implements IStorage {
         .values(dadosAndamento)
         .returning();
       
+      // Atualizar data de requerimento do processo para manter sincronizado com o andamento
+      if (newAndamento && newAndamento.processo_id && newAndamento.data) {
+        try {
+          // Buscar o processo para verificar se precisa atualizar
+          const processo = await this.getProcesso(newAndamento.processo_id);
+          
+          if (processo) {
+            // Se o processo não tiver data de requerimento, atualize com a data do andamento
+            if (!processo.data_requerimento) {
+              await db.update(processos)
+                .set({ data_requerimento: newAndamento.data })
+                .where(eq(processos.id, newAndamento.processo_id));
+            }
+          }
+        } catch (updateError) {
+          console.error("Erro ao atualizar data de requerimento do processo:", updateError);
+          // Apenas loga o erro, mas não interrompe a criação do andamento
+        }
+      }
+      
       return newAndamento;
     } catch (error) {
       console.error("Erro ao criar andamento:", error);
@@ -474,6 +494,13 @@ export class DatabaseStorage implements IStorage {
 
   async updateAndamento(id: number, andamento: Partial<Andamento>): Promise<Andamento | undefined> {
     try {
+      // Obter o andamento original para referência
+      const [andamentoOriginal] = await db.select().from(andamentoProcesso).where(eq(andamentoProcesso.id, id));
+      if (!andamentoOriginal) {
+        console.error("Andamento não encontrado para atualização:", id);
+        return undefined;
+      }
+      
       // Converter strings de data para objetos Date
       const dadosProcessados = { ...andamento };
       
@@ -498,6 +525,30 @@ export class DatabaseStorage implements IStorage {
         .set(dadosAtualizados)
         .where(eq(andamentoProcesso.id, id))
         .returning();
+      
+      // Verificar se a data foi alterada e atualizar o processo se necessário
+      if (updatedAndamento && 
+          andamento.data && 
+          andamentoOriginal.processo_id) {
+        try {
+          // Verificar se este é o andamento mais antigo (com menor data) do processo
+          const andamentosOrdenados = await db.select()
+            .from(andamentoProcesso)
+            .where(eq(andamentoProcesso.processo_id, andamentoOriginal.processo_id))
+            .orderBy(asc(andamentoProcesso.data))
+            .limit(1);
+          
+          // Se este é o andamento mais antigo do processo, atualizar a data do processo
+          if (andamentosOrdenados.length > 0 && andamentosOrdenados[0].id === updatedAndamento.id) {
+            await db.update(processos)
+              .set({ data_requerimento: updatedAndamento.data })
+              .where(eq(processos.id, andamentoOriginal.processo_id));
+          }
+        } catch (updateError) {
+          console.error("Erro ao atualizar data de requerimento do processo:", updateError);
+          // Apenas loga o erro, mas não interrompe a atualização do andamento
+        }
+      }
       
       return updatedAndamento;
     } catch (error) {

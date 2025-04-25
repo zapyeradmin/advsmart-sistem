@@ -44,7 +44,8 @@ interface Processo {
   cliente_tipo: string;
   cliente_id: number;
   cliente_nome: string;
-  data_entrada: string;
+  data_entrada?: string;
+  data_requerimento?: string;
   numero_cnj: string;
   vara_tribunal: string;
   comarca: string;
@@ -290,7 +291,12 @@ export default function GestaoProcessos() {
                           
                           <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
                             <Calendar className="h-3 w-3" />
-                            <span>{formatDate(new Date(processo.data_entrada))}</span>
+                            <span>
+                              {processo.data_requerimento ? 
+                                formatDate(new Date(processo.data_requerimento)) : 
+                                <em className="text-red-400">Data inválida</em>
+                              }
+                            </span>
                           </div>
                         </div>
                       ))}
