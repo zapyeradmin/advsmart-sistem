@@ -52,11 +52,11 @@ export function ChatMessage({
               <div className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/50" style={{ animationDelay: "0.4s" }}></div>
             </div>
           ) : (
-            <ReactMarkdown 
-              className="text-sm prose max-w-none prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-code:text-foreground"
-            >
-              {content}
-            </ReactMarkdown>
+            <div className="prose prose-sm max-w-none">
+              <ReactMarkdown>
+                {content}
+              </ReactMarkdown>
+            </div>
           )}
         </div>
       </div>
