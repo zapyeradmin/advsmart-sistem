@@ -221,6 +221,9 @@ export const processos = pgTable("processos", {
   cliente_id: integer("cliente_id").notNull(),
   partes_envolvidas: text("partes_envolvidas"),
   anotacoes: text("anotacoes"),
+  advogado_responsavel_id: integer("advogado_responsavel_id").references(() => users.id),
+  vara_tribunal: varchar("vara_tribunal", { length: 255 }),
+  comarca: varchar("comarca", { length: 255 }),
   grupo_acao_id: integer("grupo_acao_id").references(() => grupoAcao.id),
   especie_id: integer("especie_id").references(() => especie.id),
   especie_detalhada_id: integer("especie_detalhada_id").references(() => especieDetalhada.id),
@@ -293,6 +296,10 @@ export const andamentoProcessoRelations = relations(andamentoProcesso, ({ one })
 export const processosRelations = relations(processos, ({ many, one }) => ({
   pagamentos: many(pagamentos),
   andamentos: many(andamentoProcesso),
+  advogadoResponsavel: one(users, {
+    fields: [processos.advogado_responsavel_id],
+    references: [users.id]
+  }),
   grupoAcao: one(grupoAcao, {
     fields: [processos.grupo_acao_id],
     references: [grupoAcao.id]
