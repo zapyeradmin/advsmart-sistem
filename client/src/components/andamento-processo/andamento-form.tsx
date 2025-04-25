@@ -31,9 +31,9 @@ import { Loader2 } from 'lucide-react';
 // Schema para validação
 const andamentoFormSchema = z.object({
   data: z.string().min(1, 'A data é obrigatória'),
-  tipo_andamento_id: z.string().optional(),
+  tipo_andamento_id: z.string().min(1, 'O tipo de andamento é obrigatório'),
   descricao: z.string().min(3, 'A descrição é obrigatória'),
-  etapa_id: z.string().optional(),
+  etapa_id: z.string().min(1, 'A etapa é obrigatória'),
   data_prazo: z.string().optional(),
   responsavel: z.string().optional(),
   status: z.string().default('Pendente'),
@@ -187,7 +187,7 @@ export function AndamentoForm({ processoId, andamento, onSuccess }: AndamentoFor
             name="tipo_andamento_id"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Tipo de Andamento</FormLabel>
+                <FormLabel>Tipo de Andamento *</FormLabel>
                 <Select 
                   onValueChange={field.onChange} 
                   defaultValue={field.value}
@@ -244,7 +244,7 @@ export function AndamentoForm({ processoId, andamento, onSuccess }: AndamentoFor
             name="etapa_id"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Etapa</FormLabel>
+                <FormLabel>Etapa *</FormLabel>
                 <Select 
                   onValueChange={field.onChange} 
                   defaultValue={field.value}
