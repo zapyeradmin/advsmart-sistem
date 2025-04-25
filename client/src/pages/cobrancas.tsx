@@ -720,8 +720,15 @@ export default function CobrancasPage() {
               <CardContent>
                 <div className="text-3xl font-bold">{faturas.length}</div>
                 {(() => {
-                  const valorTotal = faturas.reduce((acc, f) => acc + f.valorTotal, 0);
-                  console.log("Total de todas as faturas:", valorTotal);
+                  let valorTotal = 0;
+                  
+                  // Calcular o valor total de todas as faturas
+                  faturas.forEach(fatura => {
+                    valorTotal += Number(fatura.valorTotal);
+                  });
+                  
+                  console.log("Total de todas as faturas (método correto):", valorTotal);
+                  
                   return (
                     <p className="text-muted-foreground text-sm">
                       {formatCurrency(valorTotal)}
@@ -741,23 +748,32 @@ export default function CobrancasPage() {
                   {faturas.filter(f => f.status === "emdia" || f.status === "parcial").length}
                 </div>
                 {(() => {
-                  // Valor em andamento: total das faturas em andamento menos valores já pagos
-                  const valorEmAndamento = faturas
-                    .filter(f => f.status === "emdia" || f.status === "parcial")
-                    .reduce((acc, f) => {
-                      // Total da fatura
-                      const total = f.valorTotal;
-                      
-                      // Soma valores já pagos
-                      const valorPago = f.parcelas
-                        .filter(p => p.dataPagamento !== null)
-                        .reduce((sum, p) => sum + p.valor, 0);
-                      
-                      // Resultado: valor total - valor pago
-                      return acc + (total - valorPago);
-                    }, 0);
+                  let valorEmAndamento = 0;
                   
-                  console.log("Total em andamento:", valorEmAndamento);
+                  // Filtrar faturas em andamento
+                  const faturasEmAndamento = faturas.filter(f => 
+                    f.status === "emdia" || f.status === "parcial"
+                  );
+                  
+                  // Para cada fatura em andamento
+                  faturasEmAndamento.forEach(fatura => {
+                    // Valor total da fatura
+                    const valorTotal = Number(fatura.valorTotal);
+                    
+                    // Soma dos valores pagos
+                    let valorPago = 0;
+                    fatura.parcelas.forEach(parcela => {
+                      if (parcela.dataPagamento) {
+                        valorPago += Number(parcela.valor);
+                      }
+                    });
+                    
+                    // Adicionar ao total em andamento (total - pago)
+                    valorEmAndamento += (valorTotal - valorPago);
+                  });
+                  
+                  console.log("Total em andamento (método correto):", valorEmAndamento);
+                  
                   return (
                     <p className="text-muted-foreground text-sm">
                       {formatCurrency(valorEmAndamento)}
@@ -777,21 +793,23 @@ export default function CobrancasPage() {
                   {faturas.filter(f => f.status === "vencida").length}
                 </div>
                 {(() => {
-                  // Soma apenas das parcelas que estão em atraso
-                  const valorVencido = faturas.reduce((acc, f) => {
-                    // Parcelas vencidas são aquelas com data de vencimento passada e sem data de pagamento
-                    const hoje = new Date();
-                    const valorParcelasVencidas = f.parcelas
-                      .filter(p => {
-                        const dataVencimento = new Date(p.dataVencimento);
-                        return dataVencimento < hoje && !p.dataPagamento;
-                      })
-                      .reduce((sum, p) => sum + p.valor, 0);
-                      
-                    return acc + valorParcelasVencidas;
-                  }, 0);
+                  let valorVencido = 0;
+                  const hoje = new Date();
                   
-                  console.log("Total vencido:", valorVencido);
+                  // Para cada fatura
+                  faturas.forEach(fatura => {
+                    // Para cada parcela
+                    fatura.parcelas.forEach(parcela => {
+                      const dataVencimento = new Date(parcela.dataVencimento);
+                      // Se a parcela está vencida e não foi paga
+                      if (dataVencimento < hoje && !parcela.dataPagamento) {
+                        valorVencido += Number(parcela.valor);
+                      }
+                    });
+                  });
+                  
+                  console.log("Total vencido (método correto):", valorVencido);
+                  
                   return (
                     <p className="text-muted-foreground text-sm">
                       {formatCurrency(valorVencido)}
@@ -811,16 +829,21 @@ export default function CobrancasPage() {
                   {faturas.filter(f => f.status === "paga").length}
                 </div>
                 {(() => {
-                  // Soma apenas das parcelas que foram pagas
-                  const valorRecebido = faturas.reduce((acc, f) => {
-                    const valorParcelasPagas = f.parcelas
-                      .filter(p => p.dataPagamento !== null)
-                      .reduce((sum, p) => sum + p.valor, 0);
-                      
-                    return acc + valorParcelasPagas;
-                  }, 0);
+                  let valorRecebido = 0;
                   
-                  console.log("Total recebido:", valorRecebido);
+                  // Para cada fatura
+                  faturas.forEach(fatura => {
+                    // Para cada parcela
+                    fatura.parcelas.forEach(parcela => {
+                      // Se a parcela está paga
+                      if (parcela.dataPagamento) {
+                        valorRecebido += Number(parcela.valor);
+                      }
+                    });
+                  });
+                  
+                  console.log("Total recebido (método correto):", valorRecebido);
+                  
                   return (
                     <p className="text-muted-foreground text-sm">
                       {formatCurrency(valorRecebido)}
