@@ -234,6 +234,7 @@ export interface ChatRequest {
  */
 export interface ChatResponse {
   message: string;
+  conversaId?: number;
 }
 
 /**
@@ -476,7 +477,7 @@ export class AssistenteIAController {
         
         // Salvar a conversa no banco de dados
         const { storage } = await import('./storage');
-        await storage.salvarConversaIA(
+        const conversaSalva = await storage.salvarConversaIA(
           usuarioId,
           message,
           assistantMessage,
@@ -485,10 +486,17 @@ export class AssistenteIAController {
         );
         
         // Logar informações sobre a conversa salva
-        console.log(`Conversa salva: Usuário: ${usuarioId || 'Anônimo'}, Área: ${areaDireito || 'Não identificada'}, Tags: ${tags.join(', ') || 'Nenhuma'}`);
+        console.log(`Conversa salva: ID: ${conversaSalva.id}, Usuário: ${usuarioId || 'Anônimo'}, Área: ${areaDireito || 'Não identificada'}, Tags: ${tags.join(', ') || 'Nenhuma'}`);
+        
+        // Retornar a resposta com o ID da conversa
+        res.status(200).json({ 
+          message: assistantMessage,
+          conversaId: conversaSalva.id 
+        });
+        return;
       }
 
-      // Retornar a resposta
+      // Retornar apenas a resposta sem ID (para a primeira mensagem)
       res.status(200).json({ message: assistantMessage });
     } catch (error: any) {
       console.error('Erro ao processar mensagem do chat:', error);

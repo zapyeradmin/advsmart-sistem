@@ -20,7 +20,7 @@ export default function ChatInterface() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Olá, sou o Assistente Jurídico IA. Como posso ajudar você com questões legais hoje?",
+      content: "Olá, sou o Novus Jus IA, seu assistente jurídico especializado. Como posso ajudar você com questões legais hoje?",
       timestamp: new Date().toLocaleTimeString(),
     },
   ]);
@@ -135,7 +135,7 @@ export default function ChatInterface() {
       <div className="flex items-center justify-between p-4 border-b border-slate-700 bg-slate-900">
         <div className="flex items-center gap-2">
           <div className="h-2 w-2 bg-green-500 rounded-full"></div>
-          <h2 className="text-lg font-medium text-white">Assistente Jurídico IA</h2>
+          <h2 className="text-lg font-medium text-white">Novus Jus IA</h2>
         </div>
         <Button
           variant="ghost"
