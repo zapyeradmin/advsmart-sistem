@@ -89,7 +89,7 @@ export default function GestaoProcessos() {
   const { toast } = useToast();
   const [selectedProcesso, setSelectedProcesso] = useState<Processo | null>(null);
   const [showAndamentoForm, setShowAndamentoForm] = useState(false);
-  const [selectedAndamento, setSelectedAndamento] = useState<Andamento | null>(null);
+  const [selectedAndamento, setSelectedAndamento] = useState<Andamento | undefined>(undefined);
   const [searchTerm, setSearchTerm] = useState('');
   const [, setLocation] = useLocation();
   const search = useSearch();
@@ -130,7 +130,7 @@ export default function GestaoProcessos() {
 
   // Buscar andamentos do processo selecionado
   const {
-    data: andamentos = [],
+    data: todosAndamentos = [],
     isLoading: andamentosLoading,
     refetch: refetchAndamentos
   } = useQuery<Andamento[]>({
@@ -138,6 +138,23 @@ export default function GestaoProcessos() {
     queryFn: getQueryFn({ on401: "throw" }),
     enabled: !!selectedProcesso?.id,
   });
+  
+  // Filtrar andamentos para remover registros relacionados a pagamentos
+  const andamentos = useMemo(() => {
+    return todosAndamentos.filter(andamento => {
+      const descricaoLowerCase = andamento.descricao.toLowerCase();
+      return !(
+        descricaoLowerCase.includes('pagamento') ||
+        descricaoLowerCase.includes('parcela') ||
+        descricaoLowerCase.includes('pago') ||
+        descricaoLowerCase.includes('pagou') ||
+        descricaoLowerCase.includes('fatura') ||
+        descricaoLowerCase.includes('cobrança') ||
+        descricaoLowerCase.includes('recibo') ||
+        descricaoLowerCase.includes('recebido')
+      );
+    });
+  }, [todosAndamentos]);
   
   // Processar parâmetros da URL
   useEffect(() => {
@@ -156,7 +173,7 @@ export default function GestaoProcessos() {
         
         // Se a ação for adicionar andamento, abrir o formulário automaticamente
         if (acao === 'novo_andamento') {
-          setSelectedAndamento(null);
+          setSelectedAndamento(undefined);
           setInitialAndamentoParams({
             tipoAndamentoId,
             descricao
@@ -235,7 +252,7 @@ export default function GestaoProcessos() {
   // Handler para selecionar processo
   const handleSelectProcesso = (processo: Processo) => {
     setSelectedProcesso(processo);
-    setSelectedAndamento(null);
+    setSelectedAndamento(undefined);
   };
 
   // Handler para editar andamento
@@ -246,7 +263,7 @@ export default function GestaoProcessos() {
 
   // Handler para adicionar novo andamento
   const handleAddAndamento = () => {
-    setSelectedAndamento(null);
+    setSelectedAndamento(undefined);
     setShowAndamentoForm(true);
   };
 
@@ -402,8 +419,11 @@ export default function GestaoProcessos() {
                     <div className="flex justify-between items-center">
                       <h3 className="text-lg font-semibold flex items-center">
                         <Clock className="h-5 w-5 mr-2 text-indigo-500" />
-                        Andamentos do Processo
+                        Andamentos Jurídicos do Processo
                       </h3>
+                      <div className="text-sm text-amber-600 mr-4">
+                        <span>Somente andamentos jurídicos.</span>
+                      </div>
                       
                       <Dialog open={showAndamentoForm} onOpenChange={setShowAndamentoForm}>
                         <DialogTrigger asChild>
@@ -425,16 +445,14 @@ export default function GestaoProcessos() {
                           
                           <AndamentoForm
                             processoId={selectedProcesso.id}
-                            andamento={selectedAndamento}
-                            tiposAndamento={tiposAndamento}
-                            etapas={etapas}
-                            initialTipoAndamentoId={initialAndamentoParams.tipoAndamentoId}
-                            initialDescricao={initialAndamentoParams.descricao}
+                            andamento={selectedAndamento || undefined}
                             onSuccess={() => {
                               setShowAndamentoForm(false);
                               refetchAndamentos();
                               setInitialAndamentoParams({});
                             }}
+                            initialTipoAndamentoId={initialAndamentoParams.tipoAndamentoId}
+                            initialDescricao={initialAndamentoParams.descricao}
                           />
                         </DialogContent>
                       </Dialog>
