@@ -720,21 +720,27 @@ export class DatabaseStorage implements IStorage {
         console.log(`Pagamento existente da parcela ${parcela} para o processo ${faturamento.processo_id} atualizado`);
       } else {
         // Caso contrário, criamos um novo pagamento
+        // Calcular o valor da parcela com base no faturamento
+        const valorParcela = Number((faturamento.valor_total / faturamento.numero_parcelas).toFixed(2));
+        
+        // Criar um objeto para a inserção
+        const pagamentoDados = {
+          processo_id: faturamento.processo_id,
+          numero_parcela: parcela,
+          valor_parcela: valorParcela.toString(), // Converter para string conforme esperado pelo schema
+          data_vencimento: dataHoje, // Usar a data atual caso não tenha uma data de vencimento
+          data_pagamento: dataHoje,
+          situacao: "Quitada",
+          forma_pagamento_id: Number(dados.formaPagamentoId || 0),
+          destino_id: Number(dados.destinoId || 0),
+          opcao_bancaria_recebimento_id: Number(dados.opcaoBancariaId || 0),
+          comprovante: dados.comprovante || null,
+          anotacoes: `pago em ${dataHoje.replace(/-/g, '/')} `
+        };
+        
         await db
           .insert(pagamentos)
-          .values({
-            processo_id: faturamento.processo_id,
-            numero_parcela: parcela,
-            valor_parcela: faturamento.valor_total / faturamento.numero_parcelas,
-            data_vencimento: dados.dataVencimento || null,
-            data_pagamento: dataHoje,
-            situacao: "Quitada",
-            forma_pagamento_id: Number(dados.formaPagamentoId || null),
-            destino_id: Number(dados.destinoId || null),
-            opcao_bancaria_recebimento_id: Number(dados.opcaoBancariaId || null),
-            comprovante: dados.comprovante || null,
-            anotacoes: dados.observacoes || null
-          });
+          .values(pagamentoDados);
           
         console.log(`Novo pagamento registrado para parcela ${parcela} do processo ${faturamento.processo_id}`);
       }

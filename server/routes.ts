@@ -1602,15 +1602,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error("Erro ao atualizar faturamento para registro de pagamento:", faturamentoError);
       }
       
-      // Criar um registro de andamento para o processo
-      await storage.createAndamento({
-        processo_id: processoId,
-        data: new Date(), // Usar a data atual diretamente
-        tipo_andamento_id: 38, // Usar um tipo de andamento padrão para pagamentos
-        descricao: `Pagamento da parcela ${parcelaNumero} registrado.${observacao ? ' Observação: ' + observacao : ''}`,
-        status: 'Concluído',
-        criado_por: req.user?.id
-      });
+      // Não criamos mais um andamento automático para não misturar informações financeiras e jurídicas
+      // Os pagamentos são registrados na tabela de pagamentos e refletidos na interface financeira
       
       res.status(200).json({ 
         success: true, 
