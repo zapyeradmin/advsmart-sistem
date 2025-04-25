@@ -903,8 +903,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const valorTotal = processoToInsert.valor_total_causa || 0;
         const numeroParcelas = processoToInsert.numero_parcelas_id || 1;
         
-        // Criar o faturamento
-        // Definir o tipo do status corretamente
+        // Limpar dados de pagamento que possam ter sido enviados por engano
+        // Garantir que todas as parcelas estejam marcadas como não pagas inicialmente
+        for (let i = 1; i <= numeroParcelas; i++) {
+          const campoDataPagamento = `data_pagamento_parcela_${i}` as keyof typeof processoToInsert;
+          if (processoToInsert[campoDataPagamento]) {
+            // Remover qualquer data de pagamento preenchida
+            processoToInsert[campoDataPagamento] = null;
+          }
+        }
+        
+        // Atualizar o processo com as datas de pagamento limpas
+        await storage.updateProcesso(newProcesso.id, processoToInsert);
+        
+        // Criar o faturamento - sempre com status inicial "em dia"
         const statusFaturamento: "emdia" | "parcial" | "vencida" | "paga" = "emdia";
         const faturamentoData = {
           processo_id: newProcesso.id,
@@ -1024,6 +1036,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const processoAtualizado = await storage.updateProcesso(id, dadosAtualizados);
       if (!processoAtualizado) {
         return res.status(500).json({ error: "Erro ao atualizar processo." });
+      }
+      
+      // Se o número de parcelas for alterado, garantir que as novas parcelas comecem como não pagas
+      if (dadosAtualizados.numero_parcelas_id !== undefined &&
+          dadosAtualizados.numero_parcelas_id !== processoExistente.numero_parcelas_id &&
+          dadosAtualizados.numero_parcelas_id > 0) {
+          
+        // Buscar pagamentos existentes para saber quais parcelas já foram pagas
+        const pagamentosProcesso = await db
+          .select()
+          .from(pagamentos)
+          .where(eq(pagamentos.processo_id, id));
+          
+        // Criar um mapa dos números de parcelas já pagas  
+        const parcelasPagas = new Set();
+        pagamentosProcesso.forEach(pag => {
+          if (pag.situacao === "Quitada") {
+            parcelasPagas.add(pag.numero_parcela);
+          }
+        });
+        
+        // Para as novas parcelas que excederem o número anterior, garantir que comecem como não pagas
+        const novoTotalParcelas = dadosAtualizados.numero_parcelas_id;
+        for (let i = 1; i <= novoTotalParcelas; i++) {
+          const campoDataPagamento = `data_pagamento_parcela_${i}` as keyof typeof dadosAtualizados;
+          
+          // Se não é uma parcela com pagamento registrado na tabela de pagamentos,
+          // garantir que ela não tenha data de pagamento no processo
+          if (!parcelasPagas.has(i)) {
+            dadosAtualizados[campoDataPagamento] = null;
+          }
+        }
       }
       
       // Verifica se há alterações nos dados financeiros que devam ser refletidas no faturamento
