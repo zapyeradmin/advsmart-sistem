@@ -101,7 +101,6 @@ export default function GestaoProcessos() {
   const [showAndamentoForm, setShowAndamentoForm] = useState(false);
   const [selectedAndamento, setSelectedAndamento] = useState<Andamento | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filteredProcessos, setFilteredProcessos] = useState<Processo[]>([]);
   
   // Buscar a lista de processos
   const {
@@ -257,13 +256,13 @@ export default function GestaoProcessos() {
 
           <CardContent className="p-0">
             <div className="max-h-[600px] overflow-y-auto">
-              {filteredProcessos.length === 0 ? (
+              {filteredProcessosData.length === 0 ? (
                 <div className="py-8 text-center text-muted-foreground">
                   Nenhum processo encontrado
                 </div>
               ) : (
                 <div className="space-y-1 p-2">
-                  {filteredProcessos.map((processo) => (
+                  {filteredProcessosData.map((processo) => (
                     <div
                       key={processo.id}
                       className={`flex flex-col p-3 rounded-md cursor-pointer transition-colors hover:bg-muted ${
