@@ -1,22 +1,76 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
-import { User, MessageCircle } from "lucide-react";
+import { User, MessageCircle, ThumbsUp, ThumbsDown, Minus } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import { Button } from "@/components/ui/button";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 export interface ChatMessageProps {
   role: "user" | "assistant";
   content: string;
   timestamp?: string;
   isLoading?: boolean;
+  messageId?: number;
+  onFeedbackGiven?: (messageId: number, feedback: string) => void;
 }
 
 export function ChatMessage({ 
   role, 
   content, 
   timestamp,
-  isLoading = false
+  isLoading = false,
+  messageId,
+  onFeedbackGiven
 }: ChatMessageProps) {
   const isUser = role === "user";
+  const { toast } = useToast();
+  const [feedbackGiven, setFeedbackGiven] = useState<string | null>(null);
+  
+  // Mutação para enviar feedback
+  const sendFeedbackMutation = useMutation({
+    mutationFn: async ({ conversaId, feedback }: { conversaId: number, feedback: string }) => {
+      const response = await apiRequest(
+        "POST",
+        "/api/assistente-ia/feedback",
+        { 
+          conversaId,
+          feedback: feedback === "positivo" ? "positivo" : feedback === "negativo" ? "negativo" : "neutro"
+        }
+      );
+      return response.json();
+    },
+    onSuccess: (data, variables) => {
+      setFeedbackGiven(variables.feedback);
+      if (onFeedbackGiven) {
+        onFeedbackGiven(variables.conversaId, variables.feedback);
+      }
+      toast({
+        title: "Feedback registrado",
+        description: "Obrigado por nos ajudar a melhorar o assistente!",
+        variant: "default",
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao registrar feedback",
+        description: "Não foi possível registrar seu feedback. Tente novamente mais tarde.",
+        variant: "destructive",
+      });
+    }
+  });
+  
+  // Função para enviar feedback
+  const handleFeedback = (feedback: string) => {
+    if (!messageId) return;
+    
+    sendFeedbackMutation.mutate({
+      conversaId: messageId,
+      feedback
+    });
+  };
   
   return (
     <div className={cn(
@@ -35,7 +89,7 @@ export function ChatMessage({
       <div className="flex-1 space-y-2">
         <div className="flex items-center gap-2">
           <p className="font-medium leading-none text-white">
-            {isUser ? "Você" : "Assistente Jurídico"}
+            {isUser ? "Você" : "Novus Jus IA"}
           </p>
           {timestamp && (
             <p className="text-xs text-white/70">
@@ -70,6 +124,54 @@ export function ChatMessage({
               <ReactMarkdown>
                 {content}
               </ReactMarkdown>
+            </div>
+          )}
+          
+          {/* Botões de feedback - apenas para mensagens do assistente e que não estejam carregando */}
+          {!isUser && !isLoading && messageId && (
+            <div className="flex items-center space-x-2 mt-4">
+              <p className="text-xs text-white/70 mr-2">
+                Esta resposta foi útil?
+              </p>
+              <Button
+                variant="outline"
+                size="icon"
+                className={cn(
+                  "h-6 w-6 rounded-full",
+                  feedbackGiven === "positivo" ? "bg-green-700 text-white" : "bg-slate-700 text-white"
+                )}
+                onClick={() => handleFeedback("positivo")}
+                disabled={!!feedbackGiven || sendFeedbackMutation.isPending}
+                title="Resposta útil"
+              >
+                <ThumbsUp className="h-3 w-3" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className={cn(
+                  "h-6 w-6 rounded-full",
+                  feedbackGiven === "neutro" ? "bg-yellow-700 text-white" : "bg-slate-700 text-white"
+                )}
+                onClick={() => handleFeedback("neutro")}
+                disabled={!!feedbackGiven || sendFeedbackMutation.isPending}
+                title="Resposta parcialmente útil"
+              >
+                <Minus className="h-3 w-3" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className={cn(
+                  "h-6 w-6 rounded-full",
+                  feedbackGiven === "negativo" ? "bg-red-700 text-white" : "bg-slate-700 text-white"
+                )}
+                onClick={() => handleFeedback("negativo")}
+                disabled={!!feedbackGiven || sendFeedbackMutation.isPending}
+                title="Resposta não útil"
+              >
+                <ThumbsDown className="h-3 w-3" />
+              </Button>
             </div>
           )}
         </div>

@@ -10,6 +10,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 
 interface Message {
+  id?: number;
   role: "user" | "assistant";
   content: string;
   timestamp: string;
@@ -47,6 +48,11 @@ export default function ChatInterface() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // Lidar com feedback
+  const handleFeedbackGiven = (messageId: number, feedback: string) => {
+    console.log(`Feedback registrado para mensagem ${messageId}: ${feedback}`);
+  };
+
   // Mutação para enviar mensagem ao backend
   const sendMessageMutation = useMutation({
     mutationFn: async (message: string) => {
@@ -77,6 +83,7 @@ export default function ChatInterface() {
           newMessages[lastIndex] = {
             ...newMessages[lastIndex],
             content: data.message,
+            id: data.conversaId // Adicionar o ID da conversa retornado pelo backend
           };
         }
         
@@ -150,6 +157,8 @@ export default function ChatInterface() {
               role={message.role}
               content={message.content}
               timestamp={message.timestamp}
+              messageId={message.id}
+              onFeedbackGiven={handleFeedbackGiven}
               isLoading={
                 index === messages.length - 1 &&
                 message.role === "assistant" &&
