@@ -1754,6 +1754,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/assistente-ia/chat", async (req, res) => {
     await AssistenteIAController.processChatMessage(req, res);
   });
+  
+  // Esquema para validação de feedback de conversa
+  const feedbackSchema = z.object({
+    conversaId: z.number(),
+    feedback: z.enum(["positivo", "neutro", "negativo"])
+  });
+  
+  // Rota para registrar feedback sobre uma resposta do assistente
+  app.post("/api/assistente-ia/feedback", async (req, res) => {
+    try {
+      const validacao = feedbackSchema.safeParse(req.body);
+      
+      if (!validacao.success) {
+        return res.status(400).json({ 
+          error: "Dados de feedback inválidos", 
+          detalhes: validacao.error.format() 
+        });
+      }
+      
+      const { conversaId, feedback } = validacao.data;
+      
+      // Converter o feedback textual para valor numérico
+      const feedbackValor = 
+        feedback === "positivo" ? 1 : 
+        feedback === "negativo" ? -1 : 0;
+      
+      // Registrar o feedback
+      const resultado = await storage.registrarFeedbackConversa(conversaId, feedbackValor);
+      
+      if (resultado) {
+        res.status(200).json({ 
+          success: true, 
+          message: "Feedback registrado com sucesso" 
+        });
+      } else {
+        res.status(404).json({ 
+          success: false, 
+          message: "Não foi possível registrar o feedback. Verifique se a conversa existe." 
+        });
+      }
+    } catch (error) {
+      console.error("Erro ao registrar feedback:", error);
+      res.status(500).json({ error: "Erro ao processar feedback." });
+    }
+  });
+  
+  // Rota para obter estatísticas de áreas do direito populares
+  app.get("/api/assistente-ia/areas-populares", async (_req, res) => {
+    try {
+      const areas = await storage.getAreasDireitoPopulares();
+      res.status(200).json(areas);
+    } catch (error) {
+      console.error("Erro ao buscar áreas populares:", error);
+      res.status(500).json({ error: "Erro ao buscar áreas populares do direito." });
+    }
+  });
+  
+  // Rota para obter tags populares
+  app.get("/api/assistente-ia/tags-populares", async (_req, res) => {
+    try {
+      const tags = await storage.getTagsPopulares();
+      res.status(200).json(tags);
+    } catch (error) {
+      console.error("Erro ao buscar tags populares:", error);
+      res.status(500).json({ error: "Erro ao buscar tags populares." });
+    }
+  });
 
   const httpServer = createServer(app);
 
