@@ -118,6 +118,7 @@ export default function GestaoProcessos() {
     const acao = params.get('acao');
     const tipoAndamentoId = params.get('tipo_andamento_id') || undefined;
     const descricao = params.get('descricao') || undefined;
+    const andamentoCriado = params.get('andamento_criado');
     
     if (processoId && processos.length > 0) {
       const processo = processos.find(p => p.id === parseInt(processoId));
@@ -133,9 +134,22 @@ export default function GestaoProcessos() {
           });
           setShowAndamentoForm(true);
         }
+        
+        // Se um andamento foi recém-criado, mostrar mensagem de sucesso
+        if (andamentoCriado) {
+          toast({
+            title: "Andamento já criado",
+            description: "Um novo andamento foi criado automaticamente para este processo.",
+          });
+          
+          // Garantir que os andamentos sejam atualizados
+          setTimeout(() => {
+            refetchAndamentos();
+          }, 500);
+        }
       }
     }
-  }, [search, processos]);
+  }, [search, processos, toast, refetchAndamentos]);
 
   // Buscar a lista de tipos de andamento
   const {
