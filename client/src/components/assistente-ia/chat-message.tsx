@@ -52,7 +52,21 @@ export function ChatMessage({
               <div className="h-2 w-2 animate-bounce rounded-full bg-white/50" style={{ animationDelay: "0.4s" }}></div>
             </div>
           ) : (
-            <div className="prose prose-sm max-w-none text-white prose-headings:text-white prose-p:text-white prose-a:text-blue-300">
+            <div className="prose prose-sm max-w-none text-white 
+              prose-headings:text-white 
+              prose-p:text-white 
+              prose-strong:text-cyan-300 
+              prose-em:text-yellow-200
+              prose-a:text-blue-300
+              prose-ol:text-white 
+              prose-ol:marker:text-cyan-400
+              prose-ul:text-white
+              prose-li:text-white
+              prose-li:marker:text-cyan-400
+              prose-code:text-emerald-300
+              prose-blockquote:text-blue-200
+              prose-blockquote:border-blue-500
+              prose-hr:border-slate-600">
               <ReactMarkdown>
                 {content}
               </ReactMarkdown>
