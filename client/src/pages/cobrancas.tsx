@@ -1,10 +1,11 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Sidebar } from "@/components/ui/sidebar";
 import { useLocation } from "wouter";
+import { jsPDF } from "jspdf";
 
 // Componentes
 import {
@@ -231,6 +232,7 @@ export default function CobrancasPage() {
   // Gerar faturas a partir dos dados dos processos
   const faturas = useMemo(() => {
     const result: Fatura[] = [];
+    const hoje = new Date();
     
     processos.forEach((processo) => {
       if (!processo.valor_causa) return; // Ignorar processos sem valor definido
@@ -238,32 +240,52 @@ export default function CobrancasPage() {
       const parcelas: Parcela[] = [];
       let totalPago = 0;
       
+      // Calcular valor de cada parcela caso não esteja definido
+      const valorCausa = processo.valor_causa;
+      const numeroParcelas = processo.numero_parcelas_id || 1;
+      const valorPorParcela = valorCausa / numeroParcelas;
+      
+      // Definir as datas de vencimento caso não existam
+      const dataBase = processo.data_requerimento || processo.data_entrada || new Date().toISOString();
+      const dataBaseObj = new Date(dataBase);
+      
       // Mapear parcelas do processo
-      for (let i = 1; i <= 6; i++) {
-        const dataVencimento = processo[`data_vencimento_parcela_${i}` as keyof Processo] as string | undefined;
-        const dataPagamento = processo[`data_pagamento_parcela_${i}` as keyof Processo] as string | undefined;
-        const valor = processo[`valor_parcela_${i}` as keyof Processo] as number | undefined;
+      for (let i = 1; i <= numeroParcelas; i++) {
+        // Obter dados da parcela do processo ou criar se não existir
+        const dataVencimentoKey = `data_vencimento_parcela_${i}` as keyof Processo;
+        const dataPagamentoKey = `data_pagamento_parcela_${i}` as keyof Processo;
+        const valorParcelaKey = `valor_parcela_${i}` as keyof Processo;
         
-        if (dataVencimento && valor) {
-          const hoje = new Date();
-          const vencimento = new Date(dataVencimento);
-          
-          let status: "pendente" | "paga" | "vencida" = "pendente";
-          if (dataPagamento) {
-            status = "paga";
-            totalPago += valor;
-          } else if (vencimento < hoje) {
-            status = "vencida";
-          }
-          
-          parcelas.push({
-            numero: i,
-            dataVencimento,
-            dataPagamento: dataPagamento || null,
-            valor,
-            status,
-          });
+        // Usar a data existente ou calcular uma nova (30 dias por parcela)
+        let dataVencimento = processo[dataVencimentoKey] as string | undefined;
+        if (!dataVencimento) {
+          const dataVenc = new Date(dataBaseObj);
+          dataVenc.setDate(dataVenc.getDate() + (30 * i));
+          dataVencimento = dataVenc.toISOString().split('T')[0];
         }
+        
+        const dataPagamento = processo[dataPagamentoKey] as string | undefined;
+        
+        // Usar o valor existente ou calcular
+        const valor = (processo[valorParcelaKey] as number | undefined) || valorPorParcela;
+        
+        const vencimento = new Date(dataVencimento);
+        
+        let status: "pendente" | "paga" | "vencida" = "pendente";
+        if (dataPagamento) {
+          status = "paga";
+          totalPago += valor;
+        } else if (vencimento < hoje) {
+          status = "vencida";
+        }
+        
+        parcelas.push({
+          numero: i,
+          dataVencimento,
+          dataPagamento: dataPagamento || null,
+          valor,
+          status,
+        });
       }
       
       if (parcelas.length > 0) {
@@ -383,6 +405,97 @@ export default function CobrancasPage() {
     setShowPagamentoDialog(true);
   };
 
+  // Função para gerar PDF de comprovante
+  const generatePDF = () => {
+    if (!selectedFatura || !selectedParcela) return;
+    
+    try {
+      // Criar um novo documento PDF
+      const doc = new jsPDF();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      
+      // Configurar margens e tamanhos
+      const margin = 20;
+      const contentWidth = pageWidth - (margin * 2);
+      
+      // Configurar cabeçalho
+      doc.setFontSize(16);
+      doc.setFont("helvetica", "bold");
+      doc.text("COMPROVANTE DE PAGAMENTO", pageWidth/2, margin, { align: "center" });
+      
+      // Desenhar linha separadora
+      doc.setDrawColor(200, 200, 200);
+      doc.line(margin, margin + 5, pageWidth - margin, margin + 5);
+      
+      // Informações do processo
+      doc.setFontSize(12);
+      doc.setFont("helvetica", "bold");
+      doc.text("Informações do Processo", margin, margin + 15);
+      
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.text(`Processo Nº: ${selectedFatura.numeroProcesso}`, margin, margin + 25);
+      doc.text(`Cliente: ${selectedFatura.clienteNome}`, margin, margin + 35);
+      doc.text(`Valor Total da Causa: ${formatCurrency(selectedFatura.valorTotal)}`, margin, margin + 45);
+      
+      // Desenhar linha separadora
+      doc.line(margin, margin + 55, pageWidth - margin, margin + 55);
+      
+      // Informações do pagamento
+      doc.setFontSize(12);
+      doc.setFont("helvetica", "bold");
+      doc.text("Detalhes do Pagamento", margin, margin + 65);
+      
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.text(`Parcela: ${selectedParcela.numero} de ${selectedFatura.parcelas.length}`, margin, margin + 75);
+      doc.text(`Valor da Parcela: ${formatCurrency(selectedParcela.valor)}`, margin, margin + 85);
+      doc.text(`Data de Vencimento: ${new Date(selectedParcela.dataVencimento).toLocaleDateString('pt-BR')}`, margin, margin + 95);
+      
+      const dataPagamento = selectedParcela.dataPagamento || new Date().toISOString().split('T')[0];
+      doc.text(`Data de Pagamento: ${new Date(dataPagamento).toLocaleDateString('pt-BR')}`, margin, margin + 105);
+      
+      // Obter informações do pagamento
+      const tipoPagamento = tiposPagamento.find(t => t.id.toString() === form.getValues().tipoPagamentoId);
+      const formaPagamento = formasPagamento.find(f => f.id.toString() === form.getValues().formaPagamentoId);
+      const opcaoBancaria = opcoesBancariasRecebimento.find(o => o.id.toString() === form.getValues().opcaoBancariaId);
+      
+      if (tipoPagamento) {
+        doc.text(`Tipo de Pagamento: ${tipoPagamento.nome}`, margin, margin + 115);
+      }
+      if (formaPagamento) {
+        doc.text(`Forma de Pagamento: ${formaPagamento.nome}`, margin, margin + 125);
+      }
+      if (opcaoBancaria) {
+        doc.text(`Conta Bancária: ${opcaoBancaria.nome}`, margin, margin + 135);
+      }
+      
+      // Informação de autenticação
+      doc.setDrawColor(200, 200, 200);
+      doc.line(margin, pageWidth - margin - 40, pageWidth - margin, pageWidth - margin - 40);
+      
+      doc.setFontSize(8);
+      doc.text("Este documento é um comprovante de pagamento e pode ser validado em nosso sistema.", margin, pageWidth - margin - 30);
+      doc.text(`Data de Emissão: ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}`, margin, pageWidth - margin - 20);
+      doc.text("Sistema de Gestão de Escritório de Advocacia", margin, pageWidth - margin - 10);
+      
+      // Salvar o PDF
+      doc.save(`comprovante_pagamento_${selectedFatura.numeroProcesso}_parcela_${selectedParcela.numero}.pdf`);
+      
+      toast({
+        title: "Comprovante gerado com sucesso!",
+        description: "O comprovante foi baixado como um arquivo PDF."
+      });
+    } catch (error) {
+      console.error('Erro ao gerar PDF:', error);
+      toast({
+        title: "Erro ao gerar comprovante",
+        description: "Ocorreu um erro ao gerar o arquivo PDF do comprovante.",
+        variant: "destructive"
+      });
+    }
+  };
+  
   // Handler para confirmar pagamento
   const onConfirmarPagamento = async (values: PagamentoFormValues) => {
     if (!selectedFatura || !selectedParcela) return;
@@ -828,7 +941,11 @@ export default function CobrancasPage() {
               </div>
               
               <DialogFooter>
-                <Button variant="outline" className="gap-2">
+                <Button 
+                  variant="outline" 
+                  className="gap-2"
+                  onClick={() => generatePDF()}
+                >
                   <Download className="h-4 w-4" />
                   Baixar PDF
                 </Button>
