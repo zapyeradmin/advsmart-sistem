@@ -109,7 +109,36 @@ export default function GestaoProcessos() {
     tipoAndamentoId?: string;
     descricao?: string;
   }>({});
+  
+  // Buscar a lista de tipos de andamento
+  const {
+    data: tiposAndamento = [],
+    isLoading: tiposLoading
+  } = useQuery<TipoAndamento[]>({
+    queryKey: ['/api/andamentos/tipos'],
+    queryFn: getQueryFn({ on401: "throw" }),
+  });
 
+  // Buscar etapas
+  const {
+    data: etapas = [],
+    isLoading: etapasLoading
+  } = useQuery<Etapa[]>({
+    queryKey: ['/api/referencias/etapas'],
+    queryFn: getQueryFn({ on401: "throw" }),
+  });
+
+  // Buscar andamentos do processo selecionado
+  const {
+    data: andamentos = [],
+    isLoading: andamentosLoading,
+    refetch: refetchAndamentos
+  } = useQuery<Andamento[]>({
+    queryKey: [`/api/processos/${selectedProcesso?.id}/andamentos`],
+    queryFn: getQueryFn({ on401: "throw" }),
+    enabled: !!selectedProcesso?.id,
+  });
+  
   // Processar parâmetros da URL
   useEffect(() => {
     // Verificar se foi redirecionado da página de detalhes do processo com ID
@@ -143,42 +172,15 @@ export default function GestaoProcessos() {
           });
           
           // Garantir que os andamentos sejam atualizados
-          setTimeout(() => {
-            refetchAndamentos();
-          }, 500);
+          if (refetchAndamentos) {
+            setTimeout(() => {
+              refetchAndamentos();
+            }, 500);
+          }
         }
       }
     }
   }, [search, processos, toast, refetchAndamentos]);
-
-  // Buscar a lista de tipos de andamento
-  const {
-    data: tiposAndamento = [],
-    isLoading: tiposLoading
-  } = useQuery<TipoAndamento[]>({
-    queryKey: ['/api/andamentos/tipos'],
-    queryFn: getQueryFn({ on401: "throw" }),
-  });
-
-  // Buscar etapas
-  const {
-    data: etapas = [],
-    isLoading: etapasLoading
-  } = useQuery<Etapa[]>({
-    queryKey: ['/api/referencias/etapas'],
-    queryFn: getQueryFn({ on401: "throw" }),
-  });
-
-  // Buscar andamentos do processo selecionado
-  const {
-    data: andamentos = [],
-    isLoading: andamentosLoading,
-    refetch: refetchAndamentos
-  } = useQuery<Andamento[]>({
-    queryKey: [`/api/processos/${selectedProcesso?.id}/andamentos`],
-    queryFn: getQueryFn({ on401: "throw" }),
-    enabled: !!selectedProcesso?.id,
-  });
 
   // Processos filtrados (calculado ao invés de estado)
   const filteredProcessos = useMemo(() => {
@@ -423,76 +425,66 @@ export default function GestaoProcessos() {
                           
                           <AndamentoForm
                             processoId={selectedProcesso.id}
-                            andamento={selectedAndamento || undefined}
+                            andamento={selectedAndamento}
+                            tiposAndamento={tiposAndamento}
+                            etapas={etapas}
                             initialTipoAndamentoId={initialAndamentoParams.tipoAndamentoId}
                             initialDescricao={initialAndamentoParams.descricao}
                             onSuccess={() => {
                               setShowAndamentoForm(false);
-                              setInitialAndamentoParams({});
                               refetchAndamentos();
+                              setInitialAndamentoParams({});
                             }}
                           />
                         </DialogContent>
                       </Dialog>
                     </div>
                   </CardHeader>
-
+                  
                   <CardContent>
                     {andamentosLoading ? (
                       <div className="flex justify-center items-center py-8">
-                        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                        <span className="ml-3 text-muted-foreground">Carregando andamentos...</span>
+                        <Loader2 className="h-6 w-6 animate-spin mr-2" />
+                        <span>Carregando andamentos...</span>
                       </div>
                     ) : andamentos.length === 0 ? (
-                      <div className="text-center py-8 text-muted-foreground">
+                      <div className="text-center text-muted-foreground py-8">
                         <p>Nenhum andamento registrado para este processo.</p>
-                        <p className="text-sm mt-2">
-                          Clique em "Novo Andamento" para adicionar o primeiro registro.
-                        </p>
+                        <p className="mt-2">Clique em "Novo Andamento" para adicionar.</p>
                       </div>
                     ) : (
-                      <div className="overflow-x-auto">
+                      <div className="border rounded-md">
                         <Table>
                           <TableHeader>
                             <TableRow>
                               <TableHead>Data</TableHead>
                               <TableHead>Tipo</TableHead>
                               <TableHead>Descrição</TableHead>
-                              <TableHead>Etapa</TableHead>
-                              <TableHead>Prazo</TableHead>
                               <TableHead>Status</TableHead>
-                              <TableHead className="text-right">Ações</TableHead>
+                              <TableHead>Ações</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
                             {andamentos.map((andamento) => (
                               <TableRow key={andamento.id}>
-                                <TableCell className="whitespace-nowrap">
-                                  {formatDate(new Date(andamento.data))}
+                                <TableCell className="font-medium">
+                                  {andamento.data ? new Date(andamento.data).toLocaleDateString('pt-BR') : '-'}
                                 </TableCell>
                                 <TableCell>
                                   {getTipoAndamento(andamento.tipo_andamento_id)}
                                 </TableCell>
-                                <TableCell className="max-w-[200px] truncate">
-                                  {andamento.descricao}
+                                <TableCell>
+                                  <div className="max-w-[250px] truncate" title={andamento.descricao}>
+                                    {andamento.descricao}
+                                  </div>
                                 </TableCell>
                                 <TableCell>
-                                  {getEtapa(andamento.etapa_id)}
-                                </TableCell>
-                                <TableCell>
-                                  {andamento.data_prazo ? formatDate(new Date(andamento.data_prazo)) : '—'}
-                                </TableCell>
-                                <TableCell>
-                                  <Badge className={getStatusColor(andamento.status)}>
+                                  <Badge variant="outline" className={getStatusColor(andamento.status)}>
                                     {andamento.status}
                                   </Badge>
                                 </TableCell>
-                                <TableCell className="text-right">
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => handleEditAndamento(andamento)}
-                                  >
+                                <TableCell>
+                                  <Button variant="ghost" size="sm" onClick={() => handleEditAndamento(andamento)}>
                                     Editar
                                   </Button>
                                 </TableCell>
