@@ -64,6 +64,15 @@ export interface IStorage {
   deleteAndamento(id: number): Promise<boolean>;
   getAllTiposAndamento(): Promise<TipoAndamento[]>;
   
+  // Faturamento
+  getFaturamento(id: number): Promise<Faturamento | undefined>;
+  getFaturamentosByProcesso(processoId: number): Promise<Faturamento[]>;
+  getAllFaturamentos(): Promise<Faturamento[]>;
+  createFaturamento(faturamento: Omit<Faturamento, "id" | "criado_em" | "atualizado_em">): Promise<Faturamento>;
+  updateFaturamento(id: number, faturamento: Partial<Faturamento>): Promise<Faturamento | undefined>;
+  updateFaturamentoStatus(id: number, status: "emdia" | "parcial" | "vencida" | "paga"): Promise<Faturamento | undefined>;
+  registrarPagamentoParcela(faturamentoId: number, parcela: number, dados: any): Promise<boolean>;
+  
   // Armazenamento de sessão
   sessionStore: any;
 }
@@ -587,6 +596,140 @@ export class DatabaseStorage implements IStorage {
     } catch (error) {
       console.error("Erro ao listar tipos de andamento:", error);
       return [];
+    }
+  }
+
+  // Implementação de métodos para faturamentos
+  async getFaturamento(id: number): Promise<Faturamento | undefined> {
+    try {
+      const [faturamento] = await db.select().from(faturamentos).where(eq(faturamentos.id, id));
+      return faturamento || undefined;
+    } catch (error) {
+      console.error("Erro ao buscar faturamento:", error);
+      return undefined;
+    }
+  }
+
+  async getFaturamentosByProcesso(processoId: number): Promise<Faturamento[]> {
+    try {
+      return await db.select().from(faturamentos).where(eq(faturamentos.processo_id, processoId));
+    } catch (error) {
+      console.error("Erro ao buscar faturamentos do processo:", error);
+      return [];
+    }
+  }
+
+  async getAllFaturamentos(): Promise<Faturamento[]> {
+    try {
+      return await db.select().from(faturamentos);
+    } catch (error) {
+      console.error("Erro ao listar todos os faturamentos:", error);
+      return [];
+    }
+  }
+
+  async createFaturamento(faturamento: Omit<Faturamento, "id" | "criado_em" | "atualizado_em">): Promise<Faturamento> {
+    try {
+      const [newFaturamento] = await db.insert(faturamentos).values({
+        ...faturamento,
+        atualizado_em: new Date()
+      }).returning();
+      return newFaturamento;
+    } catch (error) {
+      console.error("Erro ao criar faturamento:", error);
+      throw error;
+    }
+  }
+
+  async updateFaturamento(id: number, faturamentoData: Partial<Faturamento>): Promise<Faturamento | undefined> {
+    try {
+      const [updatedFaturamento] = await db
+        .update(faturamentos)
+        .set({
+          ...faturamentoData,
+          atualizado_em: new Date()
+        })
+        .where(eq(faturamentos.id, id))
+        .returning();
+      return updatedFaturamento;
+    } catch (error) {
+      console.error("Erro ao atualizar faturamento:", error);
+      return undefined;
+    }
+  }
+
+  async updateFaturamentoStatus(id: number, status: "emdia" | "parcial" | "vencida" | "paga"): Promise<Faturamento | undefined> {
+    try {
+      const [updatedFaturamento] = await db
+        .update(faturamentos)
+        .set({
+          status,
+          atualizado_em: new Date()
+        })
+        .where(eq(faturamentos.id, id))
+        .returning();
+      
+      console.log(`Faturamento ${id} atualizado para status: ${status}`);
+      return updatedFaturamento;
+    } catch (error) {
+      console.error("Erro ao atualizar status do faturamento:", error);
+      return undefined;
+    }
+  }
+
+  async registrarPagamentoParcela(faturamentoId: number, parcela: number, dados: any): Promise<boolean> {
+    try {
+      // 1. Encontrar o faturamento
+      const faturamento = await this.getFaturamento(faturamentoId);
+      if (!faturamento) {
+        throw new Error(`Faturamento ${faturamentoId} não encontrado`);
+      }
+
+      // 2. Registrar um pagamento na tabela pagamentos
+      const pagamentoData = {
+        processo_id: faturamento.processo_id,
+        numero_parcela: parcela,
+        valor_parcela: Number(dados.valor || 0),
+        data_vencimento: dados.dataVencimento,
+        data_pagamento: new Date().toISOString().split('T')[0],
+        situacao: "Quitada",
+        forma_pagamento_id: Number(dados.formaPagamentoId || null),
+        destino_id: Number(dados.destinoId || null),
+        opcao_bancaria_recebimento_id: Number(dados.opcaoBancariaId || null),
+        comprovante: dados.comprovante || null,
+        anotacoes: dados.observacoes || null
+      };
+
+      const [pagamento] = await db.insert(pagamentos).values(pagamentoData).returning();
+
+      // 3. Atualizar o status do faturamento baseado no número de parcelas pagas
+      // Buscar todos os pagamentos deste processo
+      const pagamentosDoProcesso = await db
+        .select()
+        .from(pagamentos)
+        .where(eq(pagamentos.processo_id, faturamento.processo_id));
+
+      // Verificar se todas as parcelas foram pagas
+      const totalParcelas = faturamento.numero_parcelas;
+      const parcelasPagas = pagamentosDoProcesso.length;
+
+      let novoStatus: "emdia" | "parcial" | "vencida" | "paga" = faturamento.status as any;
+      
+      if (parcelasPagas >= totalParcelas) {
+        novoStatus = "paga";
+      } else if (parcelasPagas > 0) {
+        novoStatus = "parcial";
+      }
+
+      // Atualizar o status do faturamento
+      await this.updateFaturamentoStatus(faturamentoId, novoStatus);
+
+      console.log(`Pagamento da parcela ${parcela} registrado com sucesso. Novo status: ${novoStatus}`);
+      return true;
+
+    } catch (error) {
+      console.error("Erro ao registrar pagamento de parcela:", error);
+      return false;
     }
   }
 }

@@ -265,6 +265,20 @@ export const pagamentos = pgTable("pagamentos", {
   anotacoes: text("anotacoes"),
 });
 
+// Nova tabela para faturamento
+export const faturamentos = pgTable("faturamentos", {
+  id: serial("id").primaryKey(),
+  processo_id: integer("processo_id").references(() => processos.id).notNull(),
+  valor_total: decimal("valor_total", { precision: 10, scale: 2 }).notNull(),
+  status: text("status", { enum: ["emdia", "parcial", "vencida", "paga"] }).notNull(),
+  numero_parcelas: integer("numero_parcelas").notNull(),
+  criado_em: timestamp("criado_em").defaultNow(),
+  atualizado_em: timestamp("atualizado_em"),
+  forma_pagamento_id: integer("forma_pagamento_id").references(() => formaPagamento.id),
+  opcao_pagamento_id: integer("opcao_pagamento_id").references(() => opcaoPagamento.id),
+  opcao_bancaria_recebimento_id: integer("opcao_bancaria_recebimento_id").references(() => opcaoBancariaRecebimento.id),
+});
+
 // Relation definitions
 export const clientesPFRelations = relations(clientesPF, ({ many }) => ({
   processos: many(processos),
@@ -295,6 +309,7 @@ export const andamentoProcessoRelations = relations(andamentoProcesso, ({ one })
 
 export const processosRelations = relations(processos, ({ many, one }) => ({
   pagamentos: many(pagamentos),
+  faturamentos: many(faturamentos),
   andamentos: many(andamentoProcesso),
   advogadoResponsavel: one(users, {
     fields: [processos.advogado_responsavel_id],
@@ -357,6 +372,25 @@ export const pagamentosRelations = relations(pagamentos, ({ one }) => ({
   }),
 }));
 
+export const faturamentosRelations = relations(faturamentos, ({ one }) => ({
+  processo: one(processos, {
+    fields: [faturamentos.processo_id],
+    references: [processos.id]
+  }),
+  formaPagamento: one(formaPagamento, {
+    fields: [faturamentos.forma_pagamento_id],
+    references: [formaPagamento.id]
+  }),
+  opcaoPagamento: one(opcaoPagamento, {
+    fields: [faturamentos.opcao_pagamento_id],
+    references: [opcaoPagamento.id]
+  }),
+  opcaoBancariaRecebimento: one(opcaoBancariaRecebimento, {
+    fields: [faturamentos.opcao_bancaria_recebimento_id],
+    references: [opcaoBancariaRecebimento.id]
+  }),
+}));
+
 export const especieRelations = relations(especie, ({ one, many }) => ({
   grupoAcao: one(grupoAcao, {
     fields: [especie.grupo_acao_id],
@@ -392,5 +426,6 @@ export type Processo = ProcessoBase & {
   advogado_responsavel?: string;
 };
 export type Pagamento = typeof pagamentos.$inferSelect;
+export type Faturamento = typeof faturamentos.$inferSelect;
 export type Andamento = typeof andamentoProcesso.$inferSelect;
 export type TipoAndamento = typeof tipoAndamento.$inferSelect;
