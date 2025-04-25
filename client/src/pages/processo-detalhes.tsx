@@ -394,7 +394,7 @@ export default function ProcessoDetalhes() {
             <TabsTrigger value="informacoes">Informações</TabsTrigger>
             <TabsTrigger value="documentos">Documentos</TabsTrigger>
             <TabsTrigger value="pagamentos">Pagamentos</TabsTrigger>
-            <TabsTrigger value="historico">Histórico</TabsTrigger>
+            <TabsTrigger value="historico">Histórico do Processo</TabsTrigger>
           </TabsList>
           
           <TabsContent value="informacoes" className="mt-6 space-y-6">
@@ -706,9 +706,22 @@ export default function ProcessoDetalhes() {
           </TabsContent>
           
           <TabsContent value="historico" className="mt-6">
-            {processo && params.id && (
-              <AndamentoList processoId={parseInt(params.id)} />
-            )}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <GanttChartSquare className="h-5 w-5 text-accent" />
+                  Andamentos do Processo
+                </CardTitle>
+                <CardDescription>
+                  Registros de movimentação e atualização do processo
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                {processo && params.id && (
+                  <AndamentoList processoId={parseInt(params.id)} />
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </main>
