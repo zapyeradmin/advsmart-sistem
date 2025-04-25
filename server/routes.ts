@@ -6,7 +6,7 @@ import {
   clientesPF, clientesPJ, processos, andamentoProcesso, tipoAndamento,
   grupoAcao, especie, escritorio, destino, tipoAcao, 
   fase, etapa, tipoPagamento, formaPagamento, opcaoPagamento,
-  especieDetalhada, numeroParcelas
+  especieDetalhada, numeroParcelas, users
 } from "@shared/schema";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
@@ -283,15 +283,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/referencias/advogados", async (_req, res) => {
     try {
       // Buscar apenas os usuários com papel = 'advogado'
-      const { db } = await import("./db");
-      const advogados = await db.query.users.findMany({
-        columns: {
-          id: true,
-          nome_completo: true,
-          papel: true
-        },
-        where: (users) => eq(users.papel, 'advogado')
-      });
+      const advogadosResult = await db
+        .select()
+        .from(users)
+        .where(eq(users.papel, 'advogado'));
+        
+      // Selecionar apenas os campos necessários para a resposta
+      const advogados = advogadosResult.map(user => ({
+        id: user.id,
+        nome_completo: user.nome_completo,
+        papel: user.papel
+      }));
+      
       res.status(200).json(advogados);
     } catch (error) {
       console.error("Erro ao buscar advogados:", error);
@@ -822,9 +825,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         especie_detalhada_id: processoData.data.especie_detalhada_id !== null && processoData.data.especie_detalhada_id !== undefined ? 
           (typeof processoData.data.especie_detalhada_id === 'string' ? parseInt(processoData.data.especie_detalhada_id) : processoData.data.especie_detalhada_id) : null,
         // Garantir que especie_id seja um valor válido (não 0)
-        especie_id: processoData.data.especie_id !== null && processoData.data.especie_id !== undefined ? 
-          (processoData.data.especie_id === 0 || processoData.data.especie_id === "0" ? null : 
-          (typeof processoData.data.especie_id === 'string' ? parseInt(processoData.data.especie_id) : processoData.data.especie_id)) : null,
+        especie_id: (() => {
+          if (processoData.data.especie_id === null || processoData.data.especie_id === undefined) {
+            return null;
+          }
+          // Se for 0 como número ou string "0", retornar null
+          if (processoData.data.especie_id === 0 || 
+             (typeof processoData.data.especie_id === 'string' && processoData.data.especie_id === "0")) {
+            return null;
+          }
+          // Converter para número se for string
+          if (typeof processoData.data.especie_id === 'string') {
+            return parseInt(processoData.data.especie_id);
+          }
+          // Já é um número
+          return processoData.data.especie_id;
+        })(),
       };
       
       // Criar o processo

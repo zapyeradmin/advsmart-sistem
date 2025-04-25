@@ -303,16 +303,37 @@ export function AndamentoForm({ processoId, andamento, onSuccess }: AndamentoFor
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Responsável */}
+          {/* Advogado Responsável */}
           <FormField
             control={form.control}
             name="responsavel"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Advogado Responsável</FormLabel>
-                <FormControl>
-                  <Input placeholder="Nome do advogado responsável" {...field} />
-                </FormControl>
+                <Select 
+                  onValueChange={field.onChange} 
+                  defaultValue={field.value || ''}
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione o advogado responsável" />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {advogadosLoading ? (
+                      <div className="flex items-center justify-center p-2">
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        <span>Carregando...</span>
+                      </div>
+                    ) : (
+                      advogados.map((advogado) => (
+                        <SelectItem key={advogado.id} value={advogado.nome_completo}>
+                          {advogado.nome_completo}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
                 <FormMessage />
               </FormItem>
             )}
