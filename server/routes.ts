@@ -904,10 +904,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const numeroParcelas = processoToInsert.numero_parcelas_id || 1;
         
         // Criar o faturamento
+        // Definir o tipo do status corretamente
+        const statusFaturamento: "emdia" | "parcial" | "vencida" | "paga" = "emdia";
         const faturamentoData = {
           processo_id: newProcesso.id,
           valor_total: valorTotal,
-          status: "emdia" as "emdia" | "parcial" | "vencida" | "paga", // Status inicial: em dia
+          status: statusFaturamento, // Status inicial: em dia
           numero_parcelas: typeof numeroParcelas === 'number' ? numeroParcelas : 1,
           forma_pagamento_id: processoToInsert.forma_pagamento_id,
           opcao_pagamento_id: processoToInsert.opcao_pagamento_id,
