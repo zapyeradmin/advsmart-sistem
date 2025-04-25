@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getQueryFn } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
@@ -142,15 +142,14 @@ export default function GestaoProcessos() {
     enabled: !!selectedProcesso?.id,
   });
 
-  // Atualizar processos filtrados quando o termo de busca mudar
-  useEffect(() => {
+  // Processos filtrados (calculado ao invés de estado)
+  const filteredProcessosData = useMemo(() => {
     if (!searchTerm.trim()) {
-      setFilteredProcessos(processos);
-      return;
+      return processos;
     }
     
     const lowerCaseSearch = searchTerm.toLowerCase();
-    const filtered = processos.filter(processo => {
+    return processos.filter(processo => {
       return (
         processo.numero_processo?.toLowerCase().includes(lowerCaseSearch) ||
         processo.numero_cnj?.toLowerCase().includes(lowerCaseSearch) ||
@@ -160,8 +159,6 @@ export default function GestaoProcessos() {
         processo.objeto_acao?.toLowerCase().includes(lowerCaseSearch)
       );
     });
-    
-    setFilteredProcessos(filtered);
   }, [searchTerm, processos]);
 
   // Formatar o tipo de andamento
