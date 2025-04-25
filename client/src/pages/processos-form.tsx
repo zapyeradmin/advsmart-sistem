@@ -62,6 +62,11 @@ const processoFormSchema = z.object({
     required_error: "Selecione o cliente",
     invalid_type_error: "Selecione um cliente válido",
   }),
+  advogado_responsavel_id: z.coerce.number({
+    required_error: "Selecione o advogado responsável"
+  }).optional().nullable(),
+  vara_tribunal: z.string().optional().nullable(),
+  comarca: z.string().optional().nullable(),
   grupo_acao_id: z.coerce.number().optional().nullable(),
   especie_id: z.coerce.number().optional().nullable(),
   especie_detalhada_id: z.coerce.number().optional().nullable(),
@@ -172,6 +177,11 @@ export default function ProcessoForm() {
     queryKey: ["/api/referencias/numero-parcelas"],
     retry: 1
   });
+  
+  const { data: advogados = [], isLoading: isLoadingAdvogados } = useQuery({
+    queryKey: ["/api/referencias/advogados"],
+    retry: 1
+  });
 
   // Buscar dados do processo em modo de edição
   const { data: processoData, isLoading: isLoadingProcesso } = useQuery({
@@ -189,6 +199,9 @@ export default function ProcessoForm() {
       tipo_processo: "Processo",
       cliente_tipo: "PF",
       cliente_id: undefined,
+      advogado_responsavel_id: null,
+      vara_tribunal: "",
+      comarca: "",
       grupo_acao_id: null,
       especie_id: null,
       especie_detalhada_id: null,
@@ -528,6 +541,7 @@ export default function ProcessoForm() {
     isLoadingFormasPagamento || 
     isLoadingOpcoesPagamento ||
     isLoadingNumeroParcelas ||
+    isLoadingAdvogados ||
     (isEditMode && isLoadingProcesso);
     
   const isPending = createProcessoMutation.isPending || updateProcessoMutation.isPending;
