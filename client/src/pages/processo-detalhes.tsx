@@ -117,6 +117,16 @@ export default function ProcessoDetalhes() {
     queryKey: ["/api/clientes/pj"],
     enabled: !!processo && processo.cliente_tipo === "PJ",
   });
+  
+  // Buscar pagamentos do processo
+  const { data: pagamentos = [] } = useQuery({
+    queryKey: ["/api/processos", params.id, "pagamentos"],
+    enabled: !!params.id,
+    queryFn: async () => {
+      const res = await apiRequest("GET", `/api/processos/${params.id}/pagamentos`);
+      return await res.json();
+    },
+  });
 
   // Funções auxiliares para obter nomes de referências
   const getGrupoAcaoNome = (id: number) => {
@@ -653,6 +663,32 @@ export default function ProcessoDetalhes() {
                       </div>
                     ) : (
                       <p className="text-sm text-muted-foreground">Nenhuma parcela registrada.</p>
+                    )}
+                  </div>
+                  
+                  <Separator className="mt-6 mb-3" />
+                  
+                  <div>
+                    <h3 className="text-sm font-medium mb-3">Histórico de Pagamentos</h3>
+                    
+                    {pagamentos.length > 0 ? (
+                      <div className="grid grid-cols-4 gap-2 text-sm overflow-x-auto">
+                        <div className="font-medium">Parcela</div>
+                        <div className="font-medium">Data de Pagamento</div>
+                        <div className="font-medium">Valor</div>
+                        <div className="font-medium">Forma de Pagamento</div>
+                        
+                        {pagamentos.map((pagamento, index) => (
+                          <React.Fragment key={`pagamento-${index}`}>
+                            <div>Parcela {pagamento.numero_parcela}</div>
+                            <div>{new Date(pagamento.data_pagamento).toLocaleDateString('pt-BR')}</div>
+                            <div>{formatCurrency(pagamento.valor || 0)}</div>
+                            <div>{getFormaPagamentoNome(pagamento.forma_pagamento_id)}</div>
+                          </React.Fragment>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">Nenhum pagamento registrado.</p>
                     )}
                   </div>
                   
