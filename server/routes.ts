@@ -1492,7 +1492,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Criar um registro de andamento para o processo
       await storage.createAndamento({
         processo_id: processoId,
-        data: new Date(dataAtual),
+        data: new Date(), // Usar a data atual diretamente
         tipo_andamento_id: 38, // Usar um tipo de andamento padrão para pagamentos
         descricao: `Pagamento da parcela ${parcelaNumero} registrado.${observacao ? ' Observação: ' + observacao : ''}`,
         status: 'Concluído',
@@ -1535,10 +1535,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Criar descrição automática - utilizamos a propriedade número_cnj que sabemos que existe
       const descricao = `Novo andamento para o processo ${processo.numero_cnj || 'sem número'}`;
       
-      // Criar o andamento automático - convertendo datas para o formato correto
+      // Criar o andamento automático
       const novoAndamento = await storage.createAndamento({
         processo_id: processoId,
-        data: new Date(hoje),
+        data: new Date(), // Usar a data atual diretamente
         tipo_andamento_id: tipoAndamentoId,
         descricao: descricao,
         etapa_id: processo.etapa_id,
