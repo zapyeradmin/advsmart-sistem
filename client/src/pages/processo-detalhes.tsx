@@ -678,12 +678,12 @@ export default function ProcessoDetalhes() {
                         <div className="font-medium">Valor</div>
                         <div className="font-medium">Forma de Pagamento</div>
                         
-                        {pagamentos.map((pagamento, index) => (
+                        {pagamentos.map((pagamento: any, index: number) => (
                           <React.Fragment key={`pagamento-${index}`}>
                             <div>Parcela {pagamento.numero_parcela}</div>
-                            <div>{new Date(pagamento.data_pagamento).toLocaleDateString('pt-BR')}</div>
-                            <div>{formatCurrency(pagamento.valor || 0)}</div>
-                            <div>{getFormaPagamentoNome(pagamento.forma_pagamento_id)}</div>
+                            <div>{pagamento.data_pagamento ? new Date(pagamento.data_pagamento).toLocaleDateString('pt-BR') : 'N/D'}</div>
+                            <div>{formatCurrency(Number(pagamento.valor_parcela) || 0)}</div>
+                            <div>{pagamento.forma_pagamento_nome || getFormaPagamentoNome(pagamento.forma_pagamento_id)}</div>
                           </React.Fragment>
                         ))}
                       </div>
