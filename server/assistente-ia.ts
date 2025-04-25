@@ -241,6 +241,162 @@ export interface ChatResponse {
  */
 export class AssistenteIAController {
   /**
+   * Identifica automaticamente a área do direito da mensagem do usuário
+   * @param message Mensagem do usuário
+   * @returns Área do direito identificada ou undefined
+   */
+  private static async identificarAreaDireito(message: string): Promise<string | undefined> {
+    // Lista de áreas de direito para identificação
+    const areasDireito = [
+      "Direito Civil", 
+      "Direito do Consumidor", 
+      "Direito Empresarial",
+      "Direito Contratual",
+      "Direito Imobiliário",
+      "Direito de Família",
+      "Direito Sucessório",
+      "Direito Eleitoral",
+      "Direito Administrativo",
+      "Direito Tributário",
+      "Direito Previdenciário",
+      "Direito Ambiental",
+      "Direito Criminal",
+      "Direito Processual Penal",
+      "Direito Trabalhista"
+    ];
+    
+    try {
+      // Usar regex simples para identificar menções às áreas de direito
+      for (const area of areasDireito) {
+        const regex = new RegExp(`\\b${area.replace(/\s+/g, '\\s+')}\\b`, 'i');
+        if (regex.test(message)) {
+          return area;
+        }
+      }
+      
+      // Palavras-chave específicas para cada área do direito
+      const keywords: Record<string, string[]> = {
+        "Direito Civil": ["código civil", "responsabilidade civil", "danos morais", "indenização", "contrato", "obrigação"],
+        "Direito do Consumidor": ["consumidor", "produto defeituoso", "serviço", "cdc", "procon", "garantia"],
+        "Direito Empresarial": ["empresa", "sócio", "contrato social", "falência", "recuperação judicial", "marca"],
+        "Direito Imobiliário": ["imóvel", "aluguel", "contrato de locação", "usucapião", "condomínio", "despejo"],
+        "Direito de Família": ["divórcio", "pensão alimentícia", "guarda", "união estável", "casamento", "adoção"],
+        "Direito Sucessório": ["herança", "testamento", "inventário", "partilha", "sucessão", "espólio"],
+        "Direito Tributário": ["imposto", "tributo", "fisco", "taxa", "contribuição", "isenção"],
+        "Direito Previdenciário": ["aposentadoria", "benefício", "inss", "auxílio", "pensão", "perícia"],
+        "Direito Penal": ["crime", "pena", "processo criminal", "prisão", "liberdade condicional", "fiança"],
+        "Direito Trabalhista": ["trabalhador", "empregado", "rescisão", "férias", "justa causa", "ctps", "clt"]
+      };
+      
+      // Buscar por palavras-chave
+      for (const [area, words] of Object.entries(keywords)) {
+        for (const word of words) {
+          if (message.toLowerCase().includes(word.toLowerCase())) {
+            return area;
+          }
+        }
+      }
+      
+      return undefined;
+    } catch (error) {
+      console.error("Erro ao identificar área do direito:", error);
+      return undefined;
+    }
+  }
+  
+  /**
+   * Extrai possíveis tags da mensagem do usuário
+   * @param message Mensagem do usuário
+   * @returns Array de tags identificadas
+   */
+  private static extrairTags(message: string): string[] {
+    try {
+      const tags: Set<string> = new Set();
+      
+      // Lista de palavras-chave jurídicas comuns para usar como tags
+      const keywordList = [
+        "contrato", "processo", "juiz", "audiência", "advogado", "lei", "código", 
+        "sentença", "recurso", "apelação", "tribunal", "custas", "honorários", 
+        "liminar", "petição", "judicial", "extrajudicial", "jurisprudência"
+      ];
+      
+      // Adicionar palavras-chave encontradas na mensagem
+      keywordList.forEach(keyword => {
+        if (message.toLowerCase().includes(keyword.toLowerCase())) {
+          tags.add(keyword);
+        }
+      });
+      
+      // Extrair possíveis termos compostos (2-3 palavras)
+      const words = message.split(/\s+/);
+      for (let i = 0; i < words.length - 1; i++) {
+        // Termos de 2 palavras
+        const bigram = `${words[i]} ${words[i + 1]}`.toLowerCase();
+        if (bigram.length > 5 && !bigram.match(/^(de|do|da|em|no|na|para|com|por|que|como)\s/)) {
+          tags.add(bigram);
+        }
+        
+        // Termos de 3 palavras
+        if (i < words.length - 2) {
+          const trigram = `${words[i]} ${words[i + 1]} ${words[i + 2]}`.toLowerCase();
+          if (trigram.length > 10 && !trigram.match(/^(de|do|da|em|no|na|para|com|por)\s/)) {
+            tags.add(trigram);
+          }
+        }
+      }
+      
+      // Limitar a 5 tags mais relevantes
+      return Array.from(tags).slice(0, 5);
+    } catch (error) {
+      console.error("Erro ao extrair tags:", error);
+      return [];
+    }
+  }
+  
+  /**
+   * Obtém o histórico recente de conversas relevantes
+   * @param mensagemAtual Mensagem atual do usuário
+   * @returns String com o histórico formatado ou string vazia
+   */
+  private static async obterHistoricoRelevante(mensagemAtual: string): Promise<string> {
+    try {
+      const { storage } = await import('./storage');
+      
+      // Identificar área do direito da mensagem atual
+      const areaDireito = await this.identificarAreaDireito(mensagemAtual);
+      
+      // Obter conversas relevantes
+      let conversas = [];
+      
+      if (areaDireito) {
+        // Buscar conversas da mesma área do direito
+        conversas = await storage.getConversasIAByAreaDireito(areaDireito, 3, 0);
+      } else {
+        // Buscar conversas gerais
+        conversas = await storage.getConversasIA(3, 0);
+      }
+      
+      if (conversas.length === 0) {
+        return "";
+      }
+      
+      // Formatar histórico para incluir no prompt
+      let historico = "\n\n## EXEMPLOS DE CONSULTAS ANTERIORES RELEVANTES\n\n";
+      
+      conversas.forEach((conversa, index) => {
+        historico += `### Exemplo ${index + 1}\n`;
+        historico += `**Pergunta:** ${conversa.pergunta}\n\n`;
+        historico += `**Resposta:** ${conversa.resposta}\n\n`;
+      });
+      
+      return historico;
+    } catch (error) {
+      console.error("Erro ao obter histórico relevante:", error);
+      return "";
+    }
+  }
+
+  /**
    * Processa uma mensagem do chat e retorna a resposta do assistente
    * @param req Requisição Express com a mensagem do usuário
    * @param res Resposta Express com a resposta do assistente
@@ -265,13 +421,26 @@ export class AssistenteIAController {
         throw new Error('ARCEE_API_KEY não está configurada no ambiente.');
       }
 
+      // Obter usuário da sessão, se disponível
+      const usuarioId = req.user?.id || null;
+      
+      // Se não for a primeira mensagem, buscar histórico relevante
+      let promptFinal = SYSTEM_PROMPT;
+      
+      if (!isFirstMessage) {
+        const historicoRelevante = await AssistenteIAController.obterHistoricoRelevante(message);
+        if (historicoRelevante) {
+          promptFinal += historicoRelevante;
+        }
+      }
+
       // Preparar os dados para a requisição à API Arcee
       const requestData = {
         model: ARCEE_MODEL,
         messages: [
           {
             role: "system",
-            content: SYSTEM_PROMPT
+            content: promptFinal
           },
           {
             role: "user",
@@ -300,6 +469,23 @@ export class AssistenteIAController {
       // Se for a primeira mensagem do usuário, retornar a mensagem de boas-vindas do Novus Jus IA
       if (isFirstMessage) {
         assistantMessage = WELCOME_MESSAGE;
+      } else {
+        // Identificar área do direito e tags
+        const areaDireito = await AssistenteIAController.identificarAreaDireito(message);
+        const tags = AssistenteIAController.extrairTags(message);
+        
+        // Salvar a conversa no banco de dados
+        const { storage } = await import('./storage');
+        await storage.salvarConversaIA(
+          usuarioId,
+          message,
+          assistantMessage,
+          areaDireito,
+          tags
+        );
+        
+        // Logar informações sobre a conversa salva
+        console.log(`Conversa salva: Usuário: ${usuarioId || 'Anônimo'}, Área: ${areaDireito || 'Não identificada'}, Tags: ${tags.join(', ') || 'Nenhuma'}`);
       }
 
       // Retornar a resposta
