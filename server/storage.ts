@@ -1,7 +1,8 @@
 import { 
-  users, clientesPF, clientesPJ, processos, andamentoProcesso, tipoAndamento,
+  users, clientesPF, clientesPJ, processos, andamentoProcesso, tipoAndamento, 
+  faturamentos, pagamentos, formaPagamento, opcaoBancariaRecebimento, destino,
   type User, type InsertUser, type ClientePF, type ClientePJ, type Processo, 
-  type Andamento, type TipoAndamento, type InsertAndamento 
+  type Andamento, type TipoAndamento, type InsertAndamento, type Faturamento, type Pagamento
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, isNull, isNotNull, desc, or, asc, sql } from "drizzle-orm";
