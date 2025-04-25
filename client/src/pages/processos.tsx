@@ -46,15 +46,18 @@ interface ProcessoListItemProps {
   id?: number;
   numero: string;
   tipo: string;
+  tipoProcesso: string;
   cliente: string;
   dataInicio: string;
   fase: string;
+  etapa: string;
   progresso: number;
   valorCausa: number;
+  advogadoResponsavel: string;
   status: string;
 }
 
-function ProcessoListItem({ id, numero, tipo, cliente, dataInicio, fase, progresso, valorCausa, status }: ProcessoListItemProps) {
+function ProcessoListItem({ id, numero, tipo, tipoProcesso, cliente, dataInicio, fase, etapa, progresso, valorCausa, advogadoResponsavel, status }: ProcessoListItemProps) {
   const [, navigate] = useLocation();
   
   // Função para determinar a cor do badge com base no status
@@ -72,6 +75,20 @@ function ProcessoListItem({ id, numero, tipo, cliente, dataInicio, fase, progres
         return "bg-slate-500/10 text-slate-500 border-slate-500/20";
       default:
         return "bg-slate-500/10 text-slate-500 border-slate-500/20";
+    }
+  };
+
+  // Função para formatar o tipo de processo para exibição
+  const formatTipoProcesso = (tipo: string) => {
+    switch (tipo.toLowerCase()) {
+      case "processo":
+        return "Processo Regular";
+      case "exito":
+        return "Processo Êxito";
+      case "hibrido":
+        return "Híbrido";
+      default:
+        return tipo;
     }
   };
 
@@ -138,26 +155,41 @@ function ProcessoListItem({ id, numero, tipo, cliente, dataInicio, fase, progres
         </div>
       </div>
       
-      <div className="mt-4">
-        <span className="text-xs text-muted-foreground">Fase atual</span>
-        <p className="text-sm font-medium">{fase}</p>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+        <div>
+          <span className="text-xs text-muted-foreground">Fase atual</span>
+          <p className="text-sm font-medium">{fase}</p>
+        </div>
+        <div>
+          <span className="text-xs text-muted-foreground">Etapa</span>
+          <p className="text-sm font-medium">{etapa || "Não definida"}</p>
+        </div>
+        <div>
+          <span className="text-xs text-muted-foreground">Tipo de Processo</span>
+          <p className="text-sm font-medium">{formatTipoProcesso(tipoProcesso)}</p>
+        </div>
       </div>
       
-      <div className="mt-4 flex justify-between items-center">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
         <div>
-          <span className="text-xs text-muted-foreground">Valor da causa</span>
+          <span className="text-xs text-muted-foreground">Valor Total da Causa (R$)</span>
           <p className="text-sm font-medium">{formatCurrency(valorCausa)}</p>
         </div>
-        <div className="flex gap-2">
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={() => id && navigate(`/processos/${id}`)}
-          >
-            <Eye className="h-3 w-3 mr-1" />
-            Detalhes
-          </Button>
+        <div>
+          <span className="text-xs text-muted-foreground">Advogado Responsável</span>
+          <p className="text-sm font-medium">{advogadoResponsavel || "Não informado"}</p>
         </div>
+      </div>
+      
+      <div className="mt-4 flex justify-end">
+        <Button 
+          variant="outline" 
+          size="sm"
+          onClick={() => id && navigate(`/processos/${id}`)}
+        >
+          <Eye className="h-3 w-3 mr-1" />
+          Detalhes
+        </Button>
       </div>
     </div>
   );
@@ -195,6 +227,12 @@ export default function ProcessosPage() {
     retry: 1,
   });
   
+  // Buscar dados de etapas
+  const { data: etapas } = useQuery({
+    queryKey: ["/api/referencias/etapas"],
+    retry: 1,
+  });
+  
   // Funções para processar os dados
   const getClienteNome = (processo: any) => {
     if (!processo) return "Cliente não encontrado";
@@ -218,6 +256,12 @@ export default function ProcessosPage() {
     if (!id || !fases) return "";
     const fase = fases.find((f: any) => f.id === id);
     return fase ? fase.nome : "";
+  };
+  
+  const getEtapaNome = (id: number) => {
+    if (!id || !etapas) return "";
+    const etapa = etapas.find((e: any) => e.id === id);
+    return etapa ? etapa.nome : "";
   };
   
   // Calcular estágio do processo para indicador de progresso
