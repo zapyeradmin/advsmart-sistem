@@ -74,17 +74,25 @@ interface AndamentoFormProps {
   processoId: number;
   andamento?: Andamento;
   onSuccess: () => void;
+  initialTipoAndamentoId?: string;
+  initialDescricao?: string;
 }
 
 // Componente de formulário de andamento
-export function AndamentoForm({ processoId, andamento, onSuccess }: AndamentoFormProps) {
+export function AndamentoForm({ 
+  processoId, 
+  andamento, 
+  onSuccess,
+  initialTipoAndamentoId,
+  initialDescricao 
+}: AndamentoFormProps) {
   const { toast } = useToast();
   
   // Definir valores padrão do formulário
   const defaultValues: Partial<AndamentoFormValues> = {
     data: andamento?.data?.split('T')[0] || new Date().toISOString().split('T')[0],
-    tipo_andamento_id: andamento?.tipo_andamento_id?.toString() || '',
-    descricao: andamento?.descricao || '',
+    tipo_andamento_id: andamento?.tipo_andamento_id?.toString() || initialTipoAndamentoId || '',
+    descricao: andamento?.descricao || initialDescricao || '',
     etapa_id: andamento?.etapa_id?.toString() || '',
     data_prazo: andamento?.data_prazo?.split('T')[0] || '',
     responsavel: andamento?.responsavel || '',

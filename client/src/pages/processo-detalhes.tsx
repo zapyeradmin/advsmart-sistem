@@ -300,7 +300,15 @@ export default function ProcessoDetalhes() {
               <Button 
                 variant="outline" 
                 className="flex items-center gap-2"
-                onClick={() => navigate(`/gestao-processos?processo_id=${processo.id}&acao=novo_andamento`)}
+                onClick={() => {
+                  const descricao = `Novo andamento para o processo ${processo.numero_cnj || processo.numero_processo} - ${processo.cliente_nome}`;
+                  const params = new URLSearchParams({
+                    processo_id: processo.id.toString(),
+                    acao: 'novo_andamento',
+                    descricao
+                  });
+                  navigate(`/gestao-processos?${params.toString()}`);
+                }}
               >
                 <PlusCircle className="h-4 w-4" />
                 <span>Adicionar andamento</span>

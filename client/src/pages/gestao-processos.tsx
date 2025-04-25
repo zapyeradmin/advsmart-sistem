@@ -104,12 +104,20 @@ export default function GestaoProcessos() {
     queryFn: getQueryFn({ on401: "throw" }),
   });
   
+  // Estado para os parâmetros iniciais de andamento
+  const [initialAndamentoParams, setInitialAndamentoParams] = useState<{
+    tipoAndamentoId?: string;
+    descricao?: string;
+  }>({});
+
   // Processar parâmetros da URL
   useEffect(() => {
     // Verificar se foi redirecionado da página de detalhes do processo com ID
     const params = new URLSearchParams(search);
     const processoId = params.get('processo_id');
     const acao = params.get('acao');
+    const tipoAndamentoId = params.get('tipo_andamento_id') || undefined;
+    const descricao = params.get('descricao') || undefined;
     
     if (processoId && processos.length > 0) {
       const processo = processos.find(p => p.id === parseInt(processoId));
@@ -119,6 +127,10 @@ export default function GestaoProcessos() {
         // Se a ação for adicionar andamento, abrir o formulário automaticamente
         if (acao === 'novo_andamento') {
           setSelectedAndamento(null);
+          setInitialAndamentoParams({
+            tipoAndamentoId,
+            descricao
+          });
           setShowAndamentoForm(true);
         }
       }
@@ -398,8 +410,11 @@ export default function GestaoProcessos() {
                           <AndamentoForm
                             processoId={selectedProcesso.id}
                             andamento={selectedAndamento || undefined}
+                            initialTipoAndamentoId={initialAndamentoParams.tipoAndamentoId}
+                            initialDescricao={initialAndamentoParams.descricao}
                             onSuccess={() => {
                               setShowAndamentoForm(false);
+                              setInitialAndamentoParams({});
                               refetchAndamentos();
                             }}
                           />
