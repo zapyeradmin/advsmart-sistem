@@ -123,18 +123,19 @@ export default function ChatInterface() {
   };
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden bg-background rounded-lg border">
+    <div className="flex flex-col h-full w-full overflow-hidden bg-slate-800 rounded-lg border border-slate-700">
       {/* Cabeçalho */}
-      <div className="flex items-center justify-between p-4 border-b">
+      <div className="flex items-center justify-between p-4 border-b border-slate-700 bg-slate-900">
         <div className="flex items-center gap-2">
           <div className="h-2 w-2 bg-green-500 rounded-full"></div>
-          <h2 className="text-lg font-medium">Assistente Jurídico IA</h2>
+          <h2 className="text-lg font-medium text-white">Assistente Jurídico IA</h2>
         </div>
         <Button
           variant="ghost"
           size="icon"
           onClick={handleClearChat}
           title="Limpar conversa"
+          className="text-white hover:bg-slate-700"
         >
           <Trash2 className="h-4 w-4" />
         </Button>
@@ -162,7 +163,7 @@ export default function ChatInterface() {
       </ScrollArea>
 
       {/* Formulário de entrada */}
-      <div className="p-4 border-t bg-background">
+      <div className="p-4 border-t border-slate-700 bg-slate-900">
         <div className="flex items-end gap-2">
           <div className="flex-1 relative">
             <Textarea
@@ -171,12 +172,12 @@ export default function ChatInterface() {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Digite sua pergunta jurídica..."
-              className="resize-none min-h-[40px] max-h-[150px] py-3 pr-12"
+              className="resize-none min-h-[40px] max-h-[150px] py-3 pr-12 bg-slate-800 text-white border-slate-700 focus-visible:ring-slate-500"
             />
             <Button
               type="submit"
               size="icon"
-              className="absolute bottom-1 right-1"
+              className="absolute bottom-1 right-1 bg-blue-600 hover:bg-blue-700"
               onClick={handleSendMessage}
               disabled={!input.trim() || sendMessageMutation.isPending}
             >
@@ -188,7 +189,7 @@ export default function ChatInterface() {
             </Button>
           </div>
         </div>
-        <p className="text-xs text-muted-foreground mt-2">
+        <p className="text-xs text-white/70 mt-2">
           Este assistente fornece informações jurídicas gerais, mas não substitui a consultoria jurídica profissional.
         </p>
       </div>
