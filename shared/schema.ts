@@ -424,6 +424,7 @@ export type ProcessoBase = typeof processos.$inferSelect;
 export type Processo = ProcessoBase & {
   cliente_nome?: string;
   advogado_responsavel?: string;
+  faturamento_id?: number; // ID do faturamento associado (caso exista)
 };
 export type Pagamento = typeof pagamentos.$inferSelect;
 export type Faturamento = typeof faturamentos.$inferSelect;

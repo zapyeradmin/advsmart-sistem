@@ -897,6 +897,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Criar o processo
       const newProcesso = await storage.createProcesso(processoToInsert);
       
+      // Criar um faturamento para o processo
+      try {
+        // Calcular o valor total e outros detalhes financeiros
+        const valorTotal = processoToInsert.valor_total_causa || 0;
+        const numeroParcelas = processoToInsert.numero_parcelas_id || 1;
+        
+        // Criar o faturamento
+        const faturamentoData = {
+          processo_id: newProcesso.id,
+          valor_total: valorTotal,
+          status: "emdia" as "emdia" | "parcial" | "vencida" | "paga", // Status inicial: em dia
+          numero_parcelas: typeof numeroParcelas === 'number' ? numeroParcelas : 1,
+          forma_pagamento_id: processoToInsert.forma_pagamento_id,
+          opcao_pagamento_id: processoToInsert.opcao_pagamento_id,
+          opcao_bancaria_recebimento_id: null
+        };
+        
+        const novoFaturamento = await storage.createFaturamento(faturamentoData);
+        console.log(`Faturamento criado com sucesso para o processo ${newProcesso.id}. ID: ${novoFaturamento.id}`);
+        
+        // Adicionar informação do faturamento ao objeto do processo retornado
+        newProcesso.faturamento_id = novoFaturamento.id;
+      } catch (faturamentoError) {
+        console.error("Erro ao criar faturamento para o processo:", faturamentoError);
+        // Continuamos mesmo com erro de faturamento, apenas logamos
+      }
+      
       res.status(201).json(newProcesso);
     } catch (error) {
       console.error("Erro ao criar processo:", error);
@@ -995,6 +1022,59 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const processoAtualizado = await storage.updateProcesso(id, dadosAtualizados);
       if (!processoAtualizado) {
         return res.status(500).json({ error: "Erro ao atualizar processo." });
+      }
+      
+      // Verifica se há alterações nos dados financeiros que devam ser refletidas no faturamento
+      try {
+        // Obter faturamentos relacionados ao processo
+        const faturamentos = await storage.getFaturamentosByProcesso(id);
+        if (faturamentos && faturamentos.length > 0) {
+          const faturamento = faturamentos[0]; // Pega o primeiro faturamento
+          
+          // Verificar se algum campo relevante para o faturamento foi modificado
+          const dadosFinanceirosAlterados = dadosAtualizados.valor_total_causa !== undefined || 
+                                           dadosAtualizados.forma_pagamento_id !== undefined ||
+                                           dadosAtualizados.opcao_pagamento_id !== undefined ||
+                                           dadosAtualizados.numero_parcelas_id !== undefined;
+          
+          if (dadosFinanceirosAlterados) {
+            // Atualiza o faturamento
+            const faturamentoAtualizado = {
+              valor_total: dadosAtualizados.valor_total_causa !== undefined ? 
+                dadosAtualizados.valor_total_causa : faturamento.valor_total,
+              forma_pagamento_id: dadosAtualizados.forma_pagamento_id !== undefined ? 
+                dadosAtualizados.forma_pagamento_id : faturamento.forma_pagamento_id,
+              opcao_pagamento_id: dadosAtualizados.opcao_pagamento_id !== undefined ? 
+                dadosAtualizados.opcao_pagamento_id : faturamento.opcao_pagamento_id,
+              numero_parcelas: dadosAtualizados.numero_parcelas_id !== undefined ? 
+                dadosAtualizados.numero_parcelas_id : faturamento.numero_parcelas
+            };
+            
+            await storage.updateFaturamento(faturamento.id, faturamentoAtualizado);
+            console.log(`Faturamento ${faturamento.id} atualizado para o processo ${id}`);
+          }
+        } else {
+          // Se não houver faturamento para este processo, criar um novo
+          if (dadosAtualizados.valor_total_causa !== undefined) {
+            // Definir o tipo do objeto corretamente para o faturamento
+            const statusFaturamento: "emdia" | "parcial" | "vencida" | "paga" = "emdia";
+            const novoFaturamento = {
+              processo_id: id,
+              valor_total: dadosAtualizados.valor_total_causa || 0,
+              status: statusFaturamento,
+              numero_parcelas: dadosAtualizados.numero_parcelas_id || 1,
+              forma_pagamento_id: dadosAtualizados.forma_pagamento_id,
+              opcao_pagamento_id: dadosAtualizados.opcao_pagamento_id,
+              opcao_bancaria_recebimento_id: null
+            };
+            
+            await storage.createFaturamento(novoFaturamento);
+            console.log(`Novo faturamento criado para o processo ${id}`);
+          }
+        }
+      } catch (faturamentoError) {
+        console.error("Erro ao atualizar faturamento para o processo:", faturamentoError);
+        // Continuamos mesmo com erro de faturamento, apenas logamos
       }
       
       res.status(200).json(processoAtualizado);
