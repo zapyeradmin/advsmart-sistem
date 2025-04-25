@@ -301,6 +301,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Erro ao buscar advogados." });
     }
   });
+  
+  // API para gerenciamento de usuários
+  app.get("/api/usuarios", async (_req, res) => {
+    try {
+      // Buscar todos os usuários (excluindo a senha por segurança)
+      const resultados = await db.select({
+        id: users.id,
+        username: users.username,
+        nome_completo: users.nome_completo,
+        email: users.email,
+        papel: users.papel
+      }).from(users);
+      
+      res.status(200).json(resultados);
+    } catch (error) {
+      console.error("Erro ao buscar usuários:", error);
+      res.status(500).json({ error: "Erro ao buscar usuários." });
+    }
+  });
+  
+  // Endpoint para criar novo usuário (via painel administrativo)
+  app.post("/api/usuarios", async (req, res) => {
+    try {
+      const { username, nome_completo, email, papel, password } = req.body;
+      
+      // Verificar se o usuário já existe
+      const existingUser = await storage.getUserByUsername(username);
+      if (existingUser) {
+        return res.status(400).json({ error: "Nome de usuário já existe" });
+      }
+      
+      // Hash da senha usando a função do auth.ts
+      const { hashPassword } = await import("./auth");
+      const hashedPassword = await hashPassword(password);
+      
+      // Criar o usuário
+      const novoUsuario = await storage.createUser({
+        username,
+        nome_completo,
+        email,
+        papel,
+        password: hashedPassword
+      });
+      
+      // Retornar o usuário criado (sem a senha)
+      const { password: _, ...usuarioSemSenha } = novoUsuario;
+      res.status(201).json(usuarioSemSenha);
+    } catch (error) {
+      console.error("Erro ao criar usuário:", error);
+      res.status(500).json({ error: "Erro ao criar usuário." });
+    }
+  });
 
   app.get("/api/referencias/parceiros", async (_req, res) => {
     try {
