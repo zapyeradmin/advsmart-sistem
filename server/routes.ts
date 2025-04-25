@@ -1373,6 +1373,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Rota para criar um andamento automático para um processo
+  app.post("/api/processos/:processoId/andamento-automatico", async (req, res) => {
+    try {
+      const processoId = parseInt(req.params.processoId);
+      if (isNaN(processoId)) {
+        return res.status(400).json({ error: "ID de processo inválido." });
+      }
+      
+      // Verificar se o processo existe
+      const processo = await storage.getProcesso(processoId);
+      if (!processo) {
+        return res.status(404).json({ error: "Processo não encontrado." });
+      }
+      
+      // Obter informações necessárias para criar o andamento
+      const hoje = new Date().toISOString().split('T')[0];
+      
+      // Buscar o primeiro tipo de andamento disponível (para ter um valor padrão)
+      const tiposAndamento = await storage.getAllTiposAndamento();
+      const tipoAndamentoId = tiposAndamento.length > 0 ? tiposAndamento[0].id : null;
+      
+      // Criar descrição automática - utilizamos a propriedade número_cnj que sabemos que existe
+      const descricao = `Novo andamento para o processo ${processo.numero_cnj || 'sem número'}`;
+      
+      // Criar o andamento automático - convertendo datas para o formato correto
+      const novoAndamento = await storage.createAndamento({
+        processo_id: processoId,
+        data: new Date(hoje),
+        tipo_andamento_id: tipoAndamentoId,
+        descricao: descricao,
+        etapa_id: processo.etapa_id,
+        status: 'Pendente',
+        criado_por: req.user?.id,
+        criado_em: new Date()
+      });
+      
+      res.status(201).json(novoAndamento);
+    } catch (error) {
+      console.error("Erro ao criar andamento automático:", error);
+      res.status(500).json({ error: "Erro ao criar andamento automático." });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;

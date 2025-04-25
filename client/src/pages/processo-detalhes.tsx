@@ -300,14 +300,47 @@ export default function ProcessoDetalhes() {
               <Button 
                 variant="outline" 
                 className="flex items-center gap-2"
-                onClick={() => {
-                  const descricao = `Novo andamento para o processo ${processo.numero_cnj || processo.numero_processo} - ${processo.cliente_nome}`;
-                  const params = new URLSearchParams({
-                    processo_id: processo.id.toString(),
-                    acao: 'novo_andamento',
-                    descricao
-                  });
-                  navigate(`/gestao-processos?${params.toString()}`);
+                onClick={async () => {
+                  try {
+                    // Mostrar toast de loading
+                    toast({
+                      title: "Criando andamento...",
+                      description: "Aguarde enquanto criamos um novo andamento para este processo.",
+                    });
+                    
+                    // Chamar API para criar andamento automático
+                    const response = await apiRequest('POST', `/api/processos/${processo.id}/andamento-automatico`);
+                    
+                    if (!response.ok) {
+                      const erro = await response.json();
+                      throw new Error(erro.error || "Erro ao criar andamento");
+                    }
+                    
+                    const novoAndamento = await response.json();
+                    
+                    // Navegação para a página de gestão com andamento já criado
+                    const params = new URLSearchParams({
+                      processo_id: processo.id.toString(),
+                      andamento_criado: novoAndamento.id.toString()
+                    });
+                    
+                    // Mostrar toast de sucesso
+                    toast({
+                      title: "Andamento criado com sucesso!",
+                      description: "Um novo andamento foi criado para este processo.",
+                      variant: "success"
+                    });
+                    
+                    // Navegar para página de gestão de processos
+                    navigate(`/gestao-processos?${params.toString()}`);
+                  } catch (error) {
+                    // Mostrar mensagem de erro
+                    toast({
+                      title: "Erro ao criar andamento",
+                      description: (error as Error).message,
+                      variant: "destructive"
+                    });
+                  }
                 }}
               >
                 <PlusCircle className="h-4 w-4" />
