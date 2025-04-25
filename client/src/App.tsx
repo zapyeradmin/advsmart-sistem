@@ -20,6 +20,7 @@ import AgendaPage from "@/pages/agenda";
 import DocumentosPage from "@/pages/documentos";
 import ConfiguracoesPage from "@/pages/configuracoes";
 import UsuariosPage from "@/pages/usuarios";
+import AssistenteIAPage from "@/pages/assistente-ia";
 import { ProtectedRoute } from "./lib/protected-route";
 import { ThemeProvider } from "next-themes";
 
@@ -47,6 +48,7 @@ function Router() {
       <ProtectedRoute path="/documentos" component={DocumentosPage} />
       <ProtectedRoute path="/configuracoes" component={ConfiguracoesPage} />
       <ProtectedRoute path="/usuarios" component={UsuariosPage} />
+      <ProtectedRoute path="/assistente-ia" component={AssistenteIAPage} />
       <Route component={NotFound} />
     </Switch>
   );
