@@ -1405,8 +1405,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         descricao: descricao,
         etapa_id: processo.etapa_id,
         status: 'Pendente',
-        criado_por: req.user?.id,
-        criado_em: new Date()
+        criado_por: req.user?.id
+        // Nota: criado_em é gerenciado automaticamente pelo banco de dados
       });
       
       res.status(201).json(novoAndamento);

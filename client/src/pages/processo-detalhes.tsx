@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 import {
   ChevronLeft,
   FileText,
@@ -35,6 +36,7 @@ export default function ProcessoDetalhes() {
   const params = useParams();
   const [, navigate] = useLocation();
   const [activeTab, setActiveTab] = useState("informacoes");
+  const { toast } = useToast();
   
   const { data: processo, isLoading, error } = useQuery({
     queryKey: ["/api/processos", params.id],
@@ -327,8 +329,7 @@ export default function ProcessoDetalhes() {
                     // Mostrar toast de sucesso
                     toast({
                       title: "Andamento criado com sucesso!",
-                      description: "Um novo andamento foi criado para este processo.",
-                      variant: "success"
+                      description: "Um novo andamento foi criado para este processo."
                     });
                     
                     // Navegar para página de gestão de processos
