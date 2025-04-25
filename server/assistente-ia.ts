@@ -1,9 +1,9 @@
 import axios from 'axios';
 import { Request, Response } from 'express';
 
-// Configuração para a API OpenAI
-const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
-const OPENAI_MODEL = 'gpt-3.5-turbo';
+// Configuração para a API Arcee
+const ARCEE_API_URL = 'https://conductor.arcee.ai/v1/chat/completions';
+const ARCEE_MODEL = 'virtuoso-medium';
 
 // Prompt do sistema para o Assistente Jurídico
 const SYSTEM_PROMPT = `
@@ -103,13 +103,13 @@ export class AssistenteIAController {
 
     try {
       // Verificar se a chave de API está configurada
-      if (!process.env.OPENAI_API_KEY) {
-        throw new Error('OPENAI_API_KEY não está configurada no ambiente.');
+      if (!process.env.ARCEE_API_KEY) {
+        throw new Error('ARCEE_API_KEY não está configurada no ambiente.');
       }
 
-      // Preparar os dados para a requisição à API OpenAI
+      // Preparar os dados para a requisição à API Arcee
       const requestData = {
-        model: OPENAI_MODEL,
+        model: ARCEE_MODEL,
         messages: [
           {
             role: "system",
@@ -124,10 +124,13 @@ export class AssistenteIAController {
         max_tokens: 1000
       };
 
-      // Fazer a requisição para a API OpenAI
-      const response = await axios.post(OPENAI_API_URL, requestData, {
+      console.log("Enviando requisição para Arcee com a chave:", 
+                 process.env.ARCEE_API_KEY ? "Chave configurada" : "Chave não encontrada");
+      
+      // Fazer a requisição para a API Arcee
+      const response = await axios.post(ARCEE_API_URL, requestData, {
         headers: {
-          'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
+          'Authorization': `Bearer ${process.env.ARCEE_API_KEY}`,
           'Content-Type': 'application/json'
         }
       });
@@ -141,11 +144,11 @@ export class AssistenteIAController {
     } catch (error: any) {
       console.error('Erro ao processar mensagem do chat:', error);
       
-      // Verificar se é um erro da API OpenAI
+      // Verificar se é um erro da API Arcee
       if (error.response) {
-        console.error('Resposta de erro da API OpenAI:', error.response.data);
+        console.error('Resposta de erro da API Arcee:', error.response.data);
         res.status(error.response.status).json({ 
-          error: `Erro na API da OpenAI: ${error.response.data.error?.message || 'Erro desconhecido'}` 
+          error: `Erro na API da Arcee: ${error.response.data.error?.message || 'Erro desconhecido'}` 
         });
       } else {
         res.status(500).json({ 
