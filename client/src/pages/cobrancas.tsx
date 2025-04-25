@@ -640,9 +640,15 @@ export default function CobrancasPage() {
       
       // Recarregar a página para a aba "pagas" se todas as parcelas foram pagas
       if (selectedFatura?.status === "paga") {
-        setCurrentTab("pagas");
+        console.log("Alterando tab para 'pagas' - fatura completamente paga");
+        setTimeout(() => {
+          setCurrentTab("pagas");
+        }, 300);
       } else if (selectedFatura?.status === "parcial") {
-        setCurrentTab("pendentes");
+        console.log("Alterando tab para 'pendentes' - pagamento parcial");
+        setTimeout(() => {
+          setCurrentTab("pendentes");
+        }, 300);
       }
       
       // Atualizar os dados do backend
