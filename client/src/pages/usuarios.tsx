@@ -184,7 +184,13 @@ export default function UsuariosPage() {
   // Consulta para buscar permissões do usuário selecionado
   const { data: permissoes, isLoading: isLoadingPermissoes, refetch: refetchPermissoes } = useQuery<Permissao[]>({
     queryKey: ['/api/usuarios', selectedUser?.id, 'permissoes'],
-    queryFn: selectedUser ? getQueryFn({ on401: 'throw' }) : () => Promise.resolve([]),
+    queryFn: selectedUser 
+      ? async () => {
+          const res = await fetch(`/api/usuarios/${selectedUser.id}/permissoes`);
+          if (res.status === 401) throw new Error('Não autorizado');
+          return res.json();
+        }
+      : () => Promise.resolve([]),
     enabled: !!selectedUser && permissoesDialogOpen,
   });
   
@@ -822,18 +828,49 @@ export default function UsuariosPage() {
                 </div>
               ) : (
                 <div className="space-y-4 py-4">
-                  <div className="text-sm font-medium mb-2">Selecione as funcionalidades que este usuário pode acessar:</div>
+                  <div className="text-sm font-medium mb-4">Selecione as funcionalidades que este usuário pode acessar:</div>
                   
-                  {recursos.map(recurso => (
-                    <div key={recurso.id} className="flex items-center justify-between py-2 border-b">
-                      <div className="font-medium">{recurso.nome}</div>
-                      <Switch
-                        checked={isPermissaoAtiva(recurso.id)}
-                        onCheckedChange={(checked) => handleTogglePermissao(recurso.id, checked)}
-                        disabled={setPermissaoMutation.isPending}
-                      />
+                  <div className="border rounded-md p-4 mb-4 bg-muted/20">
+                    <h4 className="text-sm font-medium mb-2">Status atual das permissões:</h4>
+                    <div className="text-xs">
+                      {permissoes && permissoes.length > 0 ? (
+                        <ul className="list-disc list-inside space-y-1">
+                          {permissoes.map((p, index) => (
+                            <li key={`${p.recurso}-${index}`} className={p.permitido ? "text-green-600" : "text-red-600"}>
+                              {recursos.find(r => r.id === p.recurso)?.nome || p.recurso} - {p.permitido ? "Permitido" : "Negado"}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p>Nenhuma permissão configurada. As permissões padrão serão aplicadas.</p>
+                      )}
                     </div>
-                  ))}
+                  </div>
+                  
+                  <div className="grid gap-4">
+                    {recursos.map(recurso => (
+                      <div key={recurso.id} className="flex items-center justify-between py-2 px-3 border rounded-lg hover:bg-muted/30 transition-colors">
+                        <div className="font-medium">{recurso.nome}</div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-muted-foreground">
+                            {isPermissaoAtiva(recurso.id) ? "Permitido" : "Negado"}
+                          </span>
+                          <Switch
+                            checked={isPermissaoAtiva(recurso.id)}
+                            onCheckedChange={(checked) => handleTogglePermissao(recurso.id, checked)}
+                            disabled={setPermissaoMutation.isPending}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  {setPermissaoMutation.isPending && (
+                    <div className="flex items-center justify-center py-2 text-sm">
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      Salvando alterações...
+                    </div>
+                  )}
                 </div>
               )}
               
