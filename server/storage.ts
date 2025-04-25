@@ -1,10 +1,11 @@
 import { 
   users, clientesPF, clientesPJ, processos, andamentoProcesso, tipoAndamento, 
   faturamentos, pagamentos, formaPagamento, opcaoBancariaRecebimento, destino,
-  conversasIA, permissoesUsuario,
+  conversasIA, permissoesUsuario, categoriasRecursosLegais, recursosLegais, 
+  recursosRecomendados, termosBusca,
   type User, type InsertUser, type ClientePF, type ClientePJ, type Processo, 
   type Andamento, type TipoAndamento, type InsertAndamento, type Faturamento, type Pagamento,
-  type ConversaIA
+  type ConversaIA, type CategoriaRecursoLegal, type RecursoLegal, type RecursoRecomendado
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, isNull, isNotNull, desc, or, asc, sql } from "drizzle-orm";
@@ -102,6 +103,44 @@ export interface IStorage {
   registrarFeedbackConversa(conversaId: number, feedback: 1 | 0 | -1): Promise<boolean>;
   getAreasDireitoPopulares(): Promise<{area: string, count: number}[]>;
   getTagsPopulares(): Promise<{tag: string, count: number}[]>;
+  
+  // Recomendador Dinâmico de Recursos Legais
+  // Categorias de Recursos
+  getCategoriasRecursosLegais(): Promise<CategoriaRecursoLegal[]>;
+  getCategoriaRecursoLegal(id: number): Promise<CategoriaRecursoLegal | undefined>;
+  createCategoriaRecursoLegal(categoria: Omit<CategoriaRecursoLegal, "id" | "criado_em" | "atualizado_em">): Promise<CategoriaRecursoLegal>;
+  updateCategoriaRecursoLegal(id: number, categoria: Partial<CategoriaRecursoLegal>): Promise<CategoriaRecursoLegal | undefined>;
+  deleteCategoriaRecursoLegal(id: number): Promise<boolean>;
+  
+  // Recursos Legais
+  getRecursosLegais(limit?: number, offset?: number): Promise<RecursoLegal[]>;
+  getRecursoLegal(id: number): Promise<RecursoLegal | undefined>;
+  createRecursoLegal(recurso: Omit<RecursoLegal, "id" | "criado_em" | "atualizado_em" | "visualizacoes" | "relevancia">): Promise<RecursoLegal>;
+  updateRecursoLegal(id: number, recurso: Partial<RecursoLegal>): Promise<RecursoLegal | undefined>;
+  deleteRecursoLegal(id: number): Promise<boolean>;
+  getRecursosByCategoria(categoriaId: number): Promise<RecursoLegal[]>;
+  getRecursosByTipo(tipo: string): Promise<RecursoLegal[]>;
+  getRecursosByTags(tags: string[]): Promise<RecursoLegal[]>;
+  getRecursosByAreaDireito(areaDireito: string): Promise<RecursoLegal[]>;
+  pesquisarRecursosLegais(termo: string): Promise<RecursoLegal[]>;
+  incrementarVisualizacaoRecurso(id: number): Promise<void>;
+  
+  // Recomendações
+  getRecomendacoesUsuario(usuarioId: number, limit?: number, offset?: number): Promise<RecursoRecomendado[]>;
+  getRecomendacoesNaoVistas(usuarioId: number): Promise<RecursoRecomendado[]>;
+  criarRecomendacao(
+    usuarioId: number, 
+    recursoId: number, 
+    contexto?: string, 
+    conversaId?: number,
+    processoId?: number
+  ): Promise<RecursoRecomendado>;
+  marcarRecomendacaoComoVisualizada(id: number): Promise<RecursoRecomendado | undefined>;
+  
+  // Recomendações baseadas em IA
+  gerarRecomendacoesPorContexto(texto: string, usuarioId: number, quantidade?: number): Promise<RecursoRecomendado[]>;
+  gerarRecomendacoesPorConversa(conversaId: number, quantidade?: number): Promise<RecursoRecomendado[]>;
+  gerarRecomendacoesPorProcesso(processoId: number, quantidade?: number): Promise<RecursoRecomendado[]>;
   
   // Armazenamento de sessão
   sessionStore: any;
@@ -1139,6 +1178,640 @@ export class DatabaseStorage implements IStorage {
       console.error("Erro ao buscar tags populares:", error);
       return [];
     }
+  }
+
+  // Implementação Recomendador Dinâmico de Recursos Legais
+  // Métodos para Categorias de Recursos
+  async getCategoriasRecursosLegais(): Promise<CategoriaRecursoLegal[]> {
+    try {
+      const categorias = await db
+        .select()
+        .from(categoriasRecursosLegais)
+        .orderBy(categoriasRecursosLegais.ordem);
+      return categorias;
+    } catch (error) {
+      console.error("Erro ao buscar categorias de recursos legais:", error);
+      return [];
+    }
+  }
+
+  async getCategoriaRecursoLegal(id: number): Promise<CategoriaRecursoLegal | undefined> {
+    try {
+      const [categoria] = await db
+        .select()
+        .from(categoriasRecursosLegais)
+        .where(eq(categoriasRecursosLegais.id, id));
+      return categoria;
+    } catch (error) {
+      console.error(`Erro ao buscar categoria de recurso legal ID ${id}:`, error);
+      return undefined;
+    }
+  }
+
+  async createCategoriaRecursoLegal(categoria: Omit<CategoriaRecursoLegal, "id" | "criado_em" | "atualizado_em">): Promise<CategoriaRecursoLegal> {
+    try {
+      const [novaCat] = await db
+        .insert(categoriasRecursosLegais)
+        .values(categoria)
+        .returning();
+      return novaCat;
+    } catch (error) {
+      console.error("Erro ao criar categoria de recurso legal:", error);
+      throw new Error("Não foi possível criar a categoria de recurso legal");
+    }
+  }
+
+  async updateCategoriaRecursoLegal(id: number, categoria: Partial<CategoriaRecursoLegal>): Promise<CategoriaRecursoLegal | undefined> {
+    try {
+      const dataToUpdate = {
+        ...categoria,
+        atualizado_em: new Date(),
+      };
+      
+      const [categoriaAtualizada] = await db
+        .update(categoriasRecursosLegais)
+        .set(dataToUpdate)
+        .where(eq(categoriasRecursosLegais.id, id))
+        .returning();
+        
+      return categoriaAtualizada;
+    } catch (error) {
+      console.error(`Erro ao atualizar categoria de recurso legal ID ${id}:`, error);
+      return undefined;
+    }
+  }
+
+  async deleteCategoriaRecursoLegal(id: number): Promise<boolean> {
+    try {
+      await db
+        .delete(categoriasRecursosLegais)
+        .where(eq(categoriasRecursosLegais.id, id));
+      return true;
+    } catch (error) {
+      console.error(`Erro ao excluir categoria de recurso legal ID ${id}:`, error);
+      return false;
+    }
+  }
+
+  // Métodos para Recursos Legais
+  async getRecursosLegais(limit: number = 50, offset: number = 0): Promise<RecursoLegal[]> {
+    try {
+      const recursos = await db
+        .select()
+        .from(recursosLegais)
+        .where(eq(recursosLegais.publicado, true))
+        .orderBy(desc(recursosLegais.criado_em))
+        .limit(limit)
+        .offset(offset);
+      return recursos;
+    } catch (error) {
+      console.error("Erro ao buscar recursos legais:", error);
+      return [];
+    }
+  }
+
+  async getRecursoLegal(id: number): Promise<RecursoLegal | undefined> {
+    try {
+      const [recurso] = await db
+        .select()
+        .from(recursosLegais)
+        .where(eq(recursosLegais.id, id));
+      return recurso;
+    } catch (error) {
+      console.error(`Erro ao buscar recurso legal ID ${id}:`, error);
+      return undefined;
+    }
+  }
+
+  async createRecursoLegal(recurso: Omit<RecursoLegal, "id" | "criado_em" | "atualizado_em" | "visualizacoes" | "relevancia">): Promise<RecursoLegal> {
+    try {
+      const [novoRecurso] = await db
+        .insert(recursosLegais)
+        .values(recurso)
+        .returning();
+      return novoRecurso;
+    } catch (error) {
+      console.error("Erro ao criar recurso legal:", error);
+      throw new Error("Não foi possível criar o recurso legal");
+    }
+  }
+
+  async updateRecursoLegal(id: number, recurso: Partial<RecursoLegal>): Promise<RecursoLegal | undefined> {
+    try {
+      const dataToUpdate = {
+        ...recurso,
+        atualizado_em: new Date(),
+      };
+      
+      const [recursoAtualizado] = await db
+        .update(recursosLegais)
+        .set(dataToUpdate)
+        .where(eq(recursosLegais.id, id))
+        .returning();
+        
+      return recursoAtualizado;
+    } catch (error) {
+      console.error(`Erro ao atualizar recurso legal ID ${id}:`, error);
+      return undefined;
+    }
+  }
+
+  async deleteRecursoLegal(id: number): Promise<boolean> {
+    try {
+      await db
+        .delete(recursosLegais)
+        .where(eq(recursosLegais.id, id));
+      return true;
+    } catch (error) {
+      console.error(`Erro ao excluir recurso legal ID ${id}:`, error);
+      return false;
+    }
+  }
+
+  async getRecursosByCategoria(categoriaId: number): Promise<RecursoLegal[]> {
+    try {
+      const recursos = await db
+        .select()
+        .from(recursosLegais)
+        .where(
+          and(
+            eq(recursosLegais.categoria_id, categoriaId),
+            eq(recursosLegais.publicado, true)
+          )
+        )
+        .orderBy(desc(recursosLegais.criado_em));
+      return recursos;
+    } catch (error) {
+      console.error(`Erro ao buscar recursos da categoria ID ${categoriaId}:`, error);
+      return [];
+    }
+  }
+
+  async getRecursosByTipo(tipo: string): Promise<RecursoLegal[]> {
+    try {
+      const recursos = await db
+        .select()
+        .from(recursosLegais)
+        .where(
+          and(
+            eq(recursosLegais.tipo, tipo),
+            eq(recursosLegais.publicado, true)
+          )
+        )
+        .orderBy(desc(recursosLegais.criado_em));
+      return recursos;
+    } catch (error) {
+      console.error(`Erro ao buscar recursos do tipo ${tipo}:`, error);
+      return [];
+    }
+  }
+
+  async getRecursosByTags(tags: string[]): Promise<RecursoLegal[]> {
+    if (!tags.length) return [];
+    
+    try {
+      // Para cada tag, procuraremos recursos que a contenham
+      const recursos = await db
+        .select()
+        .from(recursosLegais)
+        .where(
+          and(
+            eq(recursosLegais.publicado, true),
+            sql`${recursosLegais.tags} && ${tags}`
+          )
+        )
+        .orderBy(desc(recursosLegais.relevancia));
+      return recursos;
+    } catch (error) {
+      console.error(`Erro ao buscar recursos pelas tags:`, error);
+      return [];
+    }
+  }
+
+  async getRecursosByAreaDireito(areaDireito: string): Promise<RecursoLegal[]> {
+    try {
+      const recursos = await db
+        .select()
+        .from(recursosLegais)
+        .where(
+          and(
+            eq(recursosLegais.publicado, true),
+            sql`${recursosLegais.areas_direito} @> ARRAY[${areaDireito}]`
+          )
+        )
+        .orderBy(desc(recursosLegais.relevancia));
+      return recursos;
+    } catch (error) {
+      console.error(`Erro ao buscar recursos pela área de direito ${areaDireito}:`, error);
+      return [];
+    }
+  }
+
+  async pesquisarRecursosLegais(termo: string): Promise<RecursoLegal[]> {
+    if (!termo) return [];
+    
+    // Remover espaços extras e converter para minúsculas
+    const termoNormalizado = termo.trim().toLowerCase();
+    
+    // Registrar o termo de busca para análise de tendências
+    try {
+      const [existingTerm] = await db
+        .select()
+        .from(termosBusca)
+        .where(eq(termosBusca.termo, termoNormalizado));
+      
+      if (existingTerm) {
+        await db
+          .update(termosBusca)
+          .set({ 
+            frequencia: existingTerm.frequencia + 1,
+            atualizado_em: new Date()
+          })
+          .where(eq(termosBusca.id, existingTerm.id));
+      } else {
+        await db
+          .insert(termosBusca)
+          .values({
+            termo: termoNormalizado,
+            frequencia: 1
+          });
+      }
+    } catch (error) {
+      console.error("Erro ao registrar termo de busca:", error);
+    }
+    
+    try {
+      // Pesquisa usando FTS (Full Text Search) se disponível, caso contrário, ILIKE
+      const recursos = await db
+        .select()
+        .from(recursosLegais)
+        .where(
+          and(
+            eq(recursosLegais.publicado, true),
+            or(
+              sql`${recursosLegais.titulo} ILIKE ${`%${termoNormalizado}%`}`,
+              sql`${recursosLegais.descricao} ILIKE ${`%${termoNormalizado}%`}`,
+              sql`${recursosLegais.conteudo} ILIKE ${`%${termoNormalizado}%`}`,
+              sql`${recursosLegais.termo_busca} ILIKE ${`%${termoNormalizado}%`}`
+            )
+          )
+        )
+        .orderBy(desc(recursosLegais.relevancia));
+      return recursos;
+    } catch (error) {
+      console.error("Erro ao pesquisar recursos legais:", error);
+      return [];
+    }
+  }
+
+  async incrementarVisualizacaoRecurso(id: number): Promise<void> {
+    try {
+      await db
+        .update(recursosLegais)
+        .set({ 
+          visualizacoes: sql`${recursosLegais.visualizacoes} + 1` 
+        })
+        .where(eq(recursosLegais.id, id));
+    } catch (error) {
+      console.error(`Erro ao incrementar visualização do recurso ID ${id}:`, error);
+    }
+  }
+
+  // Métodos para Recomendações
+  async getRecomendacoesUsuario(usuarioId: number, limit: number = 20, offset: number = 0): Promise<RecursoRecomendado[]> {
+    try {
+      const recomendacoes = await db
+        .select()
+        .from(recursosRecomendados)
+        .where(eq(recursosRecomendados.usuario_id, usuarioId))
+        .orderBy(desc(recursosRecomendados.recomendado_em))
+        .limit(limit)
+        .offset(offset);
+      return recomendacoes;
+    } catch (error) {
+      console.error(`Erro ao buscar recomendações para o usuário ID ${usuarioId}:`, error);
+      return [];
+    }
+  }
+
+  async getRecomendacoesNaoVistas(usuarioId: number): Promise<RecursoRecomendado[]> {
+    try {
+      const recomendacoes = await db
+        .select()
+        .from(recursosRecomendados)
+        .where(
+          and(
+            eq(recursosRecomendados.usuario_id, usuarioId),
+            eq(recursosRecomendados.visualizado, false)
+          )
+        )
+        .orderBy(desc(recursosRecomendados.recomendado_em));
+      return recomendacoes;
+    } catch (error) {
+      console.error(`Erro ao buscar recomendações não vistas para o usuário ID ${usuarioId}:`, error);
+      return [];
+    }
+  }
+
+  async criarRecomendacao(
+    usuarioId: number, 
+    recursoId: number, 
+    contexto?: string, 
+    conversaId?: number,
+    processoId?: number
+  ): Promise<RecursoRecomendado> {
+    try {
+      const [recomendacao] = await db
+        .insert(recursosRecomendados)
+        .values({
+          usuario_id: usuarioId,
+          recurso_id: recursoId,
+          contexto,
+          conversa_id: conversaId,
+          processo_id: processoId,
+          relevancia: 5 // Valor padrão de relevância
+        })
+        .returning();
+      return recomendacao;
+    } catch (error) {
+      console.error("Erro ao criar recomendação:", error);
+      throw new Error("Não foi possível criar a recomendação");
+    }
+  }
+
+  async marcarRecomendacaoComoVisualizada(id: number): Promise<RecursoRecomendado | undefined> {
+    try {
+      const [recomendacao] = await db
+        .update(recursosRecomendados)
+        .set({ visualizado: true })
+        .where(eq(recursosRecomendados.id, id))
+        .returning();
+      return recomendacao;
+    } catch (error) {
+      console.error(`Erro ao marcar recomendação ID ${id} como visualizada:`, error);
+      return undefined;
+    }
+  }
+
+  // Métodos para Recomendações baseadas em IA
+  async gerarRecomendacoesPorContexto(texto: string, usuarioId: number, quantidade: number = 3): Promise<RecursoRecomendado[]> {
+    try {
+      // 1. Extrair palavras-chave e tópicos relevantes do texto
+      const palavrasChave = this.extrairPalavrasChave(texto);
+      
+      // 2. Buscar recursos relacionados às palavras-chave
+      let recursos = await this.getRecursosByTags(palavrasChave);
+      
+      // 3. Se não encontrar recursos suficientes, tentar busca geral
+      if (recursos.length < quantidade) {
+        // Usar a primeira frase ou parte do texto para busca
+        const termoBusca = texto.split('.')[0] || texto.substring(0, 100);
+        const recursosAdicionais = await this.pesquisarRecursosLegais(termoBusca);
+        
+        // Adicionar apenas recursos que ainda não estão na lista
+        const idsAtuais = new Set(recursos.map(r => r.id));
+        for (const recurso of recursosAdicionais) {
+          if (!idsAtuais.has(recurso.id)) {
+            recursos.push(recurso);
+            idsAtuais.add(recurso.id);
+            if (recursos.length >= quantidade) break;
+          }
+        }
+      }
+      
+      // 4. Limitar à quantidade solicitada
+      recursos = recursos.slice(0, quantidade);
+      
+      // 5. Criar recomendações para cada recurso encontrado
+      const recomendacoes: RecursoRecomendado[] = [];
+      for (const recurso of recursos) {
+        try {
+          const recomendacao = await this.criarRecomendacao(
+            usuarioId,
+            recurso.id,
+            `Recomendado com base no texto: "${texto.substring(0, 100)}..."`
+          );
+          recomendacoes.push(recomendacao);
+        } catch (error) {
+          console.error(`Erro ao criar recomendação para o recurso ID ${recurso.id}:`, error);
+        }
+      }
+      
+      return recomendacoes;
+    } catch (error) {
+      console.error("Erro ao gerar recomendações por contexto:", error);
+      return [];
+    }
+  }
+
+  async gerarRecomendacoesPorConversa(conversaId: number, quantidade: number = 3): Promise<RecursoRecomendado[]> {
+    try {
+      // 1. Buscar a conversa
+      const [conversa] = await db
+        .select()
+        .from(conversasIA)
+        .where(eq(conversasIA.id, conversaId));
+      
+      if (!conversa) {
+        throw new Error(`Conversa ID ${conversaId} não encontrada`);
+      }
+      
+      // 2. Extrair texto relevante da conversa
+      const textoRelevante = `${conversa.pergunta} ${conversa.resposta}`;
+      
+      // 3. Usar as tags da conversa se disponíveis, ou extrair palavras-chave
+      let palavrasChave: string[] = [];
+      if (conversa.tags && conversa.tags.length > 0) {
+        palavrasChave = conversa.tags;
+      } else {
+        palavrasChave = this.extrairPalavrasChave(textoRelevante);
+      }
+      
+      // 4. Se tiver área de direito, adicionar aos critérios de busca
+      let recursos: RecursoLegal[] = [];
+      if (conversa.area_direito) {
+        recursos = await this.getRecursosByAreaDireito(conversa.area_direito);
+      }
+      
+      // 5. Se não encontrar recursos suficientes, buscar pelas tags/palavras-chave
+      if (recursos.length < quantidade && palavrasChave.length > 0) {
+        const recursosAdicionais = await this.getRecursosByTags(palavrasChave);
+        
+        // Adicionar apenas recursos que ainda não estão na lista
+        const idsAtuais = new Set(recursos.map(r => r.id));
+        for (const recurso of recursosAdicionais) {
+          if (!idsAtuais.has(recurso.id)) {
+            recursos.push(recurso);
+            idsAtuais.add(recurso.id);
+            if (recursos.length >= quantidade) break;
+          }
+        }
+      }
+      
+      // 6. Se ainda não encontrar recursos suficientes, fazer busca geral
+      if (recursos.length < quantidade) {
+        const termoBusca = textoRelevante.substring(0, 100);
+        const recursosAdicionais = await this.pesquisarRecursosLegais(termoBusca);
+        
+        // Adicionar apenas recursos que ainda não estão na lista
+        const idsAtuais = new Set(recursos.map(r => r.id));
+        for (const recurso of recursosAdicionais) {
+          if (!idsAtuais.has(recurso.id)) {
+            recursos.push(recurso);
+            idsAtuais.add(recurso.id);
+            if (recursos.length >= quantidade) break;
+          }
+        }
+      }
+      
+      // 7. Limitar à quantidade solicitada
+      recursos = recursos.slice(0, quantidade);
+      
+      // 8. Criar recomendações para cada recurso encontrado
+      const recomendacoes: RecursoRecomendado[] = [];
+      
+      // Verificar se a conversa tem usuário associado
+      if (!conversa.usuario_id) {
+        return [];
+      }
+      
+      for (const recurso of recursos) {
+        try {
+          const recomendacao = await this.criarRecomendacao(
+            conversa.usuario_id,
+            recurso.id,
+            `Recomendado com base na conversa ID ${conversaId}`,
+            conversaId
+          );
+          recomendacoes.push(recomendacao);
+        } catch (error) {
+          console.error(`Erro ao criar recomendação para o recurso ID ${recurso.id}:`, error);
+        }
+      }
+      
+      return recomendacoes;
+    } catch (error) {
+      console.error(`Erro ao gerar recomendações para a conversa ID ${conversaId}:`, error);
+      return [];
+    }
+  }
+
+  async gerarRecomendacoesPorProcesso(processoId: number, quantidade: number = 3): Promise<RecursoRecomendado[]> {
+    try {
+      // 1. Buscar o processo
+      const processo = await this.getProcesso(processoId);
+      
+      if (!processo) {
+        throw new Error(`Processo ID ${processoId} não encontrado`);
+      }
+      
+      // 2. Extrair elementos relevantes do processo para busca
+      const frasesBusca: string[] = [];
+      
+      // Adicionar elementos do processo que são relevantes para busca
+      if (processo.grupo_acao) frasesBusca.push(`grupo de ação ${processo.grupo_acao}`);
+      if (processo.especie) frasesBusca.push(`espécie ${processo.especie}`);
+      if (processo.tipo_acao) frasesBusca.push(`tipo de ação ${processo.tipo_acao}`);
+      if (processo.fase) frasesBusca.push(`fase ${processo.fase}`);
+      if (processo.etapa) frasesBusca.push(`etapa ${processo.etapa}`);
+      
+      // 3. Buscar recursos relacionados às frases extraídas
+      let recursos: RecursoLegal[] = [];
+      
+      for (const frase of frasesBusca) {
+        const recursosEncontrados = await this.pesquisarRecursosLegais(frase);
+        
+        // Adicionar apenas recursos que ainda não estão na lista
+        const idsAtuais = new Set(recursos.map(r => r.id));
+        for (const recurso of recursosEncontrados) {
+          if (!idsAtuais.has(recurso.id)) {
+            recursos.push(recurso);
+            idsAtuais.add(recurso.id);
+            if (recursos.length >= quantidade * 2) break; // Buscar mais para depois ordenar por relevância
+          }
+        }
+      }
+      
+      // 4. Ordenar recursos por relevância e limitar à quantidade solicitada
+      recursos.sort((a, b) => b.relevancia - a.relevancia);
+      recursos = recursos.slice(0, quantidade);
+      
+      // 5. Criar recomendações para cada recurso encontrado
+      const recomendacoes: RecursoRecomendado[] = [];
+      
+      // Verificar se o processo tem advogado associado
+      if (!processo.advogado_responsavel_id) {
+        return [];
+      }
+      
+      for (const recurso of recursos) {
+        try {
+          const recomendacao = await this.criarRecomendacao(
+            processo.advogado_responsavel_id,
+            recurso.id,
+            `Recomendado com base no processo judicial ${processo.numero_cnj || processoId}`,
+            undefined,
+            processoId
+          );
+          recomendacoes.push(recomendacao);
+        } catch (error) {
+          console.error(`Erro ao criar recomendação para o recurso ID ${recurso.id}:`, error);
+        }
+      }
+      
+      return recomendacoes;
+    } catch (error) {
+      console.error(`Erro ao gerar recomendações para o processo ID ${processoId}:`, error);
+      return [];
+    }
+  }
+
+  // Método auxiliar para extrair palavras-chave de um texto
+  private extrairPalavrasChave(texto: string): string[] {
+    if (!texto) return [];
+    
+    // Lista de palavras a ignorar (stopwords em português)
+    const stopwords = new Set([
+      "a", "ao", "aos", "aquela", "aquelas", "aquele", "aqueles", "aquilo", "as", "até", "com", "como",
+      "da", "das", "de", "dela", "delas", "dele", "deles", "depois", "do", "dos", "e", "ela", "elas",
+      "ele", "eles", "em", "entre", "era", "eram", "éramos", "essa", "essas", "esse", "esses", "esta",
+      "estas", "este", "estes", "eu", "foi", "fomos", "for", "foram", "forem", "fui", "há", "isso",
+      "isto", "já", "lhe", "lhes", "mais", "mas", "me", "mesmo", "meu", "meus", "minha", "minhas",
+      "na", "nas", "nem", "no", "nos", "nós", "nossa", "nossas", "nosso", "nossos", "num", "numa",
+      "o", "os", "ou", "para", "pela", "pelas", "pelo", "pelos", "por", "qual", "quando", "que",
+      "quem", "são", "se", "seja", "sejam", "sejamos", "sem", "será", "serão", "serei", "seremos",
+      "seria", "seriam", "seríamos", "seu", "seus", "só", "somos", "sou", "sua", "suas", "também",
+      "te", "tem", "tém", "temos", "tenho", "ter", "teu", "teus", "teve", "tinha", "tinham",
+      "tínhamos", "tiver", "tiverem", "tivermos", "tu", "tua", "tuas", "um", "uma", "você", "vocês", "vos"
+    ]);
+    
+    // Normalizar o texto: converter para minúsculas, remover pontuação
+    const textoNormalizado = texto.toLowerCase()
+      .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+    
+    // Tokenizar o texto
+    const palavras = textoNormalizado.split(" ");
+    
+    // Filtrar stopwords e palavras muito curtas
+    const palavrasFiltradas = palavras.filter(palavra => 
+      palavra.length > 3 && !stopwords.has(palavra)
+    );
+    
+    // Contar frequência das palavras
+    const contagem: Record<string, number> = {};
+    palavrasFiltradas.forEach(palavra => {
+      contagem[palavra] = (contagem[palavra] || 0) + 1;
+    });
+    
+    // Ordenar por frequência e pegar as mais comuns
+    const palavrasChave = Object.entries(contagem)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([palavra]) => palavra);
+    
+    return palavrasChave;
   }
 }
 
