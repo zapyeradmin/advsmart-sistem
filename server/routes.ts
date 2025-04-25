@@ -6,7 +6,7 @@ import {
   clientesPF, clientesPJ, processos, andamentoProcesso, tipoAndamento,
   grupoAcao, especie, escritorio, destino, tipoAcao, 
   fase, etapa, tipoPagamento, formaPagamento, opcaoPagamento,
-  especieDetalhada, numeroParcelas, users
+  especieDetalhada, numeroParcelas, users, pagamentos
 } from "@shared/schema";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
@@ -1657,6 +1657,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Erro ao criar andamento automático:", error);
       res.status(500).json({ error: "Erro ao criar andamento automático." });
+    }
+  });
+
+  // Adicionar rota para buscar os pagamentos de um processo
+  app.get("/api/processos/:id/pagamentos", async (req, res) => {
+    try {
+      const processoId = parseInt(req.params.id);
+      if (isNaN(processoId)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Buscar os pagamentos na tabela de pagamentos
+      const pagamentosProcesso = await db.select().from(pagamentos)
+        .where(eq(pagamentos.processo_id, processoId))
+        .orderBy(pagamentos.numero_parcela);
+      
+      res.status(200).json(pagamentosProcesso);
+    } catch (error) {
+      console.error("Erro ao buscar pagamentos do processo:", error);
+      res.status(500).json({ error: "Erro ao buscar pagamentos do processo." });
     }
   });
 

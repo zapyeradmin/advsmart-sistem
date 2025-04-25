@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -229,112 +229,143 @@ export default function CobrancasPage() {
     },
   });
 
+  // Função para buscar pagamentos de um processo específico
+  const buscarPagamentosProcesso = async (processoId: number) => {
+    try {
+      const response = await fetch(`/api/processos/${processoId}/pagamentos`);
+      if (response.ok) {
+        return await response.json();
+      }
+      return [];
+    } catch (error) {
+      console.error(`Erro ao buscar pagamentos do processo ${processoId}:`, error);
+      return [];
+    }
+  };
+
   // Gerar faturas a partir dos dados dos processos
-  useMemo(() => {
-    if (!processos.length) return;
-    
-    const result: Fatura[] = [];
-    const hoje = new Date();
-    
-    processos.forEach((processo) => {
-      if (!processo.valor_causa) return; // Ignorar processos sem valor definido
+  useEffect(() => {
+    const gerarFaturas = async () => {
+      if (!processos.length) return;
       
-      const parcelas: Parcela[] = [];
-      let totalPago = 0;
+      const result: Fatura[] = [];
+      const hoje = new Date();
       
-      // Calcular valor de cada parcela usando o valor total da causa
-      const valorTotalCausa = processo.valor_total_causa || processo.valor_causa || 0;
-      const valorCausa = processo.valor_causa || 0;
-      const valorHonorarios = processo.valor_honorarios || 0;
-      const percentualExito = processo.percentual_exito || 0;
-      
-      // Validar se precisa recalcular o valor total
-      const valorPercentual = (percentualExito / 100) * valorCausa;
-      const valorTotalCalculado = valorCausa + valorHonorarios + valorPercentual;
-      
-      // Usar o valor total calculado ou o armazenado
-      const valorTotalFinal = valorTotalCausa > 0 ? valorTotalCausa : valorTotalCalculado;
-      
-      // Calcular valor por parcela
-      const numeroParcelas = processo.numero_parcelas_id || 1;
-      const valorPorParcela = valorTotalFinal / numeroParcelas;
-      
-      console.log(`Processo ${processo.id}: Valor total da causa = ${valorTotalFinal}`);
-      
-      // Definir as datas de vencimento caso não existam
-      const dataBase = processo.data_requerimento || processo.data_entrada || new Date().toISOString();
-      const dataBaseObj = new Date(dataBase);
-      
-      // Mapear parcelas do processo
-      for (let i = 1; i <= numeroParcelas; i++) {
-        // Obter dados da parcela do processo ou criar se não existir
-        const dataVencimentoKey = `data_vencimento_parcela_${i}` as keyof Processo;
-        const dataPagamentoKey = `data_pagamento_parcela_${i}` as keyof Processo;
-        const valorParcelaKey = `valor_parcela_${i}` as keyof Processo;
+      // Para cada processo, buscar seus pagamentos e gerar a fatura
+      for (const processo of processos) {
+        if (!processo.valor_causa) continue; // Ignorar processos sem valor definido
         
-        // Usar a data existente ou calcular uma nova (30 dias por parcela)
-        let dataVencimento = processo[dataVencimentoKey] as string | undefined;
-        if (!dataVencimento) {
-          const dataVenc = new Date(dataBaseObj);
-          dataVenc.setDate(dataVenc.getDate() + (30 * i));
-          dataVencimento = dataVenc.toISOString().split('T')[0];
-        }
+        const parcelas: Parcela[] = [];
+        let totalPago = 0;
         
-        const dataPagamento = processo[dataPagamentoKey] as string | undefined;
+        // Calcular valor de cada parcela usando o valor total da causa
+        const valorTotalCausa = processo.valor_total_causa || processo.valor_causa || 0;
+        const valorCausa = processo.valor_causa || 0;
+        const valorHonorarios = processo.valor_honorarios || 0;
+        const percentualExito = processo.percentual_exito || 0;
         
-        // Usar o valor existente ou calcular
-        const valor = (processo[valorParcelaKey] as number | undefined) || valorPorParcela;
+        // Validar se precisa recalcular o valor total
+        const valorPercentual = (percentualExito / 100) * valorCausa;
+        const valorTotalCalculado = valorCausa + valorHonorarios + valorPercentual;
         
-        const vencimento = new Date(dataVencimento);
+        // Usar o valor total calculado ou o armazenado
+        const valorTotalFinal = valorTotalCausa > 0 ? valorTotalCausa : valorTotalCalculado;
         
-        let status: "emdia" | "paga" | "vencida" = "emdia";
-        if (dataPagamento) {
-          status = "paga";
-          totalPago += valor;
-        } else if (vencimento < hoje) {
-          status = "vencida";
-        }
+        // Calcular valor por parcela
+        const numeroParcelas = processo.numero_parcelas_id || 1;
+        const valorPorParcela = valorTotalFinal / numeroParcelas;
         
-        parcelas.push({
-          numero: i,
-          dataVencimento,
-          dataPagamento: dataPagamento || null,
-          valor,
-          status,
+        console.log(`Processo ${processo.id}: Valor total da causa = ${valorTotalFinal}`);
+        
+        // Definir as datas de vencimento caso não existam
+        const dataBase = processo.data_requerimento || processo.data_entrada || new Date().toISOString();
+        const dataBaseObj = new Date(dataBase);
+        
+        // Buscar pagamentos do processo no banco de dados
+        const pagamentosProcesso = await buscarPagamentosProcesso(processo.id);
+        
+        // Criar um mapa para facilitar a verificação por número de parcela
+        const pagamentosPorParcela = new Map();
+        pagamentosProcesso.forEach((pagamento: any) => {
+          pagamentosPorParcela.set(pagamento.numero_parcela, pagamento);
         });
+        
+        // Mapear parcelas do processo
+        for (let i = 1; i <= numeroParcelas; i++) {
+          // Obter dados da parcela do processo ou criar se não existir
+          const dataVencimentoKey = `data_vencimento_parcela_${i}` as keyof Processo;
+          const dataPagamentoKey = `data_pagamento_parcela_${i}` as keyof Processo;
+          const valorParcelaKey = `valor_parcela_${i}` as keyof Processo;
+          
+          // Usar a data existente ou calcular uma nova (30 dias por parcela)
+          let dataVencimento = processo[dataVencimentoKey] as string | undefined;
+          if (!dataVencimento) {
+            const dataVenc = new Date(dataBaseObj);
+            dataVenc.setDate(dataVenc.getDate() + (30 * i));
+            dataVencimento = dataVenc.toISOString().split('T')[0];
+          }
+          
+          // Verificar se há pagamento registrado na tabela de pagamentos
+          const pagamento = pagamentosPorParcela.get(i);
+          const dataPagamento = pagamento ? pagamento.data_pagamento : (processo[dataPagamentoKey] as string | undefined);
+          
+          // Usar o valor existente ou calcular
+          const valor = (processo[valorParcelaKey] as number | undefined) || valorPorParcela;
+          
+          const vencimento = new Date(dataVencimento);
+          
+          let status: "emdia" | "paga" | "vencida" = "emdia";
+          if (dataPagamento) {
+            status = "paga";
+            totalPago += valor;
+          } else if (vencimento < hoje) {
+            status = "vencida";
+          }
+          
+          parcelas.push({
+            numero: i,
+            dataVencimento,
+            dataPagamento: dataPagamento || null,
+            valor,
+            status,
+          });
+        }
+        
+        if (parcelas.length > 0) {
+          // Determinar status geral da fatura
+          let status: "emdia" | "paga" | "vencida" | "parcial" = "emdia";
+          const temVencida = parcelas.some(p => p.status === "vencida");
+          const todasPagas = parcelas.every(p => p.status === "paga");
+          const algumaPaga = parcelas.some(p => p.status === "paga");
+          
+          if (todasPagas) {
+            status = "paga";
+          } else if (temVencida) {
+            status = "vencida";
+          } else if (algumaPaga) {
+            status = "parcial";
+          }
+          
+          result.push({
+            id: processo.id,
+            processoId: processo.id,
+            numeroProcesso: processo.numero_cnj || processo.numero_processo,
+            clienteNome: processo.cliente_nome,
+            dataEmissao: processo.data_requerimento || new Date().toISOString(),
+            dataVencimento: parcelas[0].dataVencimento,
+            valorTotal: valorTotalFinal,
+            status,
+            parcelas,
+          });
+        }
       }
       
-      if (parcelas.length > 0) {
-        // Determinar status geral da fatura
-        let status: "emdia" | "paga" | "vencida" | "parcial" = "emdia";
-        const temVencida = parcelas.some(p => p.status === "vencida");
-        const todasPagas = parcelas.every(p => p.status === "paga");
-        const algumaPaga = parcelas.some(p => p.status === "paga");
-        
-        if (todasPagas) {
-          status = "paga";
-        } else if (temVencida) {
-          status = "vencida";
-        } else if (algumaPaga) {
-          status = "parcial";
-        }
-        
-        result.push({
-          id: processo.id,
-          processoId: processo.id,
-          numeroProcesso: processo.numero_cnj || processo.numero_processo,
-          clienteNome: processo.cliente_nome,
-          dataEmissao: processo.data_requerimento || new Date().toISOString(),
-          dataVencimento: parcelas[0].dataVencimento,
-          valorTotal: valorTotalFinal,
-          status,
-          parcelas,
-        });
-      }
-    });
+      // Atualizar o estado com as faturas calculadas
+      setFaturas(result);
+    };
     
-    // Atualizar o estado com as faturas calculadas
-    setFaturas(result);
+    // Executar a função assíncrona
+    gerarFaturas();
   }, [processos]);
 
   // Filtrar e ordenar faturas
