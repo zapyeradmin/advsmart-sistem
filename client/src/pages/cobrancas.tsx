@@ -393,7 +393,23 @@ export default function CobrancasPage() {
     } else if (currentTab === "vencidas") {
       result = result.filter((fatura) => fatura.status === "vencida");
     } else if (currentTab === "pagas") {
-      result = result.filter((fatura) => fatura.status === "paga");
+      // Filtrar por faturas completamente pagas,
+      // incluindo faturas onde todas parcelas estão marcadas como pagas
+      result = result.filter((fatura) => {
+        // Se o status já está como "paga", retornar true
+        if (fatura.status === "paga") return true;
+        
+        // Verificar se todas as parcelas estão marcadas como pagas
+        const todasParcelasPagas = fatura.parcelas.every(parcela => parcela.status === "paga");
+        if (todasParcelasPagas) {
+          console.log(`Fatura ${fatura.id} tem todas as parcelas pagas mas o status não foi atualizado.`);
+          // Atualizar o status da fatura localmente
+          fatura.status = "paga";
+          return true;
+        }
+        
+        return false;
+      });
     }
     
     // Aplicar ordenação
