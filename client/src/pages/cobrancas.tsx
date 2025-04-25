@@ -557,17 +557,33 @@ export default function CobrancasPage() {
       
       // Verificar se todas as parcelas foram pagas e atualizar o status da fatura
       if (selectedFatura) {
-        // Contar o número de parcelas pagas após esta atualização
-        const parcelasPagas = selectedFatura.parcelas.filter(p => 
-          p.status === "paga" || (p === selectedParcela && !p.dataPagamento)
-        ).length;
+        // Marcar a parcela atual como paga para a contagem
+        const parcelasAtualizadas = selectedFatura.parcelas.map(p => {
+          if (p === selectedParcela) {
+            return { ...p, status: "paga" as const, dataPagamento: new Date().toISOString().split('T')[0] };
+          }
+          return p;
+        });
         
-        // Se todas as parcelas foram pagas, atualizar o status da fatura
-        if (parcelasPagas === selectedFatura.parcelas.length) {
+        // Contar quantas parcelas estão pagas no total
+        const todasPagas = parcelasAtualizadas.every(p => p.status === "paga");
+        
+        console.log("Status de pagamento:", {
+          parcelas: parcelasAtualizadas.map(p => p.status),
+          todasPagas
+        });
+        
+        // Atualizar o status da fatura
+        if (todasPagas) {
           selectedFatura.status = "paga";
-        } else if (parcelasPagas > 0) {
+          console.log("Todas as parcelas foram pagas! Atualizando status para PAGA");
+        } else {
           selectedFatura.status = "parcial";
+          console.log("Algumas parcelas ainda não foram pagas. Status: PARCIAL");
         }
+        
+        // Atualizar as parcelas na fatura
+        selectedFatura.parcelas = parcelasAtualizadas;
       }
       
       // Fechar o diálogo de pagamento e mostrar o comprovante
@@ -576,17 +592,26 @@ export default function CobrancasPage() {
       setShowComprovante(true);
       
       // Atualizar os dados na interface imediatamente, antes de recarregar
-      // Criar uma cópia profunda das faturas
-      const faturasAtualizadas = [...faturas];
-      const faturasFiltradasAtualizadas = [...filteredFaturas];
+      const faturasAtualizadas = faturas.map(f => {
+        if (f.id === selectedFatura?.id) {
+          // É a fatura que acabamos de atualizar
+          return {...selectedFatura};
+        }
+        return f;
+      });
       
-      // Forçar uma atualização do estado 
-      const timer = setTimeout(() => {
-        // Atualizar os dados do backend
+      // Recarregar a página para a aba "pagas" se todas as parcelas foram pagas
+      if (selectedFatura?.status === "paga") {
+        setCurrentTab("pagas");
+      } else if (selectedFatura?.status === "parcial") {
+        setCurrentTab("pendentes");
+      }
+      
+      // Atualizar os dados do backend
+      setTimeout(() => {
+        console.log("Recarregando dados...");
         queryClient.invalidateQueries({ queryKey: ['/api/processos'] });
-      }, 100);
-      
-      return () => clearTimeout(timer);
+      }, 500);
     } catch (error: any) {
       toast({
         title: "Erro ao registrar pagamento",
