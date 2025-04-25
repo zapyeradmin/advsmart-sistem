@@ -30,7 +30,16 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUser(id: number, userData: Partial<User>): Promise<User | undefined>;
+  changeUserPassword(id: number, newPassword: string): Promise<boolean>;
+  activateUser(id: number): Promise<boolean>;
+  deactivateUser(id: number): Promise<boolean>;
+  deleteUser(id: number): Promise<boolean>;
   hashPassword(password: string): Promise<string>;
+  
+  // Permissões de Usuário
+  getPermissoesByUsuario(usuarioId: number): Promise<{recurso: string, permitido: boolean}[]>;
+  setPermissao(usuarioId: number, recurso: string, permitido: boolean): Promise<boolean>;
   
   // Clientes Pessoa Física
   getClientePF(id: number): Promise<ClientePF | undefined>;
@@ -159,6 +168,175 @@ export class DatabaseStorage implements IStorage {
   
   async hashPassword(password: string): Promise<string> {
     return hashPassword(password);
+  }
+  
+  async updateUser(id: number, userData: Partial<User>): Promise<User | undefined> {
+    try {
+      // Não permitir alteração de senhas através deste método
+      const { password, ...restData } = userData;
+      
+      // Adicionar timestamp de atualização
+      const dataToUpdate = {
+        ...restData,
+        ultima_atualizacao: new Date(),
+      };
+      
+      const [updatedUser] = await db
+        .update(users)
+        .set(dataToUpdate)
+        .where(eq(users.id, id))
+        .returning();
+        
+      return updatedUser;
+    } catch (error) {
+      console.error("Erro ao atualizar usuário:", error);
+      return undefined;
+    }
+  }
+  
+  async changeUserPassword(id: number, newPassword: string): Promise<boolean> {
+    try {
+      const hashedPassword = await this.hashPassword(newPassword);
+      
+      await db
+        .update(users)
+        .set({ 
+          password: hashedPassword,
+          ultima_atualizacao: new Date()
+        })
+        .where(eq(users.id, id));
+        
+      return true;
+    } catch (error) {
+      console.error("Erro ao alterar senha do usuário:", error);
+      return false;
+    }
+  }
+  
+  async activateUser(id: number): Promise<boolean> {
+    try {
+      await db
+        .update(users)
+        .set({ 
+          ativo: true,
+          ultima_atualizacao: new Date()
+        })
+        .where(eq(users.id, id));
+        
+      return true;
+    } catch (error) {
+      console.error("Erro ao ativar usuário:", error);
+      return false;
+    }
+  }
+  
+  async deactivateUser(id: number): Promise<boolean> {
+    try {
+      // Não permitir desativar o admin principal (ID 1)
+      if (id === 1) {
+        return false;
+      }
+      
+      await db
+        .update(users)
+        .set({ 
+          ativo: false,
+          ultima_atualizacao: new Date()
+        })
+        .where(eq(users.id, id));
+        
+      return true;
+    } catch (error) {
+      console.error("Erro ao desativar usuário:", error);
+      return false;
+    }
+  }
+  
+  async deleteUser(id: number): Promise<boolean> {
+    try {
+      // Não permitir excluir o admin principal (ID 1)
+      if (id === 1) {
+        return false;
+      }
+      
+      // Excluir permissões do usuário
+      await db
+        .delete(permissoesUsuario)
+        .where(eq(permissoesUsuario.usuario_id, id));
+      
+      // Excluir o usuário
+      await db
+        .delete(users)
+        .where(eq(users.id, id));
+        
+      return true;
+    } catch (error) {
+      console.error("Erro ao excluir usuário:", error);
+      return false;
+    }
+  }
+  
+  async getPermissoesByUsuario(usuarioId: number): Promise<{recurso: string, permitido: boolean}[]> {
+    try {
+      const permissoes = await db
+        .select({
+          recurso: permissoesUsuario.recurso,
+          permitido: permissoesUsuario.permitido
+        })
+        .from(permissoesUsuario)
+        .where(eq(permissoesUsuario.usuario_id, usuarioId));
+        
+      return permissoes;
+    } catch (error) {
+      console.error("Erro ao buscar permissões do usuário:", error);
+      return [];
+    }
+  }
+  
+  async setPermissao(usuarioId: number, recurso: string, permitido: boolean): Promise<boolean> {
+    try {
+      // Verificar se já existe uma permissão para este recurso e usuário
+      const [existingPermissao] = await db
+        .select()
+        .from(permissoesUsuario)
+        .where(
+          and(
+            eq(permissoesUsuario.usuario_id, usuarioId),
+            eq(permissoesUsuario.recurso, recurso)
+          )
+        );
+      
+      // Se existir, atualizar
+      if (existingPermissao) {
+        await db
+          .update(permissoesUsuario)
+          .set({ 
+            permitido: permitido,
+            atualizado_em: new Date()
+          })
+          .where(
+            and(
+              eq(permissoesUsuario.usuario_id, usuarioId),
+              eq(permissoesUsuario.recurso, recurso)
+            )
+          );
+      } 
+      // Se não existir, criar nova permissão
+      else {
+        await db
+          .insert(permissoesUsuario)
+          .values({
+            usuario_id: usuarioId,
+            recurso: recurso,
+            permitido: permitido
+          });
+      }
+      
+      return true;
+    } catch (error) {
+      console.error("Erro ao definir permissão do usuário:", error);
+      return false;
+    }
   }
   
   // Implementação de métodos para clientes pessoa física

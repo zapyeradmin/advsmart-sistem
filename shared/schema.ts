@@ -23,6 +23,8 @@ export const users = pgTable("users", {
   nome_completo: text("nome_completo").notNull(),
   email: text("email").notNull().unique(),
   papel: text("papel").default("usuario").notNull(),
+  ativo: boolean("ativo").default(true).notNull(),
+  ultima_atualizacao: timestamp("ultima_atualizacao").defaultNow(),
 });
 
 export const insertUserSchema = createInsertSchema(users).pick({
@@ -31,6 +33,30 @@ export const insertUserSchema = createInsertSchema(users).pick({
   nome_completo: true,
   email: true,
   papel: true,
+  ativo: true,
+});
+
+// Tabela de permissões de usuários
+export const permissoesUsuario = pgTable("permissoes_usuario", {
+  id: serial("id").primaryKey(),
+  usuario_id: integer("usuario_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  recurso: text("recurso").notNull(), // Nome do recurso ou funcionalidade
+  permitido: boolean("permitido").default(true).notNull(),
+  criado_em: timestamp("criado_em").defaultNow(),
+  atualizado_em: timestamp("atualizado_em").defaultNow(),
+});
+
+export const permissoesUsuarioRelations = relations(permissoesUsuario, ({ one }) => ({
+  usuario: one(users, {
+    fields: [permissoesUsuario.usuario_id],
+    references: [users.id],
+  }),
+}));
+
+export const insertPermissaoSchema = createInsertSchema(permissoesUsuario).pick({
+  usuario_id: true,
+  recurso: true,
+  permitido: true,
 });
 
 // Enums são criados diretamente nas tabelas
