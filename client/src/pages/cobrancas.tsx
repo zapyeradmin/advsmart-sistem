@@ -173,6 +173,7 @@ export default function CobrancasPage() {
   const [sorting, setSorting] = useState({ field: "dataVencimento", order: "asc" });
   const [selectedFatura, setSelectedFatura] = useState<Fatura | null>(null);
   const [selectedParcela, setSelectedParcela] = useState<Parcela | null>(null);
+  const [faturas, setFaturas] = useState<Fatura[]>([]);
   const [showPagamentoDialog, setShowPagamentoDialog] = useState(false);
   const [isConfirmingPagamento, setIsConfirmingPagamento] = useState(false);
   const [showComprovante, setShowComprovante] = useState(false);
@@ -229,7 +230,9 @@ export default function CobrancasPage() {
   });
 
   // Gerar faturas a partir dos dados dos processos
-  const faturas = useMemo(() => {
+  useMemo(() => {
+    if (!processos.length) return;
+    
     const result: Fatura[] = [];
     const hoje = new Date();
     
@@ -330,7 +333,8 @@ export default function CobrancasPage() {
       }
     });
     
-    return result;
+    // Atualizar o estado com as faturas calculadas
+    setFaturas(result);
   }, [processos]);
 
   // Filtrar e ordenar faturas
