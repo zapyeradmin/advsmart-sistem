@@ -1,19 +1,44 @@
-import { useState, useEffect, useMemo } from "react";
-import { Sidebar } from "@/components/ui/sidebar";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Calendar } from "@/components/ui/calendar";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { z } from "zod";
 import { useForm } from "react-hook-form";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
+import { useToast } from "@/hooks/use-toast";
+import { Sidebar } from "@/components/ui/sidebar";
+
+import {
+  Calendar,
+  CalendarDays,
+  CalendarIcon,
+  Check,
+  CheckCircle2,
+  Clock,
+  Filter,
+  AlertCircle,
+  Loader2,
+  MoreHorizontal,
+  Plus,
+  Search,
+  Share,
+  Send,
+  Bell,
+  X,
+  Users,
+} from "lucide-react";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
+
 import {
   Form,
   FormControl,
@@ -23,62 +48,45 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { 
-  CalendarDays, 
-  Plus, 
-  Search, 
-  Filter, 
-  CheckCircle2, 
-  Clock, 
-  AlertCircle, 
-  Calendar as CalendarIcon, 
-  Users, 
-  MoreVertical,
-  Link as LinkIcon,
-  UserRound,
-  Briefcase,
-  Share2,
-  Bell,
-  Mail,
-  Calendar as CalendarCheck,
-  Send,
-  Undo2,
-  Phone,
-  XCircle,
-  ChevronRight,
-  Pencil,
-  Smartphone
-} from "lucide-react";
-import { 
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
-import { useToast } from "@/hooks/use-toast";
 
-// Interface Compromisso redefinida para corresponder aos dados do servidor
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+
+// Interface para representar a estrutura de um compromisso
 interface Compromisso {
   id: number;
   titulo: string;
@@ -101,6 +109,7 @@ interface Compromisso {
   participantes?: string;
 }
 
+// Componente para exibir um item de compromisso na lista
 interface CompromissoItemProps {
   compromisso: Compromisso;
   clientesPF?: any[];
@@ -110,140 +119,113 @@ interface CompromissoItemProps {
 }
 
 function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], processos = [], usuarios = [] }: CompromissoItemProps) {
-  const data = new Date(compromisso.data);
-  const hora = compromisso.hora_inicio || format(data, "HH:mm");
   const { toast } = useToast();
-  const queryClient = useQueryClient();
-  
-  // Estados para diálogos
-  const [showEditarDialog, setShowEditarDialog] = useState(false);
+  const [showDetalhes, setShowDetalhes] = useState(false);
+  const [showCancelarDialog, setShowCancelarDialog] = useState(false);
   const [showReagendarDialog, setShowReagendarDialog] = useState(false);
   const [showLembreteDialog, setShowLembreteDialog] = useState(false);
-  const [showCancelarDialog, setShowCancelarDialog] = useState(false);
   const [showCompartilharDialog, setShowCompartilharDialog] = useState(false);
-  const [linkCompartilhamento, setLinkCompartilhamento] = useState<{
-    texto: string;
-    whatsappLink: string;
-    emailLink: string;
-  } | null>(null);
   
-  // Define cores e ícones baseados no tipo
-  const getTipoConfig = (tipo: string) => {
-    switch (tipo) {
-      case "audiencia":
-        return {
-          label: "Audiência",
-          color: "bg-blue-500/10 text-blue-500 border-blue-500/20",
-          icon: <CalendarIcon className="h-4 w-4" />
-        };
-      case "prazo":
-        return {
-          label: "Prazo",
-          color: "bg-red-500/10 text-red-500 border-red-500/20",
-          icon: <Clock className="h-4 w-4" />
-        };
-      case "reuniao":
-        return {
-          label: "Reunião",
-          color: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-          icon: <Users className="h-4 w-4" />
-        };
-      default:
-        return {
-          label: "Evento",
-          color: "bg-accent/10 text-accent border-accent/20",
-          icon: <CalendarDays className="h-4 w-4" />
-        };
-    }
-  };
+  // Formatação de data e hora
+  const data = new Date(compromisso.data);
+  const dataFormatada = format(data, "dd/MM/yyyy");
   
-  const tipoConfig = getTipoConfig(compromisso.tipo);
-  
-  // Obter nome do cliente baseado no cliente_id e cliente_tipo
+  // Obter informações do cliente com base no tipo e ID
   const getClienteNome = () => {
-    if (compromisso.cliente_tipo === "PF" && compromisso.cliente_id) {
-      const clientePF = clientesPF.find((c: any) => c.id === compromisso.cliente_id);
-      return clientePF ? clientePF.nome_completo : "Cliente não identificado";
+    if (!compromisso.cliente_id) return "N/A";
+    
+    if (compromisso.cliente_tipo === "PF") {
+      const cliente = clientesPF.find(c => c.id === compromisso.cliente_id);
+      return cliente ? cliente.nome_completo : "Cliente não encontrado";
+    } else {
+      const cliente = clientesPJ.find(c => c.id === compromisso.cliente_id);
+      return cliente ? cliente.razao_social : "Cliente não encontrado";
     }
-    if (compromisso.cliente_tipo === "PJ" && compromisso.cliente_id) {
-      const clientePJ = clientesPJ.find((c: any) => c.id === compromisso.cliente_id);
-      return clientePJ ? clientePJ.razao_social : "Cliente não identificado";
-    }
-    return "Sem cliente";
   };
   
-  // Obter processo associado
-  const getProcessoInfo = () => {
-    if (compromisso.processo_id) {
-      const processo = processos.find((p: any) => p.id === compromisso.processo_id);
-      if (processo) {
-        if (processo.numero_cnj) {
-          return `${processo.tipo_processo} #${processo.id} - ${processo.numero_cnj}`;
-        } else {
-          return `${processo.tipo_processo} #${processo.id}`;
-        }
-      }
-      return "";
-    }
-    return "";
+  // Obter informações do processo
+  const getProcessoNumero = () => {
+    if (!compromisso.processo_id) return "N/A";
+    
+    const processo = processos.find(p => p.id === compromisso.processo_id);
+    return processo ? processo.numero_processo : "Processo não encontrado";
   };
   
-  // Obter responsável
-  const getResponsavel = () => {
-    if (compromisso.responsavel_id) {
-      const responsavel = usuarios.find((u: any) => u.id === compromisso.responsavel_id);
-      return responsavel ? responsavel.nome_completo : "";
-    }
-    return "";
+  // Obter nome do responsável
+  const getResponsavelNome = () => {
+    if (!compromisso.responsavel_id) return "N/A";
+    
+    const responsavel = usuarios.find(u => u.id === compromisso.responsavel_id);
+    return responsavel ? responsavel.nome_completo : "Usuário não encontrado";
   };
   
-  // Informações de cliente e processo
-  const clienteNome = getClienteNome();
-  const processoInfo = getProcessoInfo();
-  const responsavel = getResponsavel();
+  // Determinar cor de fundo com base no tipo
+  const getTipoBgColor = () => {
+    switch (compromisso.tipo) {
+      case "prazo": return "bg-orange-500/10 text-orange-500";
+      case "audiencia": return "bg-purple-500/10 text-purple-500";
+      case "reuniao": return "bg-blue-500/10 text-blue-500";
+      case "evento": return "bg-emerald-500/10 text-emerald-500";
+      default: return "bg-gray-500/10 text-gray-500";
+    }
+  };
   
-  // Schema para reagendamento
-  const reagendamentoSchema = z.object({
-    data: z.date({ required_error: "Selecione uma data" }),
-    hora_inicio: z.string().min(1, "Informe a hora de início"),
-    hora_fim: z.string().optional(),
-    motivo: z.string().optional(),
-  });
+  // Determinar cor de fundo com base na prioridade
+  const getPrioridadeBgColor = () => {
+    switch (compromisso.prioridade) {
+      case "alta": return "bg-red-500/10 text-red-500";
+      case "media": return "bg-amber-500/10 text-amber-500";
+      case "baixa": return "bg-green-500/10 text-green-500";
+      default: return "bg-gray-500/10 text-gray-500";
+    }
+  };
   
-  // Schema para lembrete
-  const lembreteSchema = z.object({
-    lembrete: z.number().int().min(1, "Selecione o tempo do lembrete"),
-  });
+  // Formatar título do tipo
+  const getTipoTitulo = () => {
+    switch (compromisso.tipo) {
+      case "prazo": return "Prazo";
+      case "audiencia": return "Audiência";
+      case "reuniao": return "Reunião";
+      case "evento": return "Evento";
+      default: return compromisso.tipo;
+    }
+  };
   
-  // Schema para cancelamento
+  // Formatar título da prioridade
+  const getPrioridadeTitulo = () => {
+    switch (compromisso.prioridade) {
+      case "alta": return "Alta";
+      case "media": return "Média";
+      case "baixa": return "Baixa";
+      default: return compromisso.prioridade;
+    }
+  };
+  
+  // Formulário para cancelamento
   const cancelamentoSchema = z.object({
-    motivo: z.string().min(3, "Informe o motivo do cancelamento"),
+    motivo: z.string().min(1, "Informe o motivo do cancelamento"),
   });
   
-  // Form para reagendamento
-  const reagendamentoForm = useForm<z.infer<typeof reagendamentoSchema>>({
-    resolver: zodResolver(reagendamentoSchema),
-    defaultValues: {
-      data: new Date(compromisso.data),
-      hora_inicio: compromisso.hora_inicio,
-      hora_fim: compromisso.hora_fim,
-      motivo: "",
-    },
-  });
-  
-  // Form para lembrete
-  const lembreteForm = useForm<z.infer<typeof lembreteSchema>>({
-    resolver: zodResolver(lembreteSchema),
-    defaultValues: {
-      lembrete: compromisso.lembrete || 30,
-    },
-  });
-  
-  // Form para cancelamento
-  const cancelamentoForm = useForm<z.infer<typeof cancelamentoSchema>>({
+  const cancelarForm = useForm<z.infer<typeof cancelamentoSchema>>({
     resolver: zodResolver(cancelamentoSchema),
     defaultValues: {
       motivo: "",
+    },
+  });
+  
+  // Reagendar compromisso
+  const reagendamentoSchema = z.object({
+    data: z.string().min(1, "Informe a nova data"),
+    hora_inicio: z.string().min(1, "Informe o horário de início"),
+    hora_fim: z.string().optional(),
+  });
+  
+  const reagendarForm = useForm<z.infer<typeof reagendamentoSchema>>({
+    resolver: zodResolver(reagendamentoSchema),
+    defaultValues: {
+      data: compromisso.data,
+      hora_inicio: compromisso.hora_inicio,
+      hora_fim: compromisso.hora_fim || "",
     },
   });
   
@@ -263,13 +245,12 @@ function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], proces
         description: "O compromisso foi reagendado com sucesso.",
       });
       setShowReagendarDialog(false);
-      reagendamentoForm.reset();
       queryClient.invalidateQueries({ queryKey: ["/api/agenda/compromissos"] });
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Erro ao reagendar",
-        description: "Não foi possível reagendar o compromisso.",
+        description: error.message,
         variant: "destructive",
       });
     },
@@ -280,57 +261,29 @@ function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], proces
     mutationFn: async () => {
       const response = await apiRequest(
         "PATCH", 
-        `/api/agenda/compromissos/${compromisso.id}`,
-        { status: "concluido" }
+        `/api/agenda/compromissos/${compromisso.id}/confirmar`,
+        {}
       );
       return response.json();
     },
     onSuccess: () => {
       toast({
         title: "Compromisso confirmado",
-        description: "O compromisso foi marcado como concluído.",
+        description: "O compromisso foi confirmado com sucesso.",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/agenda/compromissos"] });
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Erro ao confirmar",
-        description: "Não foi possível confirmar o compromisso.",
-        variant: "destructive",
-      });
-    },
-  });
-  
-  // Adicionar lembrete
-  const lembreteCompromisoMutation = useMutation({
-    mutationFn: async (data: z.infer<typeof lembreteSchema>) => {
-      const response = await apiRequest(
-        "PATCH", 
-        `/api/agenda/compromissos/${compromisso.id}/lembrete`,
-        data
-      );
-      return response.json();
-    },
-    onSuccess: () => {
-      toast({
-        title: "Lembrete adicionado",
-        description: "O lembrete foi adicionado com sucesso.",
-      });
-      setShowLembreteDialog(false);
-      lembreteForm.reset();
-      queryClient.invalidateQueries({ queryKey: ["/api/agenda/compromissos"] });
-    },
-    onError: (error) => {
-      toast({
-        title: "Erro ao adicionar lembrete",
-        description: "Não foi possível adicionar o lembrete.",
+        description: error.message,
         variant: "destructive",
       });
     },
   });
   
   // Cancelar compromisso
-  const cancelarCompromisoMutation = useMutation({
+  const cancelarMutation = useMutation({
     mutationFn: async (data: z.infer<typeof cancelamentoSchema>) => {
       const response = await apiRequest(
         "PATCH", 
@@ -345,262 +298,287 @@ function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], proces
         description: "O compromisso foi cancelado com sucesso.",
       });
       setShowCancelarDialog(false);
-      cancelamentoForm.reset();
       queryClient.invalidateQueries({ queryKey: ["/api/agenda/compromissos"] });
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast({
         title: "Erro ao cancelar",
-        description: "Não foi possível cancelar o compromisso.",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+  
+  // Adicionar lembrete
+  const lembreteSchema = z.object({
+    lembrete: z.number().min(1, "Informe o tempo do lembrete"),
+    tipo_lembrete: z.string().min(1, "Selecione o tipo de lembrete"),
+  });
+  
+  const lembreteForm = useForm<z.infer<typeof lembreteSchema>>({
+    resolver: zodResolver(lembreteSchema),
+    defaultValues: {
+      lembrete: compromisso.lembrete || 15,
+      tipo_lembrete: "minutos",
+    },
+  });
+  
+  const adicionarLembreteMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof lembreteSchema>) => {
+      const response = await apiRequest(
+        "PATCH", 
+        `/api/agenda/compromissos/${compromisso.id}/lembrete`,
+        data
+      );
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Lembrete adicionado",
+        description: "O lembrete foi adicionado com sucesso.",
+      });
+      setShowLembreteDialog(false);
+      queryClient.invalidateQueries({ queryKey: ["/api/agenda/compromissos"] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erro ao adicionar lembrete",
+        description: error.message,
         variant: "destructive",
       });
     },
   });
   
   // Compartilhar compromisso
-  const compartilharCompromisso = async () => {
-    try {
+  const compartilharSchema = z.object({
+    email: z.string().email("Informe um e-mail válido"),
+    mensagem: z.string().optional(),
+  });
+  
+  const compartilharForm = useForm<z.infer<typeof compartilharSchema>>({
+    resolver: zodResolver(compartilharSchema),
+    defaultValues: {
+      email: "",
+      mensagem: "",
+    },
+  });
+  
+  const compartilharMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof compartilharSchema>) => {
       const response = await apiRequest(
-        "GET", 
-        `/api/agenda/compromissos/${compromisso.id}/compartilhar`, 
-        null
+        "POST", 
+        `/api/agenda/compromissos/${compromisso.id}/compartilhar`,
+        data
       );
-      const data = await response.json();
-      setLinkCompartilhamento(data);
-      setShowCompartilharDialog(true);
-    } catch (error) {
+      return response.json();
+    },
+    onSuccess: () => {
       toast({
-        title: "Erro ao gerar link",
-        description: "Não foi possível gerar o link de compartilhamento.",
+        title: "Compromisso compartilhado",
+        description: "O compromisso foi compartilhado com sucesso.",
+      });
+      setShowCompartilharDialog(false);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erro ao compartilhar",
+        description: error.message,
         variant: "destructive",
       });
-    }
-  };
+    },
+  });
   
   return (
-    <>
-      <div className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="py-4">
+      <div className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-4">
-          <div className="h-auto w-auto px-3 py-2 flex-shrink-0 rounded-md bg-secondary flex flex-col items-center justify-center">
-            <span className="text-sm font-medium">{format(new Date(compromisso.data), "dd/MM/yyyy")}</span>
-            <span className="text-lg font-medium">{hora}</span>
-            {compromisso.hora_fim && <span className="text-xs text-muted-foreground">até {compromisso.hora_fim}</span>}
+          <div className={`h-10 w-10 rounded-full ${getTipoBgColor()} flex items-center justify-center shrink-0`}>
+            {compromisso.tipo === "prazo" && <Clock className="h-5 w-5" />}
+            {compromisso.tipo === "audiencia" && <Users className="h-5 w-5" />}
+            {compromisso.tipo === "reuniao" && <Users className="h-5 w-5" />}
+            {compromisso.tipo === "evento" && <CalendarIcon className="h-5 w-5" />}
           </div>
           
           <div>
-            <div className="font-medium flex flex-wrap items-center gap-2">
-              {compromisso.titulo}
-              <Badge 
-                variant="outline" 
-                className={tipoConfig.color}
-              >
-                <span className="flex items-center gap-1">
-                  {tipoConfig.icon}
-                  {tipoConfig.label}
-                </span>
+            <div className="flex items-center gap-2">
+              <p className="font-medium">{compromisso.titulo}</p>
+              <Badge variant="outline" className={`text-xs ${getTipoBgColor()}`}>
+                {getTipoTitulo()}
               </Badge>
-              
-              {compromisso.prioridade === "alta" && (
-                <Badge variant="outline" className="bg-red-500/10 text-red-500 border-red-500/20">
-                  Urgente
-                </Badge>
-              )}
-              
-              {compromisso.status === "concluido" && (
-                <Badge variant="outline" className="bg-green-500/10 text-green-500 border-green-500/20">
-                  Concluído
-                </Badge>
-              )}
-              
-              {compromisso.status === "cancelado" && (
-                <Badge variant="outline" className="bg-gray-500/10 text-gray-500 border-gray-500/20">
-                  Cancelado
-                </Badge>
-              )}
-              
-              {compromisso.status === "adiado" && (
-                <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20">
-                  Adiado
-                </Badge>
-              )}
+              <Badge variant="outline" className={`text-xs ${getPrioridadeBgColor()}`}>
+                {getPrioridadeTitulo()}
+              </Badge>
             </div>
             
             <div className="text-sm text-muted-foreground mt-1">
-              {clienteNome && (
+              <div className="flex items-center gap-1">
+                <CalendarIcon className="h-3.5 w-3.5" />
+                <span>{dataFormatada}</span>
+                <span>•</span>
+                <Clock className="h-3.5 w-3.5" />
                 <span>
-                  <span className="font-medium">Cliente:</span> {clienteNome} {" | "}
+                  {compromisso.hora_inicio}
+                  {compromisso.hora_fim && ` - ${compromisso.hora_fim}`}
                 </span>
+              </div>
+              
+              {compromisso.cliente_id && (
+                <div className="mt-1">
+                  Cliente: {getClienteNome()}
+                </div>
               )}
-              {processoInfo && (
-                <span>
-                  <span className="font-medium">Processo:</span> {processoInfo} {" | "}
-                </span>
+              
+              {compromisso.processo_id && (
+                <div className="mt-1">
+                  Processo: {getProcessoNumero()}
+                </div>
               )}
-              {compromisso.local && (
-                <span>
-                  <span className="font-medium">Local:</span> {compromisso.local} {" | "}
-                </span>
-              )}
-              {responsavel && (
-                <span>
-                  <span className="font-medium">Responsável:</span> {responsavel}
-                </span>
+              
+              {compromisso.responsavel_id && (
+                <div className="mt-1">
+                  Responsável: {getResponsavelNome()}
+                </div>
               )}
             </div>
             
-            {compromisso.notas && (
-              <div className="text-sm mt-2 bg-secondary p-2 rounded-md">
-                {compromisso.notas}
+            <div className="flex items-center gap-2 mt-2">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => setShowDetalhes(!showDetalhes)}
+              >
+                {showDetalhes ? "Ocultar detalhes" : "Ver detalhes"}
+              </Button>
+              
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => confirmarMutation.mutate()}
+                disabled={confirmarMutation.isPending}
+              >
+                {confirmarMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Check className="h-4 w-4 mr-1" />
+                )}
+                Confirmar
+              </Button>
+            </div>
+            
+            {showDetalhes && (
+              <div className="mt-3 text-sm border rounded-md p-3">
+                <div className="font-medium mb-1">Detalhes:</div>
+                {compromisso.local && (
+                  <div className="mt-1">
+                    <span className="font-medium">Local:</span> {compromisso.local}
+                  </div>
+                )}
+                
+                {compromisso.link_reuniao && (
+                  <div className="mt-1">
+                    <span className="font-medium">Link:</span>{" "}
+                    <a 
+                      href={compromisso.link_reuniao} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-accent hover:underline"
+                    >
+                      {compromisso.link_reuniao}
+                    </a>
+                  </div>
+                )}
+                
+                {compromisso.participantes && (
+                  <div className="mt-1">
+                    <span className="font-medium">Participantes:</span> {compromisso.participantes}
+                  </div>
+                )}
+                
+                {compromisso.notas && (
+                  <div className="mt-1">
+                    <span className="font-medium">Notas:</span>{" "}
+                    <span className="whitespace-pre-line">{compromisso.notas}</span>
+                  </div>
+                )}
+                
+                {compromisso.lembrete && (
+                  <div className="mt-1">
+                    <span className="font-medium">Lembrete:</span> {compromisso.lembrete} minutos antes
+                  </div>
+                )}
               </div>
             )}
           </div>
         </div>
         
-        <div className="flex items-center gap-2 md:flex-shrink-0">
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={() => setShowEditarDialog(true)}
-            disabled={compromisso.status === "cancelado" || compromisso.status === "concluido"}
-          >
-            <Pencil className="h-4 w-4 mr-1" />
-            Editar
-          </Button>
-          
-          <Button 
-            variant="outline" 
-            size="icon" 
-            className="h-8 w-8"
-            onClick={() => confirmarMutation.mutate()}
-            disabled={compromisso.status === "cancelado" || compromisso.status === "concluido"}
-          >
-            <CheckCircle2 className="h-4 w-4" />
-          </Button>
-          
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8">
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem 
-                onClick={() => setShowReagendarDialog(true)}
-                disabled={compromisso.status === "cancelado" || compromisso.status === "concluido"}
-              >
-                <CalendarCheck className="h-4 w-4 mr-2" />
-                Reagendar
-              </DropdownMenuItem>
-              
-              <DropdownMenuItem onClick={compartilharCompromisso}>
-                <Share2 className="h-4 w-4 mr-2" />
-                Compartilhar
-              </DropdownMenuItem>
-              
-              <DropdownMenuItem 
-                onClick={() => setShowLembreteDialog(true)}
-                disabled={compromisso.status === "cancelado" || compromisso.status === "concluido"}
-              >
-                <Bell className="h-4 w-4 mr-2" />
-                Adicionar lembrete
-              </DropdownMenuItem>
-              
-              <DropdownMenuSeparator />
-              
-              <DropdownMenuItem 
-                className="text-destructive" 
-                onClick={() => setShowCancelarDialog(true)}
-                disabled={compromisso.status === "cancelado" || compromisso.status === "concluido"}
-              >
-                <XCircle className="h-4 w-4 mr-2" />
-                Cancelar
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon">
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => setShowReagendarDialog(true)}>
+              <CalendarIcon className="h-4 w-4 mr-2" />
+              <span>Reagendar</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setShowLembreteDialog(true)}>
+              <Bell className="h-4 w-4 mr-2" />
+              <span>Adicionar lembrete</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setShowCompartilharDialog(true)}>
+              <Share className="h-4 w-4 mr-2" />
+              <span>Compartilhar</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setShowCancelarDialog(true)} className="text-red-500">
+              <X className="h-4 w-4 mr-2" />
+              <span>Cancelar</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       
-      {/* Dialog para reagendar */}
-      <Dialog open={showReagendarDialog} onOpenChange={setShowReagendarDialog}>
-        <DialogContent className="sm:max-w-md">
+      {/* Dialog para cancelar compromisso */}
+      <Dialog open={showCancelarDialog} onOpenChange={setShowCancelarDialog}>
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reagendar Compromisso</DialogTitle>
+            <DialogTitle>Cancelar compromisso</DialogTitle>
+            <DialogDescription>
+              Informe o motivo para o cancelamento deste compromisso.
+            </DialogDescription>
           </DialogHeader>
           
-          <Form {...reagendamentoForm}>
-            <form onSubmit={reagendamentoForm.handleSubmit((data) => reagendarMutation.mutate(data))} className="space-y-4 mt-2">
+          <Form {...cancelarForm}>
+            <form onSubmit={cancelarForm.handleSubmit((data) => cancelarMutation.mutate(data))}>
               <FormField
-                control={reagendamentoForm.control}
-                name="data"
-                render={({ field }) => (
-                  <FormItem className="flex flex-col">
-                    <FormLabel>Nova Data</FormLabel>
-                    <Calendar
-                      mode="single"
-                      selected={field.value}
-                      onSelect={field.onChange}
-                      disabled={(date) => date < new Date()}
-                      initialFocus
-                    />
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={reagendamentoForm.control}
-                  name="hora_inicio"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Horário de Início</FormLabel>
-                      <FormControl>
-                        <Input type="time" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={reagendamentoForm.control}
-                  name="hora_fim"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Horário de Término</FormLabel>
-                      <FormControl>
-                        <Input type="time" {...field} value={field.value || ''} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              
-              <FormField
-                control={reagendamentoForm.control}
+                control={cancelarForm.control}
                 name="motivo"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Motivo do Reagendamento</FormLabel>
+                    <FormLabel>Motivo</FormLabel>
                     <FormControl>
-                      <Textarea {...field} />
+                      <Textarea
+                        placeholder="Descreva o motivo do cancelamento"
+                        className="min-h-[100px]"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               
-              <DialogFooter>
-                <Button 
-                  variant="outline" 
-                  onClick={() => setShowReagendarDialog(false)} 
-                  type="button"
-                >
+              <DialogFooter className="mt-4">
+                <Button type="button" variant="outline" onClick={() => setShowCancelarDialog(false)}>
                   Cancelar
                 </Button>
-                <Button type="submit" disabled={reagendarMutation.isPending}>
-                  {reagendarMutation.isPending ? "Reagendando..." : "Reagendar"}
+                <Button type="submit" variant="destructive" disabled={cancelarMutation.isPending}>
+                  {cancelarMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <X className="h-4 w-4 mr-2" />
+                  )}
+                  Confirmar cancelamento
                 </Button>
               </DialogFooter>
             </form>
@@ -608,56 +586,147 @@ function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], proces
         </DialogContent>
       </Dialog>
       
-      {/* Dialog para lembrete */}
-      <Dialog open={showLembreteDialog} onOpenChange={setShowLembreteDialog}>
-        <DialogContent className="sm:max-w-md">
+      {/* Dialog para reagendar compromisso */}
+      <Dialog open={showReagendarDialog} onOpenChange={setShowReagendarDialog}>
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Adicionar Lembrete</DialogTitle>
+            <DialogTitle>Reagendar compromisso</DialogTitle>
             <DialogDescription>
-              Defina quanto tempo antes do compromisso você deseja receber o lembrete.
+              Selecione a nova data e horário para este compromisso.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <Form {...reagendarForm}>
+            <form onSubmit={reagendarForm.handleSubmit((data) => reagendarMutation.mutate(data))}>
+              <div className="grid gap-4">
+                <FormField
+                  control={reagendarForm.control}
+                  name="data"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Nova data</FormLabel>
+                      <FormControl>
+                        <Input type="date" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField
+                    control={reagendarForm.control}
+                    name="hora_inicio"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Hora de início</FormLabel>
+                        <FormControl>
+                          <Input type="time" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  <FormField
+                    control={reagendarForm.control}
+                    name="hora_fim"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Hora de término</FormLabel>
+                        <FormControl>
+                          <Input type="time" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
+              
+              <DialogFooter className="mt-4">
+                <Button type="button" variant="outline" onClick={() => setShowReagendarDialog(false)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={reagendarMutation.isPending}>
+                  {reagendarMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <CalendarIcon className="h-4 w-4 mr-2" />
+                  )}
+                  Confirmar reagendamento
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Dialog para adicionar lembrete */}
+      <Dialog open={showLembreteDialog} onOpenChange={setShowLembreteDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Adicionar lembrete</DialogTitle>
+            <DialogDescription>
+              Configure um lembrete para este compromisso.
             </DialogDescription>
           </DialogHeader>
           
           <Form {...lembreteForm}>
-            <form onSubmit={lembreteForm.handleSubmit((data) => lembreteCompromisoMutation.mutate(data))} className="space-y-4 mt-2">
-              <FormField
-                control={lembreteForm.control}
-                name="lembrete"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Lembrete (minutos antes)</FormLabel>
-                    <Select
-                      onValueChange={(value) => field.onChange(parseInt(value))}
-                      defaultValue={field.value?.toString()}
-                    >
+            <form onSubmit={lembreteForm.handleSubmit((data) => adicionarLembreteMutation.mutate(data))}>
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={lembreteForm.control}
+                  name="lembrete"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Tempo</FormLabel>
                       <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione quando receber o lembrete" />
-                        </SelectTrigger>
+                        <Input type="number" {...field} onChange={(e) => field.onChange(parseInt(e.target.value))} />
                       </FormControl>
-                      <SelectContent>
-                        <SelectItem value="15">15 minutos antes</SelectItem>
-                        <SelectItem value="30">30 minutos antes</SelectItem>
-                        <SelectItem value="60">1 hora antes</SelectItem>
-                        <SelectItem value="120">2 horas antes</SelectItem>
-                        <SelectItem value="1440">1 dia antes</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={lembreteForm.control}
+                  name="tipo_lembrete"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Unidade</FormLabel>
+                      <Select 
+                        onValueChange={field.onChange} 
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione uma unidade" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="minutos">Minutos</SelectItem>
+                          <SelectItem value="horas">Horas</SelectItem>
+                          <SelectItem value="dias">Dias</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
               
-              <DialogFooter>
-                <Button 
-                  variant="outline" 
-                  onClick={() => setShowLembreteDialog(false)} 
-                  type="button"
-                >
+              <DialogFooter className="mt-4">
+                <Button type="button" variant="outline" onClick={() => setShowLembreteDialog(false)}>
                   Cancelar
                 </Button>
-                <Button type="submit" disabled={lembreteCompromisoMutation.isPending}>
-                  {lembreteCompromisoMutation.isPending ? "Salvando..." : "Salvar Lembrete"}
+                <Button type="submit" disabled={adicionarLembreteMutation.isPending}>
+                  {adicionarLembreteMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <Bell className="h-4 w-4 mr-2" />
+                  )}
+                  Salvar lembrete
                 </Button>
               </DialogFooter>
             </form>
@@ -665,119 +734,91 @@ function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], proces
         </DialogContent>
       </Dialog>
       
-      {/* Dialog para cancelar */}
-      <Dialog open={showCancelarDialog} onOpenChange={setShowCancelarDialog}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Cancelar Compromisso</DialogTitle>
-            <DialogDescription>
-              Esta ação não pode ser desfeita. O compromisso será marcado como cancelado.
-            </DialogDescription>
-          </DialogHeader>
-          
-          <Form {...cancelamentoForm}>
-            <form onSubmit={cancelamentoForm.handleSubmit((data) => cancelarCompromisoMutation.mutate(data))} className="space-y-4 mt-2">
-              <FormField
-                control={cancelamentoForm.control}
-                name="motivo"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Motivo do Cancelamento</FormLabel>
-                    <FormControl>
-                      <Textarea {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <DialogFooter>
-                <Button 
-                  variant="outline" 
-                  onClick={() => setShowCancelarDialog(false)} 
-                  type="button"
-                >
-                  Voltar
-                </Button>
-                <Button 
-                  variant="destructive" 
-                  type="submit" 
-                  disabled={cancelarCompromisoMutation.isPending}
-                >
-                  {cancelarCompromisoMutation.isPending ? "Cancelando..." : "Confirmar Cancelamento"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
-      
-      {/* Dialog para compartilhar */}
+      {/* Dialog para compartilhar compromisso */}
       <Dialog open={showCompartilharDialog} onOpenChange={setShowCompartilharDialog}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Compartilhar Compromisso</DialogTitle>
+            <DialogTitle>Compartilhar compromisso</DialogTitle>
             <DialogDescription>
-              Compartilhe os detalhes deste compromisso por WhatsApp ou e-mail.
+              Compartilhe este compromisso por e-mail.
             </DialogDescription>
           </DialogHeader>
           
-          {linkCompartilhamento && (
-            <div className="space-y-4 mt-2">
-              <div className="bg-secondary p-3 rounded-md text-sm whitespace-pre-line">
-                {linkCompartilhamento.texto}
-              </div>
-              
-              <div className="flex flex-col space-y-2">
-                <Button 
-                  variant="outline" 
-                  className="w-full justify-start"
-                  onClick={() => window.open(linkCompartilhamento.whatsappLink, '_blank')}
-                >
-                  <Smartphone className="mr-2 h-4 w-4 text-green-500" />
-                  Compartilhar via WhatsApp
-                </Button>
+          <Form {...compartilharForm}>
+            <form onSubmit={compartilharForm.handleSubmit((data) => compartilharMutation.mutate(data))}>
+              <div className="grid gap-4">
+                <FormField
+                  control={compartilharForm.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>E-mail</FormLabel>
+                      <FormControl>
+                        <Input type="email" placeholder="Informe o e-mail do destinatário" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
                 
-                <Button 
-                  variant="outline" 
-                  className="w-full justify-start"
-                  onClick={() => window.open(linkCompartilhamento.emailLink, '_blank')}
-                >
-                  <Mail className="mr-2 h-4 w-4 text-blue-500" />
-                  Compartilhar via E-mail
-                </Button>
+                <FormField
+                  control={compartilharForm.control}
+                  name="mensagem"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Mensagem (opcional)</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Adicione uma mensagem personalizada"
+                          className="min-h-[100px]"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
               
-              <DialogFooter>
-                <Button onClick={() => setShowCompartilharDialog(false)}>
-                  Fechar
+              <DialogFooter className="mt-4">
+                <Button type="button" variant="outline" onClick={() => setShowCompartilharDialog(false)}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={compartilharMutation.isPending}>
+                  {compartilharMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <Share className="h-4 w-4 mr-2" />
+                  )}
+                  Compartilhar
                 </Button>
               </DialogFooter>
-            </div>
-          )}
+            </form>
+          </Form>
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 }
 
-// Schema de validação para o formulário de compromisso
+// Schema para formulário de novo compromisso
 const compromissoFormSchema = z.object({
-  titulo: z.string().min(3, "O título deve ter pelo menos 3 caracteres"),
-  data: z.date({ required_error: "Selecione uma data" }),
-  hora_inicio: z.string().min(1, "Informe a hora de início"),
+  titulo: z.string().min(1, "Informe o título do compromisso"),
+  tipo: z.string().min(1, "Selecione o tipo de compromisso"),
+  data: z.string().min(1, "Informe a data do compromisso"),
+  hora_inicio: z.string().min(1, "Informe o horário de início"),
   hora_fim: z.string().optional(),
-  tipo: z.enum(["audiencia", "prazo", "reuniao", "evento"], {
-    required_error: "Selecione um tipo de compromisso"
-  }),
-  cliente_tipo: z.enum(["PF", "PJ"]).optional(),
+  local: z.string().optional(),
+  cliente_tipo: z.string().optional(),
   cliente_id: z.number().optional(),
   processo_id: z.number().optional(),
-  responsavel_id: z.number().optional(),
-  local: z.string().optional(),
-  prioridade: z.enum(["baixa", "media", "alta"]).default("media"),
+  prioridade: z.string().min(1, "Selecione a prioridade"),
+  status: z.string().min(1, "Selecione o status"),
   notas: z.string().optional(),
-  recorrente: z.boolean().default(false),
+  responsavel_id: z.number().optional(),
+  recorrente: z.boolean().optional(),
+  padrao_recorrencia: z.string().optional(),
+  lembrete: z.number().optional(),
   link_reuniao: z.string().optional(),
   participantes: z.string().optional(),
 });
@@ -786,112 +827,107 @@ type CompromissoFormValues = z.infer<typeof compromissoFormSchema>;
 
 function CompromissoForm({ 
   onClose, 
-  dataInicial = new Date(),
-  onSuccess
+  onSuccess,
+  dataInicial, 
 }: { 
-  onClose: () => void, 
-  dataInicial?: Date, 
-  onSuccess?: () => void 
+  onClose: () => void;
+  onSuccess?: () => void;
+  dataInicial?: Date; 
 }) {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [clienteTipoSelecionado, setClienteTipoSelecionado] = useState<"PF" | "PJ" | null>(null);
-  const [clienteIdSelecionado, setClienteIdSelecionado] = useState<number | null>(null);
+  const [tipoSelecionado, setTipoSelecionado] = useState("reuniao");
+  const [clienteTipo, setClienteTipo] = useState<string | undefined>(undefined);
+  const [clienteSelecionado, setClienteSelecionado] = useState<number | undefined>(undefined);
   
-  // Obter dados para os selects
-  const { data: tiposCompromisso } = useQuery({
-    queryKey: ["/api/agenda/tipos"],
-    enabled: true
-  });
-  
-  const { data: prioridadesCompromisso } = useQuery({
-    queryKey: ["/api/agenda/prioridades"],
-    enabled: true
-  });
-  
-  const { data: clientesPF } = useQuery<any[]>({
+  // Buscar dados necessários
+  const { data: clientesPF } = useQuery({
     queryKey: ["/api/clientes/pf"],
-    enabled: true
   });
   
-  const { data: clientesPJ } = useQuery<any[]>({
+  const { data: clientesPJ } = useQuery({
     queryKey: ["/api/clientes/pj"],
-    enabled: true
   });
   
-  const { data: processos } = useQuery<any[]>({
+  const { data: processos } = useQuery({
     queryKey: ["/api/processos"],
-    enabled: true
   });
   
-  const { data: advogados } = useQuery<any[]>({
-    queryKey: ["/api/referencias/advogados"],
-    enabled: true
-  });
-  
-  const { data: usuarios } = useQuery<any[]>({
+  const { data: usuarios } = useQuery({
     queryKey: ["/api/usuarios"],
-    enabled: true
   });
   
-  // Filtrar processos por cliente quando um cliente for selecionado
-  const processosFiltrados = useMemo(() => {
-    if (!processos) return [];
-    if (!clienteIdSelecionado || !clienteTipoSelecionado) return processos;
-    
-    // Filtramos processos com base no cliente_id e cliente_tipo
-    return processos.filter((processo) => 
-      processo.cliente_id === clienteIdSelecionado && 
-      processo.cliente_tipo === clienteTipoSelecionado
-    );
-    
-  }, [processos, clienteIdSelecionado, clienteTipoSelecionado]);
-
-  // Valores padrão para o formulário
-  const defaultValues: Partial<CompromissoFormValues> = {
-    data: dataInicial,
-    hora_inicio: format(new Date(), "HH:mm"),
-    tipo: "evento",
-    prioridade: "media",
-    recorrente: false,
-  };
-
-  // Definir o formulário
+  const hoje = dataInicial || new Date();
+  const dataHoje = format(hoje, "yyyy-MM-dd");
+  
   const form = useForm<CompromissoFormValues>({
     resolver: zodResolver(compromissoFormSchema),
-    defaultValues,
+    defaultValues: {
+      titulo: "",
+      tipo: "reuniao",
+      data: dataHoje,
+      hora_inicio: "09:00",
+      hora_fim: "",
+      local: "",
+      cliente_tipo: undefined,
+      cliente_id: undefined,
+      processo_id: undefined,
+      prioridade: "media",
+      status: "agendado",
+      notas: "",
+      responsavel_id: undefined,
+      recorrente: false,
+      padrao_recorrencia: "",
+      lembrete: 15,
+      link_reuniao: "",
+      participantes: "",
+    },
   });
   
-  // Usamos o clienteTipo apenas como controle da UI, já que o clienteTipoSelecionado é usado para filtrar processos
-  const [clienteTipo, setClienteTipo] = useState<"PF" | "PJ" | undefined>();
+  // Atualizar campos quando o tipo de compromisso muda
+  React.useEffect(() => {
+    setTipoSelecionado(form.getValues("tipo"));
+  }, [form.watch("tipo")]);
   
-  // Mutação para criar um novo compromisso
-  const criarCompromissoMutation = useMutation({
+  // Filtrar processos pelo cliente selecionado
+  const processosFiltrados = clienteSelecionado
+    ? processos?.filter(
+        (p: any) => 
+          (clienteTipo === "PF" && p.cliente_pf_id === clienteSelecionado) || 
+          (clienteTipo === "PJ" && p.cliente_pj_id === clienteSelecionado)
+      )
+    : [];
+  
+  // Resetar processo quando cliente muda
+  React.useEffect(() => {
+    if (clienteSelecionado) {
+      form.setValue("processo_id", undefined);
+    }
+  }, [clienteSelecionado, form]);
+  
+  // Atualizar tipo de cliente quando selecionado
+  React.useEffect(() => {
+    setClienteTipo(form.getValues("cliente_tipo"));
+    form.setValue("cliente_id", undefined);
+  }, [form.watch("cliente_tipo")]);
+  
+  // Atualizar cliente selecionado quando muda
+  React.useEffect(() => {
+    setClienteSelecionado(form.getValues("cliente_id"));
+  }, [form.watch("cliente_id")]);
+  
+  // Mutation para criar um compromisso
+  const createMutation = useMutation({
     mutationFn: async (data: CompromissoFormValues) => {
-      // Precisamos garantir que a data seja enviada como objeto Date
-      // O JSON.stringify converte Date para string, vamos ajustar isso
-      // usando estruturas nativas para que o Zod possa validar como Date
-      
-      // Usar diretamente o objeto data sem formatação para string
-      const compromissoData = {
-        ...data,
-        status: "pendente",
-      };
-      
-      // Logging para debug
-      console.log("Enviando data:", data.data, "Tipo:", typeof data.data);
-      
-      const res = await apiRequest("POST", "/api/agenda/compromissos", compromissoData);
-      return await res.json();
+      const response = await apiRequest("POST", "/api/agenda/compromissos", data);
+      return response.json();
     },
     onSuccess: () => {
       toast({
         title: "Compromisso criado",
-        description: "O compromisso foi criado com sucesso!",
+        description: "O compromisso foi criado com sucesso.",
       });
-      queryClient.invalidateQueries({ queryKey: ["/api/agenda/compromissos"] });
-      if (onSuccess) onSuccess();
       onClose();
+      if (onSuccess) onSuccess();
     },
     onError: (error: Error) => {
       toast({
@@ -901,115 +937,115 @@ function CompromissoForm({
       });
     },
   });
-
-  // Submit do formulário
+  
   const onSubmit = (data: CompromissoFormValues) => {
-    criarCompromissoMutation.mutate(data);
+    createMutation.mutate(data);
   };
-
+  
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <ScrollArea className="h-[60vh] pr-4">
-          <div className="space-y-6">
-            <FormField
-              control={form.control}
-              name="titulo"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Título</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Nome do compromisso" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <ScrollArea className="h-[calc(100vh-300px)]">
+          <div className="space-y-6 p-1">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <FormField
                 control={form.control}
-                name="data"
+                name="titulo"
                 render={({ field }) => (
-                  <FormItem className="flex flex-col">
-                    <FormLabel>Data</FormLabel>
-                    <Calendar
-                      mode="single"
-                      selected={field.value}
-                      onSelect={field.onChange}
-                      className="rounded-md border"
-                      disabled={(date) => date < new Date("1900-01-01")}
-                    />
+                  <FormItem>
+                    <FormLabel>Título *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Título do compromisso" {...field} />
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               
-              <div className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="tipo"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Tipo de Compromisso</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione o tipo" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="audiencia">Audiência</SelectItem>
-                          <SelectItem value="prazo">Prazo Processual</SelectItem>
-                          <SelectItem value="reuniao">Reunião</SelectItem>
-                          <SelectItem value="evento">Evento Geral</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <FormField
-                    control={form.control}
-                    name="hora_inicio"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Hora de Início</FormLabel>
-                        <FormControl>
-                          <Input type="time" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="hora_fim"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Hora de Fim</FormLabel>
-                        <FormControl>
-                          <Input type="time" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                
+              <FormField
+                control={form.control}
+                name="tipo"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Tipo de compromisso *</FormLabel>
+                    <Select 
+                      onValueChange={(value) => {
+                        field.onChange(value);
+                        setTipoSelecionado(value);
+                      }}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione o tipo" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="prazo">Prazo</SelectItem>
+                        <SelectItem value="audiencia">Audiência</SelectItem>
+                        <SelectItem value="reuniao">Reunião</SelectItem>
+                        <SelectItem value="evento">Evento Geral</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <FormField
+                control={form.control}
+                name="data"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Data *</FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="hora_inicio"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Hora de início *</FormLabel>
+                    <FormControl>
+                      <Input type="time" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="hora_fim"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Hora de término</FormLabel>
+                    <FormControl>
+                      <Input type="time" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <FormField
                   control={form.control}
                   name="prioridade"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Prioridade</FormLabel>
-                      <Select
+                      <FormLabel>Prioridade *</FormLabel>
+                      <Select 
                         onValueChange={field.onChange}
                         defaultValue={field.value}
                       >
@@ -1019,9 +1055,63 @@ function CompromissoForm({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="baixa">Baixa</SelectItem>
+                          <SelectItem value="alta">Alta</SelectItem>
                           <SelectItem value="media">Média</SelectItem>
-                          <SelectItem value="alta">Alta (Urgente)</SelectItem>
+                          <SelectItem value="baixa">Baixa</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Status *</FormLabel>
+                      <Select 
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione o status" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="agendado">Agendado</SelectItem>
+                          <SelectItem value="confirmado">Confirmado</SelectItem>
+                          <SelectItem value="pendente">Pendente</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="responsavel_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Responsável</FormLabel>
+                      <Select 
+                        onValueChange={(value) => field.onChange(parseInt(value))}
+                        value={field.value?.toString() || ""}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione um responsável" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {usuarios?.map((usuario: any) => (
+                            <SelectItem key={usuario.id} value={usuario.id.toString()}>
+                              {usuario.nome_completo}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -1029,223 +1119,184 @@ function CompromissoForm({
                   )}
                 />
               </div>
-            </div>
-            
-            <div className="space-y-4">
-              <div className="flex flex-col space-y-1.5">
-                <Label htmlFor="cliente-tipo">Cliente Relacionado</Label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Select
-                    value={clienteTipo || ""}
-                    onValueChange={(value: "PF" | "PJ") => {
-                      setClienteTipo(value);
-                      setClienteTipoSelecionado(value);
-                      form.setValue("cliente_tipo", value);
-                      // Limpar o cliente_id no form
-                      form.setValue("cliente_id", undefined);
-                      // Limpar o clienteIdSelecionado no estado
-                      setClienteIdSelecionado(null);
-                      // Limpar o processo_id no form também
-                      form.setValue("processo_id", undefined);
-                    }}
-                  >
-                    <SelectTrigger id="cliente-tipo">
-                      <SelectValue placeholder="Selecione o tipo de cliente" />
-                    </SelectTrigger>
-                    <SelectContent position="popper">
-                      <SelectItem value="PF">Pessoa Física</SelectItem>
-                      <SelectItem value="PJ">Pessoa Jurídica</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  
-                  {clienteTipo === "PF" && (
-                    <FormField
-                      control={form.control}
-                      name="cliente_id"
-                      render={({ field }) => (
-                        <FormItem>
-                          <Select
-                            onValueChange={(value) => {
-                              const id = parseInt(value);
-                              field.onChange(id);
-                              setClienteIdSelecionado(id);
-                            }}
-                            value={field.value?.toString() || ""}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Selecione o cliente" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {clientesPF?.map((cliente) => (
-                                <SelectItem key={cliente.id} value={cliente.id.toString()}>
-                                  {cliente.nome_completo}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+              
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <FormField
+                  control={form.control}
+                  name="cliente_tipo"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Tipo de cliente</FormLabel>
+                      <Select 
+                        onValueChange={(value) => {
+                          field.onChange(value);
+                          form.setValue("cliente_id", undefined);
+                          form.setValue("processo_id", undefined);
+                        }}
+                        value={field.value || ""}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione o tipo de cliente" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="PF">Pessoa Física</SelectItem>
+                          <SelectItem value="PJ">Pessoa Jurídica</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
                   )}
-                  
-                  {clienteTipo === "PJ" && (
-                    <FormField
-                      control={form.control}
-                      name="cliente_id"
-                      render={({ field }) => (
-                        <FormItem>
-                          <Select
-                            onValueChange={(value) => {
-                              const id = parseInt(value);
-                              field.onChange(id);
-                              setClienteIdSelecionado(id);
-                            }}
-                            value={field.value?.toString() || ""}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Selecione o cliente" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {clientesPJ?.map((cliente) => (
-                                <SelectItem key={cliente.id} value={cliente.id.toString()}>
-                                  {cliente.razao_social}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="cliente_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Cliente</FormLabel>
+                      <Select 
+                        onValueChange={(value) => {
+                          field.onChange(parseInt(value));
+                          setClienteSelecionado(parseInt(value));
+                          form.setValue("processo_id", undefined);
+                        }}
+                        value={field.value?.toString() || ""}
+                        disabled={!form.getValues("cliente_tipo")}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={form.getValues("cliente_tipo") ? "Selecione um cliente" : "Primeiro selecione o tipo de cliente"} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {form.getValues("cliente_tipo") === "PF" && clientesPF?.map((cliente: any) => (
+                            <SelectItem key={cliente.id} value={cliente.id.toString()}>
+                              {cliente.nome_completo}
+                            </SelectItem>
+                          ))}
+                          
+                          {form.getValues("cliente_tipo") === "PJ" && clientesPJ?.map((cliente: any) => (
+                            <SelectItem key={cliente.id} value={cliente.id.toString()}>
+                              {cliente.razao_social}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
                   )}
-                </div>
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="processo_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Processo</FormLabel>
+                      <Select 
+                        onValueChange={(value) => field.onChange(parseInt(value))}
+                        value={field.value?.toString() || ""}
+                        disabled={!clienteSelecionado}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={clienteSelecionado ? "Selecione um processo" : "Primeiro selecione um cliente"} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {processosFiltrados?.map((processo: any) => (
+                            <SelectItem key={processo.id} value={processo.id.toString()}>
+                              {processo.numero_processo}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </div>
               
-              <FormField
-                control={form.control}
-                name="processo_id"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Processo Associado</FormLabel>
-                    <Select
-                      onValueChange={(value) => field.onChange(parseInt(value))}
-                      value={field.value?.toString() || ""}
-                      disabled={!clienteIdSelecionado}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder={
-                            !clienteIdSelecionado 
-                              ? "Selecione um cliente primeiro"
-                              : processosFiltrados && processosFiltrados.length > 0
-                              ? "Selecione o processo"
-                              : "Nenhum processo encontrado para este cliente"
-                          } />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {processosFiltrados?.map((processo) => (
-                          <SelectItem key={processo.id} value={processo.id.toString()}>
-                            {processo.tipo_processo} #{processo.id} {processo.numero_cnj ? `- ${processo.numero_cnj}` : ''}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {/* Campos específicos para cada tipo de compromisso */}
+              {tipoSelecionado === "audiencia" && (
+                <div className="space-y-6">
+                  <FormField
+                    control={form.control}
+                    name="local"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Local da audiência</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Informe o local da audiência" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              )}
               
-              <FormField
-                control={form.control}
-                name="local"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Local</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Local do compromisso" {...field} value={field.value || ''} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="responsavel_id"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Responsável</FormLabel>
-                    <Select
-                      onValueChange={(value) => field.onChange(parseInt(value))}
-                      value={field.value?.toString() || ""}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione o responsável" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {usuarios?.map((usuario) => (
-                          <SelectItem key={usuario.id} value={usuario.id.toString()}>
-                            {usuario.nome_completo || usuario.username}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="link_reuniao"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Link da Reunião (opcional)</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Link para reunião virtual" {...field} value={field.value || ''} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="participantes"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Participantes (opcional)</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Nomes dos participantes" {...field} value={field.value || ''} />
-                    </FormControl>
-                    <FormDescription>
-                      Separe os nomes por vírgula.
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {tipoSelecionado === "reuniao" && (
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <FormField
+                      control={form.control}
+                      name="local"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Local da reunião</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Informe o local da reunião" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    
+                    <FormField
+                      control={form.control}
+                      name="link_reuniao"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Link da reunião virtual</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Ex: https://meet.google.com/..." {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                  
+                  <FormField
+                    control={form.control}
+                    name="participantes"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Participantes</FormLabel>
+                        <FormControl>
+                          <Input placeholder="Nome dos participantes separados por vírgula" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              )}
               
               <FormField
                 control={form.control}
                 name="notas"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Notas e Observações</FormLabel>
+                    <FormLabel>Observações</FormLabel>
                     <FormControl>
-                      <Textarea 
-                        placeholder="Detalhes adicionais sobre o compromisso" 
-                        className="min-h-[100px]" 
+                      <Textarea
+                        placeholder="Adicione informações ou observações relevantes"
+                        className="min-h-[100px]"
                         {...field}
-                        value={field.value || ''}
                       />
                     </FormControl>
                     <FormMessage />
@@ -1253,43 +1304,95 @@ function CompromissoForm({
                 )}
               />
               
-              <FormField
-                control={form.control}
-                name="recorrente"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
-                    <div className="space-y-0.5">
-                      <FormLabel>Compromisso Recorrente</FormLabel>
-                      <FormDescription>
-                        Define se este compromisso se repete periodicamente.
-                      </FormDescription>
-                    </div>
-                    <FormControl>
-                      <Switch
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                  </FormItem>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <FormField
+                  control={form.control}
+                  name="recorrente"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                      <FormControl>
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                      <div className="space-y-1 leading-none">
+                        <FormLabel>Evento recorrente</FormLabel>
+                        <FormDescription>
+                          Marque esta opção se este evento se repete regularmente
+                        </FormDescription>
+                      </div>
+                    </FormItem>
+                  )}
+                />
+                
+                {form.watch("recorrente") && (
+                  <FormField
+                    control={form.control}
+                    name="padrao_recorrencia"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Padrão de recorrência</FormLabel>
+                        <Select 
+                          onValueChange={field.onChange}
+                          value={field.value || ""}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione o padrão" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="diaria">Diária</SelectItem>
+                            <SelectItem value="semanal">Semanal</SelectItem>
+                            <SelectItem value="quinzenal">Quinzenal</SelectItem>
+                            <SelectItem value="mensal">Mensal</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 )}
-              />
+              </div>
+              
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <FormField
+                  control={form.control}
+                  name="lembrete"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Lembrete (minutos antes)</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          {...field} 
+                          onChange={(e) => field.onChange(parseInt(e.target.value) || undefined)} 
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        Tempo em minutos antes do evento para enviar lembretes
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
             </div>
           </div>
         </ScrollArea>
         
         <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-          >
+          <Button type="button" variant="outline" onClick={onClose}>
             Cancelar
           </Button>
-          <Button 
-            type="submit"
-            disabled={criarCompromissoMutation.isPending}
-          >
-            {criarCompromissoMutation.isPending ? "Salvando..." : "Salvar"}
+          <Button type="submit" disabled={createMutation.isPending}>
+            {createMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+            ) : (
+              <Plus className="h-4 w-4 mr-2" />
+            )}
+            Salvar compromisso
           </Button>
         </DialogFooter>
       </form>
@@ -1298,54 +1401,61 @@ function CompromissoForm({
 }
 
 export default function AgendaPage() {
-  const [activeTab, setActiveTab] = useState("calendario");
+  const { toast } = useToast();
   const [date, setDate] = useState<Date>(new Date());
-  const [filtroEvento, setFiltroEvento] = useState("todos");
+  const [activeTab, setActiveTab] = useState("calendario");
   const [showCompromissoForm, setShowCompromissoForm] = useState(false);
+  const [filtroEvento, setFiltroEvento] = useState("todos");
   
-  // Consulta para buscar compromissos
-  const { data: todosCompromissos = [] } = useQuery<Compromisso[]>({
+  // Buscar todos os compromissos
+  const { data: todosCompromissos = [] } = useQuery({
     queryKey: ["/api/agenda/compromissos"],
-    enabled: true
   });
   
-  // Consulta para buscar clientes e processos para associar aos compromissos
-  const { data: clientesPF = [] } = useQuery<any[]>({
+  // Buscar dados auxiliares
+  const { data: clientesPF = [] } = useQuery({
     queryKey: ["/api/clientes/pf"],
-    enabled: true
   });
   
-  const { data: clientesPJ = [] } = useQuery<any[]>({
+  const { data: clientesPJ = [] } = useQuery({
     queryKey: ["/api/clientes/pj"],
-    enabled: true
   });
   
-  const { data: processos = [] } = useQuery<any[]>({
+  const { data: processos = [] } = useQuery({
     queryKey: ["/api/processos"],
-    enabled: true
   });
   
-  const { data: usuarios = [] } = useQuery<any[]>({
+  const { data: usuarios = [] } = useQuery({
     queryKey: ["/api/usuarios"],
-    enabled: true
   });
   
-  // Filtra compromissos pela data selecionada
+  // Filtrar compromissos para o dia selecionado
   const compromissosDoDia = todosCompromissos.filter((compromisso: Compromisso) => {
-    if (!compromisso.data) return false;
+    if (activeTab !== "calendario" && compromisso.tipo !== activeTab.slice(0, -1)) {
+      return false;
+    }
     
-    const dataCompromisso = new Date(compromisso.data);
-    return (
-      dataCompromisso.getDate() === date.getDate() &&
-      dataCompromisso.getMonth() === date.getMonth() &&
-      dataCompromisso.getFullYear() === date.getFullYear()
-    );
-  }).filter((compromisso: Compromisso) => {
-    if (filtroEvento === "todos") return true;
-    return compromisso.tipo === filtroEvento;
+    if (filtroEvento !== "todos" && compromisso.tipo !== filtroEvento) {
+      return false;
+    }
+    
+    if (activeTab === "calendario") {
+      const dataComp = new Date(compromisso.data);
+      const year = date.getFullYear();
+      const month = date.getMonth();
+      const day = date.getDate();
+      
+      const yearComp = dataComp.getFullYear();
+      const monthComp = dataComp.getMonth();
+      const dayComp = dataComp.getDate();
+      
+      return yearComp === year && monthComp === month && dayComp === day;
+    }
+    
+    return true;
   });
   
-  // Ordena pela hora de início
+  // Ordenar compromissos por hora
   const compromissosOrdenados = [...compromissosDoDia].sort((a: Compromisso, b: Compromisso) => {
     const horaA = a.hora_inicio || "00:00";
     const horaB = b.hora_inicio || "00:00";
@@ -1356,12 +1466,12 @@ export default function AgendaPage() {
   const dataFormatada = format(date, "dd 'de' MMMM 'de' yyyy", { locale: ptBR });
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex flex-col min-h-screen lg:flex-row">
       <Sidebar />
-      
-      <main className="flex-1 overflow-y-auto pt-0 md:pt-0 pb-10 px-4 md:px-6">
+      <main className="flex-1 overflow-y-auto pb-10 pt-2 lg:pt-0 w-full h-full">
+        <div className="container mx-auto px-4 py-6">
         {/* Header */}
-        <header className="sticky top-0 z-20 backdrop-blur-md bg-background/95 pt-16 md:pt-6 pb-4">
+        <header className="sticky top-0 z-20 backdrop-blur-md bg-background/95 pb-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl md:text-3xl font-sans font-bold flex items-center gap-2">
@@ -1433,7 +1543,9 @@ export default function AgendaPage() {
                             </div>
                             <div>
                               <p className="text-sm text-muted-foreground">Total</p>
-                              <p className="font-medium">28 eventos</p>
+                              <p className="font-medium">
+                                {todosCompromissos?.length || 0} eventos
+                              </p>
                             </div>
                           </div>
                           
@@ -1443,7 +1555,17 @@ export default function AgendaPage() {
                             </div>
                             <div>
                               <p className="text-sm text-muted-foreground">Esta semana</p>
-                              <p className="font-medium">8 eventos</p>
+                              <p className="font-medium">
+                                {todosCompromissos?.filter((c: Compromisso) => {
+                                  const dataComp = new Date(c.data);
+                                  const hoje = new Date();
+                                  const inicioSemana = new Date(hoje);
+                                  inicioSemana.setDate(hoje.getDate() - hoje.getDay());
+                                  const fimSemana = new Date(hoje);
+                                  fimSemana.setDate(hoje.getDate() + (6 - hoje.getDay()));
+                                  return dataComp >= inicioSemana && dataComp <= fimSemana;
+                                }).length || 0} eventos
+                              </p>
                             </div>
                           </div>
                           
@@ -1453,7 +1575,9 @@ export default function AgendaPage() {
                             </div>
                             <div>
                               <p className="text-sm text-muted-foreground">Concluídos</p>
-                              <p className="font-medium">14 eventos</p>
+                              <p className="font-medium">
+                                {todosCompromissos?.filter((c: Compromisso) => c.status === "concluido").length || 0} eventos
+                              </p>
                             </div>
                           </div>
                           
@@ -1463,7 +1587,9 @@ export default function AgendaPage() {
                             </div>
                             <div>
                               <p className="text-sm text-muted-foreground">Urgentes</p>
-                              <p className="font-medium">5 eventos</p>
+                              <p className="font-medium">
+                                {todosCompromissos?.filter((c: Compromisso) => c.prioridade === "alta").length || 0} eventos
+                              </p>
                             </div>
                           </div>
                         </div>
@@ -1603,7 +1729,9 @@ export default function AgendaPage() {
                       <Button 
                         variant="outline" 
                         className="mt-4"
-                        onClick={() => setShowCompromissoForm(true)}
+                        onClick={() => {
+                          setShowCompromissoForm(true);
+                        }}
                       >
                         <Plus className="mr-2 h-4 w-4" />
                         Adicionar Prazo
@@ -1618,7 +1746,7 @@ export default function AgendaPage() {
             <TabsContent value="audiencias" className="mt-6">
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between pb-2">
-                  <CardTitle className="text-lg font-sans">Audiências Agendadas</CardTitle>
+                  <CardTitle className="text-lg font-sans">Audiências</CardTitle>
                   <div className="flex items-center gap-2">
                     <div className="relative max-w-[200px]">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -1648,7 +1776,7 @@ export default function AgendaPage() {
                         .map((compromisso: Compromisso) => (
                           <CompromissoItem 
                             key={compromisso.id} 
-                            compromisso={compromisso} 
+                            compromisso={compromisso}
                             clientesPF={clientesPF}
                             clientesPJ={clientesPJ}
                             processos={processos}
@@ -1661,15 +1789,17 @@ export default function AgendaPage() {
                     <div className="py-8 text-center">
                       <Users className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
                       <p className="mt-2 text-muted-foreground">
-                        Nenhuma audiência agendada
+                        Nenhuma audiência cadastrada
                       </p>
                       <Button 
                         variant="outline" 
                         className="mt-4"
-                        onClick={() => setShowCompromissoForm(true)}
+                        onClick={() => {
+                          setShowCompromissoForm(true);
+                        }}
                       >
                         <Plus className="mr-2 h-4 w-4" />
-                        Agendar Audiência
+                        Adicionar Audiência
                       </Button>
                     </div>
                   )}
@@ -1711,7 +1841,7 @@ export default function AgendaPage() {
                         .map((compromisso: Compromisso) => (
                           <CompromissoItem 
                             key={compromisso.id} 
-                            compromisso={compromisso} 
+                            compromisso={compromisso}
                             clientesPF={clientesPF}
                             clientesPJ={clientesPJ}
                             processos={processos}
@@ -1722,24 +1852,26 @@ export default function AgendaPage() {
                     </div>
                   ) : (
                     <div className="py-8 text-center">
-                      <LinkIcon className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
+                      <Users className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
                       <p className="mt-2 text-muted-foreground">
-                        Nenhuma reunião agendada
+                        Nenhuma reunião cadastrada
                       </p>
                       <Button 
                         variant="outline" 
                         className="mt-4"
-                        onClick={() => setShowCompromissoForm(true)}
+                        onClick={() => {
+                          setShowCompromissoForm(true);
+                        }}
                       >
                         <Plus className="mr-2 h-4 w-4" />
-                        Agendar Reunião
+                        Adicionar Reunião
                       </Button>
                     </div>
                   )}
                 </CardContent>
               </Card>
             </TabsContent>
-
+            
             {/* Eventos Gerais Content */}
             <TabsContent value="eventos" className="mt-6">
               <Card>
@@ -1774,7 +1906,7 @@ export default function AgendaPage() {
                         .map((compromisso: Compromisso) => (
                           <CompromissoItem 
                             key={compromisso.id} 
-                            compromisso={compromisso} 
+                            compromisso={compromisso}
                             clientesPF={clientesPF}
                             clientesPJ={clientesPJ}
                             processos={processos}
@@ -1785,14 +1917,16 @@ export default function AgendaPage() {
                     </div>
                   ) : (
                     <div className="py-8 text-center">
-                      <CalendarDays className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
+                      <CalendarIcon className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
                       <p className="mt-2 text-muted-foreground">
                         Nenhum evento geral cadastrado
                       </p>
                       <Button 
                         variant="outline" 
                         className="mt-4"
-                        onClick={() => setShowCompromissoForm(true)}
+                        onClick={() => {
+                          setShowCompromissoForm(true);
+                        }}
                       >
                         <Plus className="mr-2 h-4 w-4" />
                         Adicionar Evento
@@ -1803,6 +1937,7 @@ export default function AgendaPage() {
               </Card>
             </TabsContent>
           </Tabs>
+        </div>
         </div>
       </main>
     </div>
