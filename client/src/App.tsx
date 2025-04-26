@@ -24,7 +24,7 @@ import AssistenteIAPage from "@/pages/assistente-ia";
 import RecursosLegaisPage from "@/pages/recursos-legais";
 import RecursoDetalhesPage from "@/pages/recurso-detalhes";
 import RecursoFormPage from "@/pages/recurso-form";
-import TarefasPage from "@/pages/tarefas";
+
 import { ProtectedRoute } from "./lib/protected-route";
 import { ThemeProvider } from "next-themes";
 import { SidebarProvider } from "@/hooks/use-sidebar";
@@ -49,7 +49,7 @@ function Router() {
       <ProtectedRoute path="/cobrancas" component={CobrancasPage} />
       <ProtectedRoute path="/relatorios" component={RelatoriosPage} />
       <ProtectedRoute path="/relatorios-financeiros" component={RelatoriosFinanceirosPage} />
-      <ProtectedRoute path="/tarefas" component={TarefasPage} />
+
       <ProtectedRoute path="/agenda" component={AgendaPage} />
       <ProtectedRoute path="/documentos" component={DocumentosPage} />
       <ProtectedRoute path="/configuracoes" component={ConfiguracoesPage} />
