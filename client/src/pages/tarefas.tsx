@@ -48,7 +48,6 @@ const TarefasEquipe = ({
   return (
     <div className="py-4">
       <div className="flex justify-between items-center pb-4">
-        <h2 className="text-2xl font-bold">Tarefas em Equipe</h2>
       </div>
 
       {!tarefas || tarefas.length === 0 ? (
