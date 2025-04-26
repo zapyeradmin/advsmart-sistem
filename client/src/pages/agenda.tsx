@@ -46,7 +46,18 @@ import {
   MoreVertical,
   Link as LinkIcon,
   UserRound,
-  Briefcase 
+  Briefcase,
+  Share2,
+  Bell,
+  Mail,
+  Calendar as CalendarCheck,
+  Send,
+  Undo2,
+  Phone,
+  XCircle,
+  ChevronRight,
+  Pencil,
+  Smartphone
 } from "lucide-react";
 import { 
   Select,
@@ -101,6 +112,20 @@ interface CompromissoItemProps {
 function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], processos = [], usuarios = [] }: CompromissoItemProps) {
   const data = new Date(compromisso.data);
   const hora = compromisso.hora_inicio || format(data, "HH:mm");
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  // Estados para diálogos
+  const [showEditarDialog, setShowEditarDialog] = useState(false);
+  const [showReagendarDialog, setShowReagendarDialog] = useState(false);
+  const [showLembreteDialog, setShowLembreteDialog] = useState(false);
+  const [showCancelarDialog, setShowCancelarDialog] = useState(false);
+  const [showCompartilharDialog, setShowCompartilharDialog] = useState(false);
+  const [linkCompartilhamento, setLinkCompartilhamento] = useState<{
+    texto: string;
+    whatsappLink: string;
+    emailLink: string;
+  } | null>(null);
   
   // Define cores e ícones baseados no tipo
   const getTipoConfig = (tipo: string) => {
@@ -177,87 +202,562 @@ function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], proces
   const processoInfo = getProcessoInfo();
   const responsavel = getResponsavel();
   
+  // Schema para reagendamento
+  const reagendamentoSchema = z.object({
+    data: z.date({ required_error: "Selecione uma data" }),
+    hora_inicio: z.string().min(1, "Informe a hora de início"),
+    hora_fim: z.string().optional(),
+    motivo: z.string().optional(),
+  });
+  
+  // Schema para lembrete
+  const lembreteSchema = z.object({
+    lembrete: z.number().int().min(1, "Selecione o tempo do lembrete"),
+  });
+  
+  // Schema para cancelamento
+  const cancelamentoSchema = z.object({
+    motivo: z.string().min(3, "Informe o motivo do cancelamento"),
+  });
+  
+  // Form para reagendamento
+  const reagendamentoForm = useForm<z.infer<typeof reagendamentoSchema>>({
+    resolver: zodResolver(reagendamentoSchema),
+    defaultValues: {
+      data: new Date(compromisso.data),
+      hora_inicio: compromisso.hora_inicio,
+      hora_fim: compromisso.hora_fim,
+      motivo: "",
+    },
+  });
+  
+  // Form para lembrete
+  const lembreteForm = useForm<z.infer<typeof lembreteSchema>>({
+    resolver: zodResolver(lembreteSchema),
+    defaultValues: {
+      lembrete: compromisso.lembrete || 30,
+    },
+  });
+  
+  // Form para cancelamento
+  const cancelamentoForm = useForm<z.infer<typeof cancelamentoSchema>>({
+    resolver: zodResolver(cancelamentoSchema),
+    defaultValues: {
+      motivo: "",
+    },
+  });
+  
+  // Reagendar compromisso
+  const reagendarMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof reagendamentoSchema>) => {
+      const response = await apiRequest(
+        "PATCH", 
+        `/api/agenda/compromissos/${compromisso.id}/reagendar`,
+        data
+      );
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Compromisso reagendado",
+        description: "O compromisso foi reagendado com sucesso.",
+      });
+      setShowReagendarDialog(false);
+      reagendamentoForm.reset();
+      queryClient.invalidateQueries({ queryKey: ["/api/agenda/compromissos"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao reagendar",
+        description: "Não foi possível reagendar o compromisso.",
+        variant: "destructive",
+      });
+    },
+  });
+  
+  // Confirmar compromisso
+  const confirmarMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest(
+        "PATCH", 
+        `/api/agenda/compromissos/${compromisso.id}`,
+        { status: "concluido" }
+      );
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Compromisso confirmado",
+        description: "O compromisso foi marcado como concluído.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/agenda/compromissos"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao confirmar",
+        description: "Não foi possível confirmar o compromisso.",
+        variant: "destructive",
+      });
+    },
+  });
+  
+  // Adicionar lembrete
+  const lembreteCompromisoMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof lembreteSchema>) => {
+      const response = await apiRequest(
+        "PATCH", 
+        `/api/agenda/compromissos/${compromisso.id}/lembrete`,
+        data
+      );
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Lembrete adicionado",
+        description: "O lembrete foi adicionado com sucesso.",
+      });
+      setShowLembreteDialog(false);
+      lembreteForm.reset();
+      queryClient.invalidateQueries({ queryKey: ["/api/agenda/compromissos"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao adicionar lembrete",
+        description: "Não foi possível adicionar o lembrete.",
+        variant: "destructive",
+      });
+    },
+  });
+  
+  // Cancelar compromisso
+  const cancelarCompromisoMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof cancelamentoSchema>) => {
+      const response = await apiRequest(
+        "PATCH", 
+        `/api/agenda/compromissos/${compromisso.id}/cancelar`,
+        data
+      );
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Compromisso cancelado",
+        description: "O compromisso foi cancelado com sucesso.",
+      });
+      setShowCancelarDialog(false);
+      cancelamentoForm.reset();
+      queryClient.invalidateQueries({ queryKey: ["/api/agenda/compromissos"] });
+    },
+    onError: (error) => {
+      toast({
+        title: "Erro ao cancelar",
+        description: "Não foi possível cancelar o compromisso.",
+        variant: "destructive",
+      });
+    },
+  });
+  
+  // Compartilhar compromisso
+  const compartilharCompromisso = async () => {
+    try {
+      const response = await apiRequest(
+        "GET", 
+        `/api/agenda/compromissos/${compromisso.id}/compartilhar`, 
+        null
+      );
+      const data = await response.json();
+      setLinkCompartilhamento(data);
+      setShowCompartilharDialog(true);
+    } catch (error) {
+      toast({
+        title: "Erro ao gerar link",
+        description: "Não foi possível gerar o link de compartilhamento.",
+        variant: "destructive",
+      });
+    }
+  };
+  
   return (
-    <div className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div className="flex items-start gap-4">
-        <div className="h-auto w-auto px-3 py-2 flex-shrink-0 rounded-md bg-secondary flex flex-col items-center justify-center">
-          <span className="text-sm font-medium">{format(new Date(compromisso.data), "dd/MM/yyyy")}</span>
-          <span className="text-lg font-medium">{hora}</span>
-          {compromisso.hora_fim && <span className="text-xs text-muted-foreground">até {compromisso.hora_fim}</span>}
+    <>
+      <div className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start gap-4">
+          <div className="h-auto w-auto px-3 py-2 flex-shrink-0 rounded-md bg-secondary flex flex-col items-center justify-center">
+            <span className="text-sm font-medium">{format(new Date(compromisso.data), "dd/MM/yyyy")}</span>
+            <span className="text-lg font-medium">{hora}</span>
+            {compromisso.hora_fim && <span className="text-xs text-muted-foreground">até {compromisso.hora_fim}</span>}
+          </div>
+          
+          <div>
+            <div className="font-medium flex flex-wrap items-center gap-2">
+              {compromisso.titulo}
+              <Badge 
+                variant="outline" 
+                className={tipoConfig.color}
+              >
+                <span className="flex items-center gap-1">
+                  {tipoConfig.icon}
+                  {tipoConfig.label}
+                </span>
+              </Badge>
+              
+              {compromisso.prioridade === "alta" && (
+                <Badge variant="outline" className="bg-red-500/10 text-red-500 border-red-500/20">
+                  Urgente
+                </Badge>
+              )}
+              
+              {compromisso.status === "concluido" && (
+                <Badge variant="outline" className="bg-green-500/10 text-green-500 border-green-500/20">
+                  Concluído
+                </Badge>
+              )}
+              
+              {compromisso.status === "cancelado" && (
+                <Badge variant="outline" className="bg-gray-500/10 text-gray-500 border-gray-500/20">
+                  Cancelado
+                </Badge>
+              )}
+              
+              {compromisso.status === "adiado" && (
+                <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20">
+                  Adiado
+                </Badge>
+              )}
+            </div>
+            
+            <div className="text-sm text-muted-foreground mt-1">
+              {clienteNome && (
+                <span>
+                  <span className="font-medium">Cliente:</span> {clienteNome} {" | "}
+                </span>
+              )}
+              {processoInfo && (
+                <span>
+                  <span className="font-medium">Processo:</span> {processoInfo} {" | "}
+                </span>
+              )}
+              {compromisso.local && (
+                <span>
+                  <span className="font-medium">Local:</span> {compromisso.local} {" | "}
+                </span>
+              )}
+              {responsavel && (
+                <span>
+                  <span className="font-medium">Responsável:</span> {responsavel}
+                </span>
+              )}
+            </div>
+            
+            {compromisso.notas && (
+              <div className="text-sm mt-2 bg-secondary p-2 rounded-md">
+                {compromisso.notas}
+              </div>
+            )}
+          </div>
         </div>
         
-        <div>
-          <div className="font-medium flex flex-wrap items-center gap-2">
-            {compromisso.titulo}
-            <Badge 
-              variant="outline" 
-              className={tipoConfig.color}
-            >
-              <span className="flex items-center gap-1">
-                {tipoConfig.icon}
-                {tipoConfig.label}
-              </span>
-            </Badge>
-            
-            {compromisso.prioridade === "alta" && (
-              <Badge variant="outline" className="bg-red-500/10 text-red-500 border-red-500/20">
-                Urgente
-              </Badge>
-            )}
-          </div>
+        <div className="flex items-center gap-2 md:flex-shrink-0">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => setShowEditarDialog(true)}
+            disabled={compromisso.status === "cancelado" || compromisso.status === "concluido"}
+          >
+            <Pencil className="h-4 w-4 mr-1" />
+            Editar
+          </Button>
           
-          <div className="text-sm text-muted-foreground mt-1">
-            {clienteNome && (
-              <span>
-                <span className="font-medium">Cliente:</span> {clienteNome} {" | "}
-              </span>
-            )}
-            {processoInfo && (
-              <span>
-                <span className="font-medium">Processo:</span> {processoInfo} {" | "}
-              </span>
-            )}
-            {compromisso.local && (
-              <span>
-                <span className="font-medium">Local:</span> {compromisso.local} {" | "}
-              </span>
-            )}
-            {responsavel && (
-              <span>
-                <span className="font-medium">Responsável:</span> {responsavel}
-              </span>
-            )}
-          </div>
+          <Button 
+            variant="outline" 
+            size="icon" 
+            className="h-8 w-8"
+            onClick={() => confirmarMutation.mutate()}
+            disabled={compromisso.status === "cancelado" || compromisso.status === "concluido"}
+          >
+            <CheckCircle2 className="h-4 w-4" />
+          </Button>
           
-          {compromisso.notas && (
-            <div className="text-sm mt-2 bg-secondary p-2 rounded-md">
-              {compromisso.notas}
-            </div>
-          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8">
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem 
+                onClick={() => setShowReagendarDialog(true)}
+                disabled={compromisso.status === "cancelado" || compromisso.status === "concluido"}
+              >
+                <CalendarCheck className="h-4 w-4 mr-2" />
+                Reagendar
+              </DropdownMenuItem>
+              
+              <DropdownMenuItem onClick={compartilharCompromisso}>
+                <Share2 className="h-4 w-4 mr-2" />
+                Compartilhar
+              </DropdownMenuItem>
+              
+              <DropdownMenuItem 
+                onClick={() => setShowLembreteDialog(true)}
+                disabled={compromisso.status === "cancelado" || compromisso.status === "concluido"}
+              >
+                <Bell className="h-4 w-4 mr-2" />
+                Adicionar lembrete
+              </DropdownMenuItem>
+              
+              <DropdownMenuSeparator />
+              
+              <DropdownMenuItem 
+                className="text-destructive" 
+                onClick={() => setShowCancelarDialog(true)}
+                disabled={compromisso.status === "cancelado" || compromisso.status === "concluido"}
+              >
+                <XCircle className="h-4 w-4 mr-2" />
+                Cancelar
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
       
-      <div className="flex items-center gap-2 md:flex-shrink-0">
-        <Button variant="outline" size="sm">Editar</Button>
-        <Button variant="outline" size="icon" className="h-8 w-8">
-          <CheckCircle2 className="h-4 w-4" />
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <MoreVertical className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem>Reagendar</DropdownMenuItem>
-            <DropdownMenuItem>Compartilhar</DropdownMenuItem>
-            <DropdownMenuItem>Adicionar lembrete</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-destructive">Cancelar</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </div>
+      {/* Dialog para reagendar */}
+      <Dialog open={showReagendarDialog} onOpenChange={setShowReagendarDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Reagendar Compromisso</DialogTitle>
+          </DialogHeader>
+          
+          <Form {...reagendamentoForm}>
+            <form onSubmit={reagendamentoForm.handleSubmit((data) => reagendarMutation.mutate(data))} className="space-y-4 mt-2">
+              <FormField
+                control={reagendamentoForm.control}
+                name="data"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel>Nova Data</FormLabel>
+                    <Calendar
+                      mode="single"
+                      selected={field.value}
+                      onSelect={field.onChange}
+                      disabled={(date) => date < new Date()}
+                      initialFocus
+                    />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={reagendamentoForm.control}
+                  name="hora_inicio"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Horário de Início</FormLabel>
+                      <FormControl>
+                        <Input type="time" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={reagendamentoForm.control}
+                  name="hora_fim"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Horário de Término</FormLabel>
+                      <FormControl>
+                        <Input type="time" {...field} value={field.value || ''} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <FormField
+                control={reagendamentoForm.control}
+                name="motivo"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Motivo do Reagendamento</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <DialogFooter>
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowReagendarDialog(false)} 
+                  type="button"
+                >
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={reagendarMutation.isPending}>
+                  {reagendarMutation.isPending ? "Reagendando..." : "Reagendar"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Dialog para lembrete */}
+      <Dialog open={showLembreteDialog} onOpenChange={setShowLembreteDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Adicionar Lembrete</DialogTitle>
+            <DialogDescription>
+              Defina quanto tempo antes do compromisso você deseja receber o lembrete.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <Form {...lembreteForm}>
+            <form onSubmit={lembreteForm.handleSubmit((data) => lembreteCompromisoMutation.mutate(data))} className="space-y-4 mt-2">
+              <FormField
+                control={lembreteForm.control}
+                name="lembrete"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Lembrete (minutos antes)</FormLabel>
+                    <Select
+                      onValueChange={(value) => field.onChange(parseInt(value))}
+                      defaultValue={field.value?.toString()}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione quando receber o lembrete" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="15">15 minutos antes</SelectItem>
+                        <SelectItem value="30">30 minutos antes</SelectItem>
+                        <SelectItem value="60">1 hora antes</SelectItem>
+                        <SelectItem value="120">2 horas antes</SelectItem>
+                        <SelectItem value="1440">1 dia antes</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <DialogFooter>
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowLembreteDialog(false)} 
+                  type="button"
+                >
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={lembreteCompromisoMutation.isPending}>
+                  {lembreteCompromisoMutation.isPending ? "Salvando..." : "Salvar Lembrete"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Dialog para cancelar */}
+      <Dialog open={showCancelarDialog} onOpenChange={setShowCancelarDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Cancelar Compromisso</DialogTitle>
+            <DialogDescription>
+              Esta ação não pode ser desfeita. O compromisso será marcado como cancelado.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <Form {...cancelamentoForm}>
+            <form onSubmit={cancelamentoForm.handleSubmit((data) => cancelarCompromisoMutation.mutate(data))} className="space-y-4 mt-2">
+              <FormField
+                control={cancelamentoForm.control}
+                name="motivo"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Motivo do Cancelamento</FormLabel>
+                    <FormControl>
+                      <Textarea {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <DialogFooter>
+                <Button 
+                  variant="outline" 
+                  onClick={() => setShowCancelarDialog(false)} 
+                  type="button"
+                >
+                  Voltar
+                </Button>
+                <Button 
+                  variant="destructive" 
+                  type="submit" 
+                  disabled={cancelarCompromisoMutation.isPending}
+                >
+                  {cancelarCompromisoMutation.isPending ? "Cancelando..." : "Confirmar Cancelamento"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Dialog para compartilhar */}
+      <Dialog open={showCompartilharDialog} onOpenChange={setShowCompartilharDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Compartilhar Compromisso</DialogTitle>
+            <DialogDescription>
+              Compartilhe os detalhes deste compromisso por WhatsApp ou e-mail.
+            </DialogDescription>
+          </DialogHeader>
+          
+          {linkCompartilhamento && (
+            <div className="space-y-4 mt-2">
+              <div className="bg-secondary p-3 rounded-md text-sm whitespace-pre-line">
+                {linkCompartilhamento.texto}
+              </div>
+              
+              <div className="flex flex-col space-y-2">
+                <Button 
+                  variant="outline" 
+                  className="w-full justify-start"
+                  onClick={() => window.open(linkCompartilhamento.whatsappLink, '_blank')}
+                >
+                  <Smartphone className="mr-2 h-4 w-4 text-green-500" />
+                  Compartilhar via WhatsApp
+                </Button>
+                
+                <Button 
+                  variant="outline" 
+                  className="w-full justify-start"
+                  onClick={() => window.open(linkCompartilhamento.emailLink, '_blank')}
+                >
+                  <Mail className="mr-2 h-4 w-4 text-blue-500" />
+                  Compartilhar via E-mail
+                </Button>
+              </div>
+              
+              <DialogFooter>
+                <Button onClick={() => setShowCompartilharDialog(false)}>
+                  Fechar
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -907,6 +1407,7 @@ export default function AgendaPage() {
               <TabsTrigger value="prazos">Prazos</TabsTrigger>
               <TabsTrigger value="audiencias">Audiências</TabsTrigger>
               <TabsTrigger value="reunioes">Reuniões</TabsTrigger>
+              <TabsTrigger value="eventos">Eventos Gerais</TabsTrigger>
             </TabsList>
             
             {/* Calendario Content */}
@@ -1005,6 +1506,7 @@ export default function AgendaPage() {
                           <SelectItem value="audiencia">Audiências</SelectItem>
                           <SelectItem value="prazo">Prazos</SelectItem>
                           <SelectItem value="reuniao">Reuniões</SelectItem>
+                          <SelectItem value="evento">Eventos Gerais</SelectItem>
                         </SelectContent>
                       </Select>
                       
@@ -1231,6 +1733,69 @@ export default function AgendaPage() {
                       >
                         <Plus className="mr-2 h-4 w-4" />
                         Agendar Reunião
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Eventos Gerais Content */}
+            <TabsContent value="eventos" className="mt-6">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <CardTitle className="text-lg font-sans">Eventos Gerais</CardTitle>
+                  <div className="flex items-center gap-2">
+                    <div className="relative max-w-[200px]">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input 
+                        type="text" 
+                        placeholder="Buscar eventos..." 
+                        className="pl-10"
+                      />
+                    </div>
+                    <Button 
+                      className="flex items-center gap-2"
+                      onClick={() => {
+                        setShowCompromissoForm(true);
+                      }}
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>Novo Evento</span>
+                    </Button>
+                  </div>
+                </CardHeader>
+                
+                <CardContent className="pt-4">
+                  {todosCompromissos.filter((c: Compromisso) => c.tipo === "evento").length > 0 ? (
+                    <div className="divide-y">
+                      {todosCompromissos
+                        .filter((c: Compromisso) => c.tipo === "evento")
+                        .map((compromisso: Compromisso) => (
+                          <CompromissoItem 
+                            key={compromisso.id} 
+                            compromisso={compromisso} 
+                            clientesPF={clientesPF}
+                            clientesPJ={clientesPJ}
+                            processos={processos}
+                            usuarios={usuarios}
+                          />
+                        ))
+                      }
+                    </div>
+                  ) : (
+                    <div className="py-8 text-center">
+                      <CalendarDays className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
+                      <p className="mt-2 text-muted-foreground">
+                        Nenhum evento geral cadastrado
+                      </p>
+                      <Button 
+                        variant="outline" 
+                        className="mt-4"
+                        onClick={() => setShowCompromissoForm(true)}
+                      >
+                        <Plus className="mr-2 h-4 w-4" />
+                        Adicionar Evento
                       </Button>
                     </div>
                   )}
