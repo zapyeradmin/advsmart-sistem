@@ -194,7 +194,7 @@ export default function RecursosLegais() {
                     </Button>
                   </form>
                 </CardContent>
-                <CardHeader className="pt-2">
+                <CardHeader className="pt-2 pb-1">
                   <CardTitle>Categorias</CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -207,12 +207,12 @@ export default function RecursosLegais() {
                       Erro ao carregar categorias
                     </p>
                   ) : (
-                    <div className="space-y-1">
+                    <div className="grid grid-cols-2 gap-1">
                       {categorias?.map((categoria: any) => (
                         <Link 
                           key={categoria.id} 
                           to={`/recursos-legais/categoria/${categoria.id}`}
-                          className="block p-2 hover:bg-muted rounded-md transition-colors text-sm"
+                          className="p-1.5 hover:bg-muted rounded-md transition-colors text-xs"
                         >
                           {categoria.nome}
                         </Link>
@@ -220,34 +220,34 @@ export default function RecursosLegais() {
                     </div>
                   )}
                 </CardContent>
-                <CardHeader className="pt-2">
+                <CardHeader className="pt-2 pb-1">
                   <CardTitle>Tipos</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-1">
+                  <div className="grid grid-cols-2 gap-1">
                     <Link 
                       to="/recursos-legais/tipo/legislacao"
-                      className="flex items-center p-2 hover:bg-muted rounded-md transition-colors text-sm"
+                      className="flex items-center p-1.5 hover:bg-muted rounded-md transition-colors text-xs"
                     >
-                      <Gavel className="h-4 w-4 mr-2" /> Legislação
+                      <Gavel className="h-3 w-3 mr-1" /> Legislação
                     </Link>
                     <Link 
                       to="/recursos-legais/tipo/jurisprudencia"
-                      className="flex items-center p-2 hover:bg-muted rounded-md transition-colors text-sm"
+                      className="flex items-center p-1.5 hover:bg-muted rounded-md transition-colors text-xs"
                     >
-                      <BookOpen className="h-4 w-4 mr-2" /> Jurisprudência
+                      <BookOpen className="h-3 w-3 mr-1" /> Jurisprudência
                     </Link>
                     <Link 
                       to="/recursos-legais/tipo/modelo"
-                      className="flex items-center p-2 hover:bg-muted rounded-md transition-colors text-sm"
+                      className="flex items-center p-1.5 hover:bg-muted rounded-md transition-colors text-xs"
                     >
-                      <FileText className="h-4 w-4 mr-2" /> Modelos
+                      <FileText className="h-3 w-3 mr-1" /> Modelos
                     </Link>
                     <Link 
                       to="/recursos-legais/tipo/artigo"
-                      className="flex items-center p-2 hover:bg-muted rounded-md transition-colors text-sm"
+                      className="flex items-center p-1.5 hover:bg-muted rounded-md transition-colors text-xs"
                     >
-                      <Book className="h-4 w-4 mr-2" /> Artigos
+                      <Book className="h-3 w-3 mr-1" /> Artigos
                     </Link>
                   </div>
                 </CardContent>
