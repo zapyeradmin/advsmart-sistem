@@ -85,7 +85,7 @@ const TarefasEquipe = ({
                   </div>
                   
                   <div className="text-sm text-muted-foreground mb-2">
-                    <span className="font-medium">Data Limite:</span> {tarefa.data_fim ? format(new Date(tarefa.data_fim), 'dd/MM/yyyy') : 'Não definida'}
+                    <span className="font-medium">Data Limite:</span> {tarefa.data_limite ? format(new Date(tarefa.data_limite), 'dd/MM/yyyy') : 'Não definida'}
                   </div>
                   
                   <div className="mb-4">
@@ -188,7 +188,7 @@ const TarefasAtrasadas = ({ tarefas = [], finalizarTarefa, user }) => {
                   </div>
                   
                   <div className="text-sm text-red-500 mb-2">
-                    <span className="font-medium">Prazo Vencido:</span> {tarefa.data_fim ? format(new Date(tarefa.data_fim), 'dd/MM/yyyy') : 'Não definida'}
+                    <span className="font-medium">Prazo Vencido:</span> {tarefa.data_limite ? format(new Date(tarefa.data_limite), 'dd/MM/yyyy') : 'Não definida'}
                   </div>
                   
                   <div className="mb-4">
@@ -291,7 +291,7 @@ const TarefasConcluidas = ({ tarefas = [], user }) => {
                   </div>
                   
                   <div className="text-sm text-muted-foreground mb-2">
-                    <span className="font-medium">Data Limite:</span> {tarefa.data_fim ? format(new Date(tarefa.data_fim), 'dd/MM/yyyy') : 'Não definida'}
+                    <span className="font-medium">Data Limite:</span> {tarefa.data_limite ? format(new Date(tarefa.data_limite), 'dd/MM/yyyy') : 'Não definida'}
                   </div>
                   
                   <div className="mb-4">
@@ -391,10 +391,10 @@ export default function TarefasPage() {
       const tarefas = await response.json();
       const dataAtual = new Date();
       
-      // Filtra tarefas com data_fim anterior à data atual e que não estejam finalizadas
+      // Filtra tarefas com data_limite anterior à data atual e que não estejam finalizadas
       return tarefas.filter(tarefa => 
-        tarefa.data_fim && 
-        new Date(tarefa.data_fim) < dataAtual && 
+        tarefa.data_limite && 
+        new Date(tarefa.data_limite) < dataAtual && 
         tarefa.status !== "tarefa_finalizada"
       );
     },
@@ -553,7 +553,7 @@ export default function TarefasPage() {
     createTarefaMutation.mutate({
       titulo: data.titulo,
       data_inicio: new Date(),
-      data_fim: new Date(new Date().setDate(new Date().getDate() + 7)),
+      data_limite: new Date(new Date().setDate(new Date().getDate() + 7)),
       tipo_tarefa: "individual",
       status: data.prioridade, // Em nosso modelo, a prioridade é o status
       processo_id: data.processo_id,
@@ -1188,7 +1188,7 @@ export default function TarefasPage() {
                           </div>
                           
                           <div className="text-sm text-muted-foreground mb-2">
-                            <span className="font-medium">Data Limite:</span> {tarefa.data_fim ? format(new Date(tarefa.data_fim), 'dd/MM/yyyy') : 'Não definida'}
+                            <span className="font-medium">Data Limite:</span> {tarefa.data_limite ? format(new Date(tarefa.data_limite), 'dd/MM/yyyy') : 'Não definida'}
                           </div>
                           
                           <div className="mb-4">
