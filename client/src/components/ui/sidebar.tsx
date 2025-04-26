@@ -409,15 +409,7 @@ export function Sidebar() {
                   Documentos
                 </SidebarLink>
               </li>
-              <li>
-                <SidebarLink 
-                  href="/tarefas" 
-                  icon={<ClipboardList className="h-5 w-5" />} 
-                  active={location.startsWith("/tarefas")}
-                >
-                  Tarefas
-                </SidebarLink>
-              </li>
+
               <li>
                 <SidebarLink 
                   href="/relatorios" 
