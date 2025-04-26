@@ -260,12 +260,25 @@ function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], proces
   // Confirmar compromisso
   const confirmarMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest(
-        "PATCH", 
-        `/api/agenda/compromissos/${compromisso.id}/confirmar`,
-        {}
-      );
-      return response.json();
+      try {
+        const response = await apiRequest(
+          "PATCH", 
+          `/api/agenda/compromissos/${compromisso.id}/confirmar`,
+          {}
+        );
+        
+        // Verifica se a resposta é válida antes de fazer o parse
+        const contentType = response.headers.get("content-type");
+        if (contentType && contentType.includes("application/json")) {
+          return await response.json();
+        } else {
+          // Se não for JSON, apenas retorna um objeto simples
+          return { success: true };
+        }
+      } catch (error) {
+        console.error("Erro ao confirmar compromisso:", error);
+        throw new Error("Falha ao confirmar compromisso. Tente novamente.");
+      }
     },
     onSuccess: () => {
       toast({
@@ -286,12 +299,25 @@ function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], proces
   // Cancelar compromisso
   const cancelarMutation = useMutation({
     mutationFn: async (data: z.infer<typeof cancelamentoSchema>) => {
-      const response = await apiRequest(
-        "PATCH", 
-        `/api/agenda/compromissos/${compromisso.id}/cancelar`,
-        data
-      );
-      return response.json();
+      try {
+        const response = await apiRequest(
+          "PATCH", 
+          `/api/agenda/compromissos/${compromisso.id}/cancelar`,
+          data
+        );
+        
+        // Verifica se a resposta é válida antes de fazer o parse
+        const contentType = response.headers.get("content-type");
+        if (contentType && contentType.includes("application/json")) {
+          return await response.json();
+        } else {
+          // Se não for JSON, apenas retorna um objeto simples
+          return { success: true };
+        }
+      } catch (error) {
+        console.error("Erro ao cancelar compromisso:", error);
+        throw new Error("Falha ao cancelar compromisso. Tente novamente.");
+      }
     },
     onSuccess: () => {
       toast({
