@@ -208,6 +208,7 @@ export const clientesPF = pgTable("clientes_pf", {
   estado: varchar("estado", { length: 2 }),
   arquivado: boolean("arquivado").default(false).notNull(),
   observacoes: text("observacoes"),
+  data_cadastro: timestamp("data_cadastro").defaultNow(),
 });
 
 export const clientesPJ = pgTable("clientes_pj", {
@@ -239,6 +240,7 @@ export const clientesPJ = pgTable("clientes_pj", {
   estado: varchar("estado", { length: 2 }),
   arquivado: boolean("arquivado").default(false).notNull(),
   observacoes: text("observacoes"),
+  data_cadastro: timestamp("data_cadastro").defaultNow(),
 });
 
 export const processos = pgTable("processos", {
