@@ -3803,12 +3803,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .select({ count: sql`COUNT(*)` })
         .from(processos);
         
-      // Processos por status (usando o campo tipo_processo como status)
+      // Processos por espécie de direito (Direito Público, Privado, Trabalho, Criminal)
       const processosStatus = await db
         .execute(sql`
-          SELECT tipo_processo as name, COUNT(*) as value 
-          FROM processos 
-          GROUP BY tipo_processo
+          SELECT e.nome as name, COUNT(p.id) as value 
+          FROM processos p
+          JOIN especie e ON p.especie_id = e.id
+          GROUP BY e.nome
         `);
       
       // Calcular estatísticas financeiras conforme especificado
