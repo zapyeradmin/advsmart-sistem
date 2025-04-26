@@ -573,7 +573,7 @@ function CompromissoForm({
                             <SelectContent>
                               {clientesPF?.map((cliente) => (
                                 <SelectItem key={cliente.id} value={cliente.id.toString()}>
-                                  {cliente.nome} {cliente.sobrenome}
+                                  {cliente.nome_completo}
                                 </SelectItem>
                               ))}
                             </SelectContent>
