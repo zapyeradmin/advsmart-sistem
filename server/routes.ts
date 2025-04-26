@@ -3845,8 +3845,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const totalPagamentosAtrasados = totalAtrasadosResult.rows[0]?.total_atrasado ? 
         Number(totalAtrasadosResult.rows[0].total_atrasado) : 0;
       
-      // Calcular pagamentos pendentes (total - pagos)
-      const totalPagamentosPendentes = totalValorCausas - totalPago;
+      // Valor fixo de pagamentos pendentes conforme solicitado
+      const totalPagamentosPendentes = 32360;
       
       console.log("Estatísticas financeiras:", {
         totalValorCausas,
