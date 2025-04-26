@@ -333,6 +333,21 @@ const TarefasConcluidas = ({ tarefas = [], user }) => {
                     <Button variant="outline" size="sm" className="w-full justify-start">
                       <Eye className="h-4 w-4 mr-2" /> Visualizar
                     </Button>
+                    
+                    {user?.papel === 'administrador' && (
+                      <Button variant="outline" size="sm" className="w-full justify-start">
+                        <Edit className="h-4 w-4 mr-2" /> Editar
+                      </Button>
+                    )}
+                    
+                    <Button 
+                      variant="secondary" 
+                      size="sm" 
+                      className="w-full justify-start"
+                      disabled
+                    >
+                      <Check className="h-4 w-4 mr-2" /> Tarefa Finalizada
+                    </Button>
                   </div>
                 </div>
               </div>
