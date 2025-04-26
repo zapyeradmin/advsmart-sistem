@@ -520,7 +520,6 @@ export default function TarefasPage() {
       z.object({
         titulo: z.string().min(3, "O título deve ter pelo menos 3 caracteres"),
         prioridade: z.string(),
-        observacoes: z.string().optional(),
         data_inicio: z.date({ required_error: "Data de início é obrigatória" }),
         data_limite: z.date({ required_error: "Data limite é obrigatória" }),
         processo_id: z.number().optional(),
@@ -530,7 +529,6 @@ export default function TarefasPage() {
     defaultValues: {
       titulo: "",
       prioridade: "moderado",
-      observacoes: "",
       usuarios: [],
     },
   });
