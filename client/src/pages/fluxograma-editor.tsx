@@ -282,12 +282,12 @@ export default function FluxogramaEditorPage() {
   };
   
   const preencherFormularioAresta = (aresta: FluxogramaAresta) => {
-    setNoOrigemId(aresta.no_origem_id);
-    setNoDestinoId(aresta.no_destino_id);
-    setTextoAresta(aresta.texto || "");
-    setCondicaoAresta(aresta.condicao || "");
+    setNoOrigemId(aresta.origem_id);
+    setNoDestinoId(aresta.destino_id);
+    setTextoAresta(aresta.label || "");
+    setCondicaoAresta(""); // Campo removido da estrutura
     setCorAresta(aresta.cor || "#2c3e50");
-    setOrdemAresta(aresta.ordem || 0);
+    setOrdemAresta(0); // Campo removido da estrutura
     setModoEdicaoAresta(true);
   };
   
@@ -371,12 +371,10 @@ export default function FluxogramaEditorPage() {
     }
     
     const dados = {
-      no_origem_id: noOrigemId,
-      no_destino_id: noDestinoId,
-      texto: textoAresta || undefined,
-      condicao: condicaoAresta || undefined,
+      origem_id: noOrigemId,
+      destino_id: noDestinoId,
+      label: textoAresta || undefined,
       cor: corAresta,
-      ordem: ordemAresta,
     };
     
     if (arestaSelecionada) {
@@ -563,8 +561,8 @@ export default function FluxogramaEditorPage() {
                 </thead>
                 <tbody>
                   {fluxograma.arestas.map(aresta => {
-                    const noOrigem = fluxograma.nos.find(n => n.id === aresta.no_origem_id);
-                    const noDestino = fluxograma.nos.find(n => n.id === aresta.no_destino_id);
+                    const noOrigem = fluxograma.nos.find(n => n.id === aresta.origem_id);
+                    const noDestino = fluxograma.nos.find(n => n.id === aresta.destino_id);
                     
                     return (
                       <tr key={aresta.id} className="border-b hover:bg-muted/40">

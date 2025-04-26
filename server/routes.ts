@@ -2905,11 +2905,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const arestaSchema = z.object({
-        no_origem_id: z.number().min(1, "ID do nó de origem é obrigatório"),
-        no_destino_id: z.number().min(1, "ID do nó de destino é obrigatório"),
-        texto: z.string().optional(),
-        condicao: z.string().optional(),
-        ordem: z.number().optional(),
+        origem_id: z.number().min(1, "ID do nó de origem é obrigatório"),
+        destino_id: z.number().min(1, "ID do nó de destino é obrigatório"),
+        label: z.string().optional(),
         cor: z.string().optional(),
       });
       
@@ -2922,8 +2920,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Verificar se os nós pertencem ao mesmo fluxograma
-      const noOrigem = await storage.getNoFluxograma(validacao.data.no_origem_id);
-      const noDestino = await storage.getNoFluxograma(validacao.data.no_destino_id);
+      const noOrigem = await storage.getNoFluxograma(validacao.data.origem_id);
+      const noDestino = await storage.getNoFluxograma(validacao.data.destino_id);
       
       if (!noOrigem || !noDestino) {
         return res.status(404).json({ error: "Nó de origem ou destino não encontrado" });
@@ -2975,11 +2973,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const arestaSchema = z.object({
-        no_origem_id: z.number().min(1, "ID do nó de origem é obrigatório").optional(),
-        no_destino_id: z.number().min(1, "ID do nó de destino é obrigatório").optional(),
-        texto: z.string().optional(),
-        condicao: z.string().optional(),
-        ordem: z.number().optional(),
+        origem_id: z.number().min(1, "ID do nó de origem é obrigatório").optional(),
+        destino_id: z.number().min(1, "ID do nó de destino é obrigatório").optional(),
+        label: z.string().optional(),
         cor: z.string().optional(),
       });
       
