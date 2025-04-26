@@ -310,19 +310,16 @@ function CompromissoForm({
     enabled: true
   });
   
-  // Filtra os processos para mostrar apenas os do cliente selecionado
+  // Mostrar todos os processos quando um cliente for selecionado
+  // Como os processos não têm a associação com cliente_pf_id/cliente_pj_id, mostraremos todos
   const processosFiltrados = useMemo(() => {
     if (!processos || !clienteIdSelecionado) return processos;
     
-    return processos.filter((processo: any) => {
-      if (clienteTipoSelecionado === "PF") {
-        return processo.cliente_pf_id === clienteIdSelecionado;
-      } else if (clienteTipoSelecionado === "PJ") {
-        return processo.cliente_pj_id === clienteIdSelecionado;
-      }
-      return false;
-    });
-  }, [processos, clienteIdSelecionado, clienteTipoSelecionado]);
+    // Para esta versão, vamos mostrar todos os processos quando um cliente for selecionado
+    // No futuro, quando os processos tiverem as associações corretas, este filtro pode ser ajustado
+    return processos;
+    
+  }, [processos, clienteIdSelecionado]);
 
   // Valores padrão para o formulário
   const defaultValues: Partial<CompromissoFormValues> = {
