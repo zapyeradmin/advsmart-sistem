@@ -651,7 +651,7 @@ function CompromissoForm({
                       <SelectContent>
                         {processosFiltrados?.map((processo) => (
                           <SelectItem key={processo.id} value={processo.id.toString()}>
-                            #{processo.id} - {processo.numero_cnj || 'Sem número'} ({processo.tipo_processo})
+                            {processo.tipo_processo} #{processo.id} {processo.numero_cnj ? `- ${processo.numero_cnj}` : ''}
                           </SelectItem>
                         ))}
                       </SelectContent>
