@@ -81,7 +81,7 @@ export default function AuthPage() {
                 <Briefcase className="h-8 w-8" />
               </div>
             </div>
-            <h1 className="text-2xl font-bold mb-2">Advocacia JurídTech</h1>
+            <h1 className="text-2xl font-bold mb-2">ADVSMART IA</h1>
             <p className="text-muted-foreground">Sistema de Gestão para Escritórios de Advocacia</p>
           </div>
 
