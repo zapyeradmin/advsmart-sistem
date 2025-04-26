@@ -616,7 +616,7 @@ export default function TarefasPage() {
         ? data.usuarios.map((usuarioId: string) => ({ usuario_id: Number(usuarioId) }))
         : [{ usuario_id: Number(user?.id) }], // Atribui ao usuário atual se nenhum for selecionado
       descricoes,
-      observacoes: data.observacoes || "",
+
     });
   };
 
