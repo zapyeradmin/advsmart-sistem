@@ -57,11 +57,11 @@ export default function RecursoDetalhes() {
     // Se tiver URL externa, mostrar link
     if (recurso.url) {
       return (
-        <div className="flex flex-col items-center justify-center py-4">
-          <p className="mb-4 text-center text-white">
+        <div className="flex flex-col items-center justify-center py-10">
+          <p className="mb-4 text-lg text-center">
             Este recurso está disponível em um link externo:
           </p>
-          <Button className="flex items-center bg-blue-600 hover:bg-blue-500 text-white" asChild>
+          <Button className="flex items-center" asChild>
             <a href={recurso.url} target="_blank" rel="noopener noreferrer">
               Acessar Recurso <ExternalLink className="ml-2 h-4 w-4" />
             </a>
@@ -73,11 +73,11 @@ export default function RecursoDetalhes() {
     // Se tiver arquivo para baixar
     if (recurso.arquivo) {
       return (
-        <div className="flex flex-col items-center justify-center py-4">
-          <p className="mb-4 text-center text-white">
+        <div className="flex flex-col items-center justify-center py-10">
+          <p className="mb-4 text-lg text-center">
             Este recurso está disponível para download:
           </p>
-          <Button className="flex items-center bg-blue-600 hover:bg-blue-500 text-white" asChild>
+          <Button className="flex items-center" asChild>
             <a href={recurso.arquivo} download>
               Baixar Arquivo <Download className="ml-2 h-4 w-4" />
             </a>
@@ -89,7 +89,7 @@ export default function RecursoDetalhes() {
     // Se tiver conteúdo em Markdown
     if (recurso.conteudo) {
       return (
-        <div className="prose prose-invert max-w-none text-blue-50">
+        <div className="prose prose-stone dark:prose-invert max-w-none">
           <ReactMarkdown>{recurso.conteudo}</ReactMarkdown>
         </div>
       );
@@ -97,8 +97,8 @@ export default function RecursoDetalhes() {
 
     // Fallback para quando só tem descrição
     return (
-      <div className="py-4 text-center">
-        <p className="text-blue-200">
+      <div className="py-10 text-center">
+        <p className="text-muted-foreground">
           Este recurso não possui conteúdo detalhado disponível.
         </p>
       </div>
@@ -109,16 +109,8 @@ export default function RecursoDetalhes() {
     return (
       <Layout>
         <div className="container mx-auto py-10">
-          <Button variant="ghost" className="p-0 mb-4 text-white" asChild>
-            <Link to="/recursos-legais">
-              <ArrowLeft className="h-4 w-4 mr-2" /> Voltar para recursos
-            </Link>
-          </Button>
           <div className="flex justify-center items-center min-h-[50vh]">
-            <div className="bg-blue-950 rounded-lg p-10 flex flex-col items-center justify-center">
-              <Loader2 className="h-12 w-12 animate-spin text-blue-300 mb-4" />
-              <p className="text-white text-lg">Carregando recurso...</p>
-            </div>
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
           </div>
         </div>
       </Layout>
@@ -129,28 +121,24 @@ export default function RecursoDetalhes() {
     return (
       <Layout>
         <div className="container mx-auto py-10">
-          <Button variant="ghost" className="p-0 mb-4 text-white" asChild>
-            <Link to="/recursos-legais">
-              <ArrowLeft className="h-4 w-4 mr-2" /> Voltar para recursos
-            </Link>
-          </Button>
-          
-          <div className="bg-blue-950 rounded-lg p-8">
-            <h2 className="text-xl font-bold text-white mb-3">Recurso não encontrado</h2>
-            <p className="text-blue-200 mb-6">
-              Não foi possível carregar o recurso solicitado. 
-              {error instanceof Error ? ` Erro: ${error.message}` : " O recurso pode ter sido movido ou excluído."}
-            </p>
-            <Button 
-              variant="secondary" 
-              className="bg-blue-800 text-white hover:bg-blue-700"
-              asChild
-            >
-              <Link to="/recursos-legais">
-                <ArrowLeft className="h-4 w-4 mr-2" /> Voltar para Recursos Legais
-              </Link>
-            </Button>
-          </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>Erro</CardTitle>
+              <CardDescription>Não foi possível carregar o recurso</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-destructive">
+                {error instanceof Error ? error.message : "Recurso não encontrado"}
+              </p>
+            </CardContent>
+            <CardFooter>
+              <Button variant="secondary" asChild>
+                <Link to="/recursos-legais">
+                  <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
+                </Link>
+              </Button>
+            </CardFooter>
+          </Card>
         </div>
       </Layout>
     );
@@ -160,24 +148,26 @@ export default function RecursoDetalhes() {
     <Layout>
       <div className="container mx-auto py-6">
         <div className="mb-6">
-          <Button variant="ghost" className="p-0 mb-4 text-white" asChild>
+          <Button variant="ghost" className="p-0 mb-4" asChild>
             <Link to="/recursos-legais">
               <ArrowLeft className="h-4 w-4 mr-2" /> Voltar para recursos
             </Link>
           </Button>
 
-          <div className="mb-6">
-            <h1 className="text-3xl font-bold tracking-tight">{recurso.titulo}</h1>
-            <div className="flex flex-wrap items-center mt-3 space-x-2">
-              {recurso.tags?.map((tag: string, index: number) => (
-                <Badge key={index} variant="secondary" className="text-xs mr-1 bg-secondary/20">{tag}</Badge>
-              ))}
+          <div className="flex justify-between items-start">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight">{recurso.titulo}</h1>
+              <div className="flex items-center mt-2 space-x-2">
+                <Badge variant="outline">{recurso.tipo}</Badge>
+                {recurso.destacado && <Badge variant="default">Destaque</Badge>}
+                {recurso.tags?.map((tag: string, index: number) => (
+                  <Badge key={index} variant="secondary">{tag}</Badge>
+                ))}
+              </div>
             </div>
-          </div>
-          
-          <div className="flex items-center justify-between">
+            
             {isAdmin && (
-              <Button variant="default" className="ml-auto" asChild>
+              <Button variant="outline" asChild>
                 <Link to={`/recursos-legais/editar/${recursoId}`}>
                   <Edit className="h-4 w-4 mr-2" /> Editar
                 </Link>
@@ -189,49 +179,49 @@ export default function RecursoDetalhes() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Informações sobre o recurso */}
           <div className="md:col-span-1">
-            <div className="bg-blue-950 rounded-lg overflow-hidden">
-              <div className="p-6">
-                <h2 className="text-xl font-medium text-white mb-4">Informações</h2>
+            <Card>
+              <CardHeader>
+                <CardTitle>Informações</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <h3 className="text-sm font-medium text-muted-foreground">Tipo</h3>
+                  <p>{recurso.tipo}</p>
+                </div>
                 
-                <div className="space-y-5">
+                {recurso.areas_direito && recurso.areas_direito.length > 0 && (
                   <div>
-                    <h3 className="text-sm font-medium text-blue-300">Tipo</h3>
-                    <p className="text-white font-medium mt-1">
-                      {recurso.tipo}
-                    </p>
-                  </div>
-                  
-                  {recurso.areas_direito && recurso.areas_direito.length > 0 && (
-                    <div>
-                      <h3 className="text-sm font-medium text-blue-300">Áreas do Direito</h3>
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        {recurso.areas_direito.map((area: string, index: number) => (
-                          <Badge key={index} variant="outline" className="bg-blue-900/50 text-white border-blue-400 text-xs">
-                            {area}
-                          </Badge>
-                        ))}
-                      </div>
+                    <h3 className="text-sm font-medium text-muted-foreground">Áreas do Direito</h3>
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {recurso.areas_direito.map((area: string, index: number) => (
+                        <Badge key={index} variant="secondary">{area}</Badge>
+                      ))}
                     </div>
-                  )}
-                  
-                  <div>
-                    <h3 className="text-sm font-medium text-blue-300">Publicado em</h3>
-                    <p className="text-white mt-1">
-                      {new Date(recurso.criado_em || new Date()).toLocaleDateString("pt-BR")}
-                    </p>
                   </div>
-                  
+                )}
+                
+                <div>
+                  <h3 className="text-sm font-medium text-muted-foreground">Publicado em</h3>
+                  <p>{new Date(recurso.criado_em || new Date()).toLocaleDateString("pt-BR")}</p>
+                </div>
+                
+                {recurso.atualizado_em && (
                   <div>
-                    <h3 className="text-sm font-medium text-blue-300">Visualizações</h3>
-                    <p className="text-white mt-1">{recurso.visualizacoes || 1}</p>
+                    <h3 className="text-sm font-medium text-muted-foreground">Atualizado em</h3>
+                    <p>{new Date(recurso.atualizado_em).toLocaleDateString("pt-BR")}</p>
                   </div>
+                )}
+                
+                <div>
+                  <h3 className="text-sm font-medium text-muted-foreground">Visualizações</h3>
+                  <p>{recurso.visualizacoes || 0}</p>
                 </div>
                 
                 {/* Link para gerar recomendações baseadas neste recurso */}
                 {user && (
                   <Button 
-                    variant="secondary" 
-                    className="w-full mt-8 bg-blue-800 text-white hover:bg-blue-700"
+                    variant="outline" 
+                    className="w-full mt-4"
                     asChild
                   >
                     <Link to={`/assistente-ia?sugestao=${encodeURIComponent(recurso.titulo)}`}>
@@ -240,26 +230,26 @@ export default function RecursoDetalhes() {
                     </Link>
                   </Button>
                 )}
-              </div>
-            </div>
+              </CardContent>
+            </Card>
           </div>
 
           {/* Conteúdo principal */}
           <div className="md:col-span-2">
-            <div className="bg-blue-950 rounded-lg overflow-hidden">
-              <div className="p-6">
-                <h2 className="text-xl font-medium text-white mb-4">Conteúdo</h2>
+            <Card>
+              <CardHeader>
+                <CardTitle>Conteúdo</CardTitle>
                 {recurso.descricao && (
-                  <p className="text-blue-100 mb-4">
+                  <CardDescription className="text-base font-normal">
                     {recurso.descricao}
-                  </p>
+                  </CardDescription>
                 )}
-                
-                <div className="mt-6 bg-blue-900/40 p-6 rounded-lg text-white">
-                  {renderConteudo()}
-                </div>
-              </div>
-            </div>
+              </CardHeader>
+              <CardContent>
+                <Separator className="my-2" />
+                {renderConteudo()}
+              </CardContent>
+            </Card>
           </div>
         </div>
       </div>
