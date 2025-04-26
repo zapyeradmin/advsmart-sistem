@@ -108,7 +108,7 @@ export default function RecursoDetalhes() {
   if (isLoading) {
     return (
       <Layout>
-        <div className="container mx-auto py-4">
+        <div className="h-full w-full px-6 py-6">
           <div className="flex justify-center items-center min-h-[50vh]">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
           </div>
@@ -146,7 +146,7 @@ export default function RecursoDetalhes() {
 
   return (
     <Layout>
-      <div className="container mx-auto py-4">
+      <div className="h-full w-full px-6 py-6">
         <div className="mb-6">
           <Button variant="ghost" className="p-0 mb-4" asChild>
             <Link to="/recursos-legais">
