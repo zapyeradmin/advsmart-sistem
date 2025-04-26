@@ -1580,14 +1580,14 @@ export default function TarefasPage() {
     <Layout>
       <div className="flex flex-col">
         <h1 className="text-3xl font-bold mb-2">Tarefas</h1>
-        <p className="text-muted-foreground mb-6">
+        <p className="text-muted-foreground mb-4">
           Gerenciamento de tarefas individuais e em equipe
         </p>
         
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-6 mb-8">
           {/* Total de Tarefas */}
-          <Card>
-            <CardHeader className="pb-2">
+          <Card className="shadow-sm hover:shadow transition-shadow duration-200">
+            <CardHeader className="pb-2 pt-4">
               <CardTitle className="text-lg">Total de Tarefas</CardTitle>
             </CardHeader>
             <CardContent>
@@ -1597,8 +1597,8 @@ export default function TarefasPage() {
           </Card>
           
           {/* Tarefas Individuais */}
-          <Card>
-            <CardHeader className="pb-2">
+          <Card className="shadow-sm hover:shadow transition-shadow duration-200">
+            <CardHeader className="pb-2 pt-4">
               <CardTitle className="text-lg">Tarefas Individuais</CardTitle>
             </CardHeader>
             <CardContent>
@@ -1608,8 +1608,8 @@ export default function TarefasPage() {
           </Card>
           
           {/* Tarefas em Equipe */}
-          <Card>
-            <CardHeader className="pb-2">
+          <Card className="shadow-sm hover:shadow transition-shadow duration-200">
+            <CardHeader className="pb-2 pt-4">
               <CardTitle className="text-lg">Tarefas em Equipe</CardTitle>
             </CardHeader>
             <CardContent>
@@ -1619,8 +1619,8 @@ export default function TarefasPage() {
           </Card>
           
           {/* Tarefas Atrasadas */}
-          <Card>
-            <CardHeader className="pb-2">
+          <Card className="shadow-sm hover:shadow transition-shadow duration-200">
+            <CardHeader className="pb-2 pt-4">
               <CardTitle className="text-lg">Tarefas Atrasadas</CardTitle>
             </CardHeader>
             <CardContent>
@@ -1630,8 +1630,8 @@ export default function TarefasPage() {
           </Card>
           
           {/* Tarefas Finalizadas */}
-          <Card>
-            <CardHeader className="pb-2">
+          <Card className="shadow-sm hover:shadow transition-shadow duration-200">
+            <CardHeader className="pb-2 pt-4">
               <CardTitle className="text-lg">Tarefas Finalizadas</CardTitle>
             </CardHeader>
             <CardContent>
@@ -1641,14 +1641,14 @@ export default function TarefasPage() {
           </Card>
         </div>
         
-        <div className="mb-6 flex items-center space-x-2">
+        <div className="flex items-center space-x-3 mb-6">
           <Input 
             placeholder="Buscar processo ou cliente..."
-            className="max-w-sm"
+            className="max-w-md"
           />
           <Select defaultValue="todas">
             <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Filtrar por status" />
+              <SelectValue placeholder="Todas" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="todas">Todas</SelectItem>
@@ -1657,30 +1657,48 @@ export default function TarefasPage() {
               <SelectItem value="finalizadas">Finalizadas</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline">Limpar filtros</Button>
-          <Button variant="outline" className="ml-auto">Mais filtros</Button>
+          <Button variant="outline" size="sm">Limpar filtros</Button>
+          <Button variant="outline" size="sm" className="ml-auto">Mais filtros</Button>
         </div>
 
         <Tabs defaultValue="todas" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 mb-2">
+          <TabsList className="grid w-full grid-cols-4 mb-4">
             <TabsTrigger value="todas" className="text-base py-3">Todas</TabsTrigger>
             <TabsTrigger value="em_andamento" className="text-base py-3">Em andamento</TabsTrigger>
             <TabsTrigger value="vencidas" className="text-base py-3">Vencidas</TabsTrigger>
             <TabsTrigger value="finalizadas" className="text-base py-3">Finalizadas</TabsTrigger>
           </TabsList>
           
-          <TabsContent value="todas">
-            <TarefasIndividuais />
-          </TabsContent>
-          <TabsContent value="em_andamento">
-            <TarefasEquipe />
-          </TabsContent>
-          <TabsContent value="vencidas">
-            <TarefasAtrasadas />
-          </TabsContent>
-          <TabsContent value="finalizadas">
-            <TarefasConcluidas />
-          </TabsContent>
+          <div className="relative">
+            {tarefasIndividuais?.length === 0 && (
+              <div className="absolute top-0 right-0">
+                <Button size="sm" className="bg-primary text-white rounded-md">
+                  + Nova Tarefa
+                </Button>
+              </div>
+            )}
+          
+            <TabsContent value="todas" className="mt-2">
+              <div className="flex flex-col items-center justify-center py-20 text-center">
+                <div className="rounded-full bg-muted p-3 mb-4">
+                  <PlusCircle className="h-6 w-6 text-muted-foreground" />
+                </div>
+                <h3 className="text-lg font-medium mb-2">Nenhuma tarefa encontrada</h3>
+                <p className="text-muted-foreground max-w-md mb-6">
+                  Você não tem tarefas individuais. Clique no botão "Nova Tarefa" para criar.
+                </p>
+              </div>
+            </TabsContent>
+            <TabsContent value="em_andamento">
+              <TarefasEquipe />
+            </TabsContent>
+            <TabsContent value="vencidas">
+              <TarefasAtrasadas />
+            </TabsContent>
+            <TabsContent value="finalizadas">
+              <TarefasConcluidas />
+            </TabsContent>
+          </div>
         </Tabs>
       </div>
     </Layout>
