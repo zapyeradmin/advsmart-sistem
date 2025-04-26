@@ -85,7 +85,7 @@ const TarefasEquipe = ({
                   </div>
                   
                   <div className="text-sm text-muted-foreground mb-2">
-                    <span className="font-medium">Data Limite:</span> {format(new Date(tarefa.data_fim), 'dd/MM/yyyy')}
+                    <span className="font-medium">Data Limite:</span> {tarefa.data_fim ? format(new Date(tarefa.data_fim), 'dd/MM/yyyy') : 'Não definida'}
                   </div>
                   
                   <div className="mb-4">
@@ -158,35 +158,192 @@ const TarefasEquipe = ({
 };
 
 // Componente para tarefas atrasadas
-const TarefasAtrasadas = () => {
+const TarefasAtrasadas = ({ tarefas = [], finalizarTarefa, user }) => {
   return (
     <div className="py-4">
-      <div className="flex flex-col items-center justify-center py-20 text-center">
-        <div className="rounded-full bg-muted p-3 mb-4">
-          <Clock className="h-6 w-6 text-muted-foreground" />
+      {!tarefas || tarefas.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="rounded-full bg-muted p-3 mb-4">
+            <Clock className="h-6 w-6 text-muted-foreground" />
+          </div>
+          <h3 className="text-lg font-medium mb-2">Nenhuma tarefa atrasada</h3>
+          <p className="text-muted-foreground max-w-md mb-6">
+            Parabéns! Você não tem tarefas com prazo vencido.
+          </p>
         </div>
-        <h3 className="text-lg font-medium mb-2">Nenhuma tarefa atrasada</h3>
-        <p className="text-muted-foreground max-w-md mb-6">
-          Parabéns! Você não tem tarefas com prazo vencido.
-        </p>
-      </div>
+      ) : (
+        <div className="space-y-4 max-w-full">
+          {tarefas.map((tarefa) => (
+            <Card key={tarefa.id} className="w-full overflow-hidden border-red-300">
+              <div className="flex flex-col md:flex-row">
+                <div className="md:w-3/4 p-4">
+                  <div className="flex items-center mb-2">
+                    <h3 className="text-xl font-semibold mr-3">{tarefa.titulo}</h3>
+                    <Badge 
+                      variant="destructive"
+                      className="ml-2"
+                    >
+                      ATRASADA
+                    </Badge>
+                  </div>
+                  
+                  <div className="text-sm text-red-500 mb-2">
+                    <span className="font-medium">Prazo Vencido:</span> {tarefa.data_fim ? format(new Date(tarefa.data_fim), 'dd/MM/yyyy') : 'Não definida'}
+                  </div>
+                  
+                  <div className="mb-4">
+                    <p className="text-base">
+                      {tarefa.descricoes && tarefa.descricoes.length > 0 ? 
+                        tarefa.descricoes[0].descricao : 
+                        "Sem descrição disponível"}
+                    </p>
+                  </div>
+                  
+                  {tarefa.observacoes && (
+                    <div className="bg-muted p-3 rounded-md mt-2">
+                      <p className="font-medium text-sm">Observações:</p>
+                      <p className="text-sm">{tarefa.observacoes}</p>
+                    </div>
+                  )}
+                  
+                  {tarefa.atribuicoes && tarefa.atribuicoes.length > 0 && (
+                    <div className="mt-3">
+                      <span className="text-sm font-medium">Atribuída a:</span>
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {tarefa.atribuicoes.map((atribuicao) => (
+                          <Badge key={atribuicao.id} variant="outline" className="text-xs">
+                            {atribuicao.usuario.nome_completo || atribuicao.usuario.username}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {tarefa.processo_id && (
+                    <div className="mt-2">
+                      <span className="text-sm font-medium">Processo:</span>
+                      <Badge variant="outline" className="ml-2">
+                        #{tarefa.processo_id}
+                      </Badge>
+                    </div>
+                  )}
+                </div>
+                
+                <div className="md:w-1/4 p-4 bg-muted/20 flex flex-col justify-center border-t md:border-t-0 md:border-l">
+                  <div className="space-y-2">
+                    <Button variant="outline" size="sm" className="w-full justify-start">
+                      <Eye className="h-4 w-4 mr-2" /> Visualizar
+                    </Button>
+                    
+                    {user?.papel === 'administrador' && (
+                      <Button variant="outline" size="sm" className="w-full justify-start">
+                        <Edit className="h-4 w-4 mr-2" /> Editar
+                      </Button>
+                    )}
+                    
+                    <Button 
+                      variant="default" 
+                      size="sm" 
+                      className="w-full justify-start"
+                      onClick={() => finalizarTarefa(tarefa.id)}
+                    >
+                      <Check className="h-4 w-4 mr-2" /> Finalizar Tarefa
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
 
 // Componente para tarefas concluídas
-const TarefasConcluidas = () => {
+const TarefasConcluidas = ({ tarefas = [], user }) => {
   return (
     <div className="py-4">
-      <div className="flex flex-col items-center justify-center py-20 text-center">
-        <div className="rounded-full bg-muted p-3 mb-4">
-          <Check className="h-6 w-6 text-muted-foreground" />
+      {!tarefas || tarefas.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="rounded-full bg-muted p-3 mb-4">
+            <Check className="h-6 w-6 text-muted-foreground" />
+          </div>
+          <h3 className="text-lg font-medium mb-2">Nenhuma tarefa concluída</h3>
+          <p className="text-muted-foreground max-w-md mb-6">
+            Você ainda não concluiu nenhuma tarefa.
+          </p>
         </div>
-        <h3 className="text-lg font-medium mb-2">Nenhuma tarefa concluída</h3>
-        <p className="text-muted-foreground max-w-md mb-6">
-          Você ainda não concluiu nenhuma tarefa.
-        </p>
-      </div>
+      ) : (
+        <div className="space-y-4 max-w-full">
+          {tarefas.map((tarefa) => (
+            <Card key={tarefa.id} className="w-full overflow-hidden border-green-300">
+              <div className="flex flex-col md:flex-row">
+                <div className="md:w-3/4 p-4">
+                  <div className="flex items-center mb-2">
+                    <h3 className="text-xl font-semibold mr-3">{tarefa.titulo}</h3>
+                    <Badge 
+                      variant="outline"
+                      className="ml-2 bg-green-100 text-green-800 border-green-300"
+                    >
+                      CONCLUÍDA
+                    </Badge>
+                  </div>
+                  
+                  <div className="text-sm text-muted-foreground mb-2">
+                    <span className="font-medium">Data Limite:</span> {tarefa.data_fim ? format(new Date(tarefa.data_fim), 'dd/MM/yyyy') : 'Não definida'}
+                  </div>
+                  
+                  <div className="mb-4">
+                    <p className="text-base">
+                      {tarefa.descricoes && tarefa.descricoes.length > 0 ? 
+                        tarefa.descricoes[0].descricao : 
+                        "Sem descrição disponível"}
+                    </p>
+                  </div>
+                  
+                  {tarefa.observacoes && (
+                    <div className="bg-muted p-3 rounded-md mt-2">
+                      <p className="font-medium text-sm">Observações:</p>
+                      <p className="text-sm">{tarefa.observacoes}</p>
+                    </div>
+                  )}
+                  
+                  {tarefa.atribuicoes && tarefa.atribuicoes.length > 0 && (
+                    <div className="mt-3">
+                      <span className="text-sm font-medium">Atribuída a:</span>
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {tarefa.atribuicoes.map((atribuicao) => (
+                          <Badge key={atribuicao.id} variant="outline" className="text-xs">
+                            {atribuicao.usuario.nome_completo || atribuicao.usuario.username}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {tarefa.processo_id && (
+                    <div className="mt-2">
+                      <span className="text-sm font-medium">Processo:</span>
+                      <Badge variant="outline" className="ml-2">
+                        #{tarefa.processo_id}
+                      </Badge>
+                    </div>
+                  )}
+                </div>
+                
+                <div className="md:w-1/4 p-4 bg-muted/20 flex flex-col justify-center border-t md:border-t-0 md:border-l">
+                  <div className="space-y-2">
+                    <Button variant="outline" size="sm" className="w-full justify-start">
+                      <Eye className="h-4 w-4 mr-2" /> Visualizar
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
@@ -226,11 +383,20 @@ export default function TarefasPage() {
   const { data: tarefasAtrasadas } = useQuery({
     queryKey: ["/api/tarefas", "atrasadas"],
     queryFn: async () => {
-      const response = await fetch("/api/tarefas?status=atrasada");
+      // Vamos buscar todas as tarefas e filtrar localmente, já que "atrasada" não é um valor do enum
+      const response = await fetch("/api/tarefas");
       if (!response.ok) {
         throw new Error("Erro ao carregar tarefas atrasadas");
       }
-      return response.json();
+      const tarefas = await response.json();
+      const dataAtual = new Date();
+      
+      // Filtra tarefas com data_fim anterior à data atual e que não estejam finalizadas
+      return tarefas.filter(tarefa => 
+        tarefa.data_fim && 
+        new Date(tarefa.data_fim) < dataAtual && 
+        tarefa.status !== "tarefa_finalizada"
+      );
     },
   });
   
@@ -730,7 +896,7 @@ export default function TarefasPage() {
                           </div>
                           
                           <div className="text-sm text-muted-foreground mb-2">
-                            <span className="font-medium">Data Limite:</span> {format(new Date(tarefa.data_fim), 'dd/MM/yyyy')}
+                            <span className="font-medium">Data Limite:</span> {tarefa.data_fim ? format(new Date(tarefa.data_fim), 'dd/MM/yyyy') : 'Não definida'}
                           </div>
                           
                           <div className="mb-4">
@@ -1091,11 +1257,18 @@ export default function TarefasPage() {
             </TabsContent>
             
             <TabsContent value="atrasadas">
-              <TarefasAtrasadas />
+              <TarefasAtrasadas 
+                tarefas={tarefasAtrasadas}
+                finalizarTarefa={(id) => finalizarTarefaMutation.mutate(id)}
+                user={user}
+              />
             </TabsContent>
             
             <TabsContent value="finalizadas">
-              <TarefasConcluidas />
+              <TarefasConcluidas 
+                tarefas={tarefasFinalizadas}
+                user={user}
+              />
             </TabsContent>
           </Tabs>
         </main>
