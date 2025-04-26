@@ -23,7 +23,8 @@ import {
   ClipboardList,
   CircleDollarSign,
   MessageCircle,
-  BookOpen
+  BookOpen,
+  GitBranchPlus
 } from "lucide-react";
 
 interface SidebarLinkProps {
@@ -250,6 +251,15 @@ export function MobileSidebar() {
                 >
                   Recursos Legais
                 </SidebarLink>
+              <li>
+                <SidebarLink 
+                  href="/fluxogramas" 
+                  icon={<GitBranchPlus className="h-5 w-5" />} 
+                  active={location.startsWith("/fluxogramas")}
+                >
+                  Fluxogramas Interativos
+                </SidebarLink>
+              </li>
               </li>
               
               <li className="mt-6 px-4">
@@ -452,6 +462,15 @@ export function Sidebar() {
                   icon={<BookOpen className="h-5 w-5" />} 
                   active={location.startsWith("/recursos-legais")}
                 >
+              <li>
+                <SidebarLink 
+                  href="/fluxogramas" 
+                  icon={<GitBranchPlus className="h-5 w-5" />} 
+                  active={location.startsWith("/fluxogramas")}
+                >
+                  Fluxogramas Interativos
+                </SidebarLink>
+              </li>
                   Recursos Legais
                 </SidebarLink>
               </li>

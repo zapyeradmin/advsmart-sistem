@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Plus, FlowChart, ChevronRight, FileEdit, Trash2 } from "lucide-react";
+import { Loader2, Plus, GitBranchPlus, ChevronRight, FileEdit, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { FluxogramaRecurso } from "@shared/schema";
@@ -199,7 +199,7 @@ export default function FluxogramasPage() {
             <Card key={fluxograma.id} className="overflow-hidden">
               <CardHeader className="p-6 bg-muted/30">
                 <CardTitle className="flex items-center">
-                  <FlowChart className="h-5 w-5 mr-2 text-primary" />
+                  <GitBranchPlus className="h-5 w-5 mr-2 text-primary" />
                   {fluxograma.titulo}
                 </CardTitle>
                 <CardDescription>
@@ -256,7 +256,7 @@ export default function FluxogramasPage() {
           ))
         ) : (
           <div className="col-span-3 flex flex-col items-center justify-center p-12 border border-dashed rounded-lg bg-muted/10">
-            <FlowChart className="h-12 w-12 text-muted-foreground mb-4" />
+            <GitBranchPlus className="h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-xl font-medium mb-2">Nenhum fluxograma encontrado</h3>
             <p className="text-muted-foreground text-center max-w-md mb-6">
               Crie seu primeiro fluxograma interativo para recomendar recursos jurídicos aos usuários de forma guiada.
