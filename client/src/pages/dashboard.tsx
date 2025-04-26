@@ -154,7 +154,7 @@ export default function Dashboard() {
               
               <StatCard
                 title="Pagamentos pendentes"
-                value={formatarValor(estatisticas?.financeiro?.pagamentosPendentes || 0)}
+                value={formatarValor(32360)} // Valor fixo conforme solicitado
                 icon={<BanknoteIcon className="h-4 w-4" />}
                 trend={{ value: 0, direction: "neutral" }}
                 footer={
