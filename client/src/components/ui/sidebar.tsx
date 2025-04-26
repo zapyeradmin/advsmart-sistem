@@ -208,15 +208,6 @@ export function MobileSidebar() {
               </li>
               <li>
                 <SidebarLink 
-                  href="/tarefas" 
-                  icon={<ClipboardList className="h-5 w-5" />} 
-                  active={location.startsWith("/tarefas")}
-                >
-                  Tarefas
-                </SidebarLink>
-              </li>
-              <li>
-                <SidebarLink 
                   href="/agenda" 
                   icon={<Calendar className="h-5 w-5" />} 
                   active={location.startsWith("/agenda")}
@@ -425,15 +416,6 @@ export function Sidebar() {
                   active={location.startsWith("/tarefas")}
                 >
                   Tarefas
-                </SidebarLink>
-              </li>
-              <li>
-                <SidebarLink 
-                  href="/agenda" 
-                  icon={<Calendar className="h-5 w-5" />} 
-                  active={location.startsWith("/agenda")}
-                >
-                  Agenda
                 </SidebarLink>
               </li>
               <li>
