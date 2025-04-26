@@ -1738,32 +1738,12 @@ export default function TarefasPage() {
             </Card>
           </div>
           
-          <div className="mb-6 flex items-center space-x-2">
-            <Input 
-              placeholder="Buscar processo ou cliente..."
-              className="max-w-sm"
-            />
-            <Select defaultValue="todas">
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Todas" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todas">Todas</SelectItem>
-                <SelectItem value="em_andamento">Em andamento</SelectItem>
-                <SelectItem value="vencidas">Vencidas</SelectItem>
-                <SelectItem value="finalizadas">Finalizadas</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button variant="outline">Limpar filtros</Button>
-            <Button variant="outline" className="ml-auto">Mais filtros</Button>
-          </div>
-
-          <Tabs defaultValue="todas" className="w-full">
+          <Tabs defaultValue="individuais" className="w-full">
             <TabsList className="grid w-full grid-cols-4 mb-2">
-              <TabsTrigger value="todas" className="text-base py-3">Todas</TabsTrigger>
-              <TabsTrigger value="em_andamento" className="text-base py-3">Em andamento</TabsTrigger>
-              <TabsTrigger value="vencidas" className="text-base py-3">Vencidas</TabsTrigger>
-              <TabsTrigger value="finalizadas" className="text-base py-3">Finalizadas</TabsTrigger>
+              <TabsTrigger value="individuais" className="text-base py-3">Tarefas Individuais</TabsTrigger>
+              <TabsTrigger value="equipe" className="text-base py-3">Tarefas em Equipe</TabsTrigger>
+              <TabsTrigger value="atrasadas" className="text-base py-3">Tarefas Fora do Prazo</TabsTrigger>
+              <TabsTrigger value="finalizadas" className="text-base py-3">Tarefas Finalizadas</TabsTrigger>
             </TabsList>
             
             <div className="relative">
@@ -2027,7 +2007,7 @@ export default function TarefasPage() {
                 </Dialog>
               </div>
             
-              <TabsContent value="todas" className="mt-2">
+              <TabsContent value="individuais" className="mt-2">
                 <div className="flex flex-col items-center justify-center py-20 text-center">
                   <div className="rounded-full bg-muted p-3 mb-4">
                     <PlusCircle className="h-6 w-6 text-muted-foreground" />
@@ -2038,10 +2018,10 @@ export default function TarefasPage() {
                   </p>
                 </div>
               </TabsContent>
-              <TabsContent value="em_andamento">
+              <TabsContent value="equipe">
                 <TarefasEquipe />
               </TabsContent>
-              <TabsContent value="vencidas">
+              <TabsContent value="atrasadas">
                 <TarefasAtrasadas />
               </TabsContent>
               <TabsContent value="finalizadas">
