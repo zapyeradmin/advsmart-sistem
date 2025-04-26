@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Sidebar } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +6,31 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { 
   CalendarDays, 
   Plus, 
@@ -16,7 +41,10 @@ import {
   AlertCircle, 
   Calendar as CalendarIcon, 
   Users, 
-  MoreVertical 
+  MoreVertical,
+  Link as LinkIcon,
+  UserRound,
+  Briefcase 
 } from "lucide-react";
 import { 
   Select,
@@ -35,6 +63,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { useToast } from "@/hooks/use-toast";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 
 // Exemplos de compromissos para demonstração
 const compromissos = [
@@ -206,10 +237,480 @@ function CompromissoItem({ compromisso }: CompromissoItemProps) {
   );
 }
 
+// Schema de validação para o formulário de compromisso
+const compromissoFormSchema = z.object({
+  titulo: z.string().min(3, "O título deve ter pelo menos 3 caracteres"),
+  data: z.date({ required_error: "Selecione uma data" }),
+  hora_inicio: z.string().min(1, "Informe a hora de início"),
+  hora_fim: z.string().optional(),
+  tipo: z.enum(["audiencia", "prazo", "reuniao", "evento"], {
+    required_error: "Selecione um tipo de compromisso"
+  }),
+  cliente_tipo: z.enum(["PF", "PJ"]).optional(),
+  cliente_id: z.number().optional(),
+  processo_id: z.number().optional(),
+  local: z.string().optional(),
+  prioridade: z.enum(["baixa", "media", "alta"]).default("media"),
+  notas: z.string().optional(),
+  recorrente: z.boolean().default(false),
+  link_reuniao: z.string().optional(),
+  participantes: z.string().optional(),
+});
+
+type CompromissoFormValues = z.infer<typeof compromissoFormSchema>;
+
+function CompromissoForm({ 
+  onClose, 
+  dataInicial = new Date(),
+  onSuccess
+}: { 
+  onClose: () => void, 
+  dataInicial?: Date, 
+  onSuccess?: () => void 
+}) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
+  // Obter dados para os selects
+  const { data: tiposCompromisso } = useQuery({
+    queryKey: ["/api/agenda/tipos"],
+    enabled: true
+  });
+  
+  const { data: prioridadesCompromisso } = useQuery({
+    queryKey: ["/api/agenda/prioridades"],
+    enabled: true
+  });
+  
+  const { data: clientesPF } = useQuery({
+    queryKey: ["/api/clientes/pf"],
+    enabled: true
+  });
+  
+  const { data: clientesPJ } = useQuery({
+    queryKey: ["/api/clientes/pj"],
+    enabled: true
+  });
+  
+  const { data: processos } = useQuery({
+    queryKey: ["/api/processos"],
+    enabled: true
+  });
+  
+  const { data: advogados } = useQuery({
+    queryKey: ["/api/referencias/advogados"],
+    enabled: true
+  });
+
+  // Valores padrão para o formulário
+  const defaultValues: Partial<CompromissoFormValues> = {
+    data: dataInicial,
+    hora_inicio: format(new Date(), "HH:mm"),
+    tipo: "evento",
+    prioridade: "media",
+    recorrente: false,
+  };
+
+  // Definir o formulário
+  const form = useForm<CompromissoFormValues>({
+    resolver: zodResolver(compromissoFormSchema),
+    defaultValues,
+  });
+  
+  const [clienteTipo, setClienteTipo] = useState<"PF" | "PJ" | undefined>();
+  
+  // Mutação para criar um novo compromisso
+  const criarCompromissoMutation = useMutation({
+    mutationFn: async (data: CompromissoFormValues) => {
+      // Formatar os dados antes de enviar
+      const dataFormatada = format(data.data, "yyyy-MM-dd");
+      
+      const compromissoData = {
+        ...data,
+        data: dataFormatada,
+        status: "pendente",
+      };
+      
+      const res = await apiRequest("POST", "/api/agenda/compromissos", compromissoData);
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Compromisso criado",
+        description: "O compromisso foi criado com sucesso!",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/agenda/compromissos"] });
+      if (onSuccess) onSuccess();
+      onClose();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erro ao criar compromisso",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Submit do formulário
+  const onSubmit = (data: CompromissoFormValues) => {
+    criarCompromissoMutation.mutate(data);
+  };
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <ScrollArea className="h-[60vh] pr-4">
+          <div className="space-y-6">
+            <FormField
+              control={form.control}
+              name="titulo"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Título</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Nome do compromisso" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="data"
+                render={({ field }) => (
+                  <FormItem className="flex flex-col">
+                    <FormLabel>Data</FormLabel>
+                    <FormControl>
+                      <div className="border rounded-md p-1">
+                        <Calendar
+                          mode="single"
+                          selected={field.value}
+                          onSelect={field.onChange}
+                          disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
+                          initialFocus
+                        />
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <div className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="tipo"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Tipo</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione o tipo" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {tiposCompromisso ? (
+                            tiposCompromisso.map((tipo: any) => (
+                              <SelectItem key={tipo.id} value={tipo.id}>
+                                {tipo.nome}
+                              </SelectItem>
+                            ))
+                          ) : (
+                            <>
+                              <SelectItem value="audiencia">Audiência</SelectItem>
+                              <SelectItem value="prazo">Prazo</SelectItem>
+                              <SelectItem value="reuniao">Reunião</SelectItem>
+                              <SelectItem value="evento">Evento</SelectItem>
+                            </>
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="prioridade"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Prioridade</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione a prioridade" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {prioridadesCompromisso ? (
+                            prioridadesCompromisso.map((prioridade: any) => (
+                              <SelectItem key={prioridade.id} value={prioridade.id}>
+                                {prioridade.nome}
+                              </SelectItem>
+                            ))
+                          ) : (
+                            <>
+                              <SelectItem value="baixa">Baixa</SelectItem>
+                              <SelectItem value="media">Média</SelectItem>
+                              <SelectItem value="alta">Alta</SelectItem>
+                            </>
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="hora_inicio"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Hora de Início</FormLabel>
+                    <FormControl>
+                      <Input type="time" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="hora_fim"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Hora de Término</FormLabel>
+                    <FormControl>
+                      <Input type="time" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            
+            <FormField
+              control={form.control}
+              name="local"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Local</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Local do compromisso" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <div className="grid grid-cols-1 gap-4">
+              <div>
+                <Label>Cliente</Label>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
+                  <Select onValueChange={(value: "PF" | "PJ") => setClienteTipo(value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Tipo de Cliente" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="PF">Pessoa Física</SelectItem>
+                      <SelectItem value="PJ">Pessoa Jurídica</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  
+                  {clienteTipo === "PF" && (
+                    <FormField
+                      control={form.control}
+                      name="cliente_id"
+                      render={({ field }) => (
+                        <FormItem className="col-span-2">
+                          <FormControl>
+                            <Select
+                              onValueChange={(value) => field.onChange(parseInt(value))}
+                              value={field.value?.toString()}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione o cliente" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {clientesPF?.map((cliente: any) => (
+                                  <SelectItem key={cliente.id} value={cliente.id.toString()}>
+                                    {cliente.nome_completo}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+                  
+                  {clienteTipo === "PJ" && (
+                    <FormField
+                      control={form.control}
+                      name="cliente_id"
+                      render={({ field }) => (
+                        <FormItem className="col-span-2">
+                          <FormControl>
+                            <Select
+                              onValueChange={(value) => field.onChange(parseInt(value))}
+                              value={field.value?.toString()}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione o cliente" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {clientesPJ?.map((cliente: any) => (
+                                  <SelectItem key={cliente.id} value={cliente.id.toString()}>
+                                    {cliente.razao_social}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+                </div>
+              </div>
+              
+              <FormField
+                control={form.control}
+                name="processo_id"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Processo Relacionado</FormLabel>
+                    <FormControl>
+                      <Select
+                        onValueChange={(value) => field.onChange(parseInt(value))}
+                        value={field.value?.toString()}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione o processo (opcional)" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {processos?.map((processo: any) => (
+                            <SelectItem key={processo.id} value={processo.id.toString()}>
+                              {processo.numero_cnj || `Processo #${processo.id}`}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            
+            <FormField
+              control={form.control}
+              name="notas"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Anotações</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      placeholder="Observações sobre o compromisso"
+                      className="min-h-[100px]"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="link_reuniao"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Link da Reunião</FormLabel>
+                  <FormControl>
+                    <div className="flex">
+                      <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-input bg-muted text-muted-foreground">
+                        <LinkIcon className="h-4 w-4" />
+                      </span>
+                      <Input placeholder="URL da reunião virtual" {...field} className="rounded-l-none" />
+                    </div>
+                  </FormControl>
+                  <FormDescription>
+                    Para reuniões virtuais (Zoom, Meet, Teams, etc.)
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="recorrente"
+              render={({ field }) => (
+                <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                  <FormControl>
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                      <span>Compromisso recorrente</span>
+                    </div>
+                  </FormControl>
+                  <FormDescription>
+                    Marque esta opção para eventos que se repetem regularmente
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </ScrollArea>
+        
+        <DialogFooter className="mt-6 pt-4 border-t">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={criarCompromissoMutation.isPending}>
+            {criarCompromissoMutation.isPending ? (
+              <>
+                <span className="mr-2">Salvando...</span>
+                <span className="animate-spin">⏳</span>
+              </>
+            ) : (
+              "Salvar Compromisso"
+            )}
+          </Button>
+        </DialogFooter>
+      </form>
+    </Form>
+  );
+}
+
 export default function AgendaPage() {
   const [activeTab, setActiveTab] = useState("calendario");
   const [date, setDate] = useState<Date>(new Date());
   const [filtroEvento, setFiltroEvento] = useState("todos");
+  const [showCompromissoForm, setShowCompromissoForm] = useState(false);
   
   // Filtra compromissos pela data selecionada
   const compromissosDoDia = compromissos.filter(compromisso => {
@@ -248,7 +749,7 @@ export default function AgendaPage() {
               <p className="text-muted-foreground">Gerencie compromissos, audiências e prazos</p>
             </div>
             <div className="flex items-center gap-3">
-              <Button className="flex items-center gap-2">
+              <Button className="flex items-center gap-2" onClick={() => setShowCompromissoForm(true)}>
                 <Plus className="h-4 w-4" />
                 <span>Novo Compromisso</span>
               </Button>

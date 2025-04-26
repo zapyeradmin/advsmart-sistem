@@ -14,7 +14,7 @@ import {
   prioridadeEnum, statusCompromissoEnum
 } from "@shared/schema";
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "./db";
 
 // Esquema para validação dos dados do formulário de cliente pessoa física
@@ -2821,6 +2821,313 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error(`Erro ao finalizar atribuição ID ${req.params.id}:`, error);
       res.status(500).json({ error: "Erro ao finalizar tarefa" });
+    }
+  });
+
+  // Validação para compromissos da Agenda
+  const compromissoSchema = z.object({
+    titulo: z.string().min(3, "O título deve ter pelo menos 3 caracteres"),
+    data: z.string(), // Será convertido para timestamp no backend
+    hora_inicio: z.string(), // Será convertido para time no backend
+    hora_fim: z.string().optional(),
+    tipo: z.enum(['audiencia', 'prazo', 'reuniao', 'evento']),
+    cliente_tipo: z.enum(['PF', 'PJ']).optional(),
+    cliente_id: z.number().optional(),
+    processo_id: z.number().optional(),
+    local: z.string().optional(),
+    prioridade: z.enum(['baixa', 'media', 'alta']).default('media'),
+    notas: z.string().optional(),
+    status: z.enum(['pendente', 'concluido', 'cancelado', 'adiado']).default('pendente'),
+    responsavel_id: z.number().optional(),
+    recorrente: z.boolean().default(false),
+    padrao_recorrencia: z.string().optional(),
+    lembrete: z.number().optional(),
+    link_reuniao: z.string().optional(),
+    participantes: z.string().optional(),
+    arquivos: z.string().optional(),
+  });
+
+  // Rotas da API para Agenda
+
+  // Listar todos os compromissos
+  app.get("/api/agenda/compromissos", async (req, res) => {
+    try {
+      // Parâmetros opcionais de filtro
+      const tipo = req.query.tipo as string;
+      const dataInicio = req.query.dataInicio as string;
+      const dataFim = req.query.dataFim as string;
+      const responsavelId = req.query.responsavelId ? parseInt(req.query.responsavelId as string) : undefined;
+      const processoId = req.query.processoId ? parseInt(req.query.processoId as string) : undefined;
+      const clienteId = req.query.clienteId ? parseInt(req.query.clienteId as string) : undefined;
+      const clienteTipo = req.query.clienteTipo as string;
+      const status = req.query.status as string;
+
+      let query = db.select().from(compromissos);
+
+      if (tipo) {
+        query = query.where(eq(compromissos.tipo, tipo as any));
+      }
+
+      // Aplicando mais filtros conforme necessário
+      // ...
+      
+      const resultado = await query;
+
+      res.status(200).json(resultado);
+    } catch (error) {
+      console.error("Erro ao listar compromissos:", error);
+      res.status(500).json({ error: "Erro ao listar compromissos." });
+    }
+  });
+
+  // Obter compromissos por data
+  app.get("/api/agenda/compromissos/data/:data", async (req, res) => {
+    try {
+      const dataString = req.params.data;
+      
+      if (!dataString.match(/^\d{4}-\d{2}-\d{2}$/)) {
+        return res.status(400).json({ error: "Formato de data inválido. Use YYYY-MM-DD." });
+      }
+
+      // Pegar apenas a parte da data
+      const dataInicio = new Date(dataString);
+      const dataFim = new Date(dataString);
+      dataFim.setDate(dataFim.getDate() + 1);
+      
+      // Converter para ISO string para comparação
+      const dataInicioISO = dataInicio.toISOString();
+      const dataFimISO = dataFim.toISOString();
+
+      // Filtrar por data
+      const resultado = await db.select()
+        .from(compromissos)
+        .where(
+          sql`${compromissos.data} >= ${dataInicioISO} AND ${compromissos.data} < ${dataFimISO}`
+        )
+        .orderBy(compromissos.hora_inicio);
+
+      res.status(200).json(resultado);
+    } catch (error) {
+      console.error("Erro ao buscar compromissos por data:", error);
+      res.status(500).json({ error: "Erro ao buscar compromissos." });
+    }
+  });
+
+  // Obter um compromisso específico
+  app.get("/api/agenda/compromissos/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+
+      const compromisso = await db.select()
+        .from(compromissos)
+        .where(eq(compromissos.id, id))
+        .limit(1);
+
+      if (compromisso.length === 0) {
+        return res.status(404).json({ error: "Compromisso não encontrado." });
+      }
+
+      res.status(200).json(compromisso[0]);
+    } catch (error) {
+      console.error("Erro ao buscar compromisso:", error);
+      res.status(500).json({ error: "Erro ao buscar compromisso." });
+    }
+  });
+
+  // Criar um novo compromisso
+  app.post("/api/agenda/compromissos", async (req, res) => {
+    try {
+      // Validar dados
+      const compromissoData = compromissoSchema.safeParse(req.body);
+      
+      if (!compromissoData.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos", 
+          details: compromissoData.error.errors 
+        });
+      }
+
+      // Pegar usuário autenticado
+      const usuarioId = req.user?.id;
+      
+      // Preparar dados
+      const dados = {
+        ...compromissoData.data,
+        criado_por: usuarioId,
+        criado_em: new Date(),
+        atualizado_em: new Date(),
+      };
+
+      // Inserir no banco
+      const [novoCompromisso] = await db.insert(compromissos)
+        .values(dados)
+        .returning();
+
+      res.status(201).json(novoCompromisso);
+    } catch (error) {
+      console.error("Erro ao criar compromisso:", error);
+      res.status(500).json({ error: "Erro ao criar compromisso." });
+    }
+  });
+
+  // Atualizar um compromisso
+  app.put("/api/agenda/compromissos/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+
+      // Validar dados
+      const compromissoData = compromissoSchema.partial().safeParse(req.body);
+      
+      if (!compromissoData.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos", 
+          details: compromissoData.error.errors 
+        });
+      }
+
+      // Verificar se o compromisso existe
+      const existingCompromisso = await db.select()
+        .from(compromissos)
+        .where(eq(compromissos.id, id))
+        .limit(1);
+
+      if (existingCompromisso.length === 0) {
+        return res.status(404).json({ error: "Compromisso não encontrado." });
+      }
+
+      // Preparar dados
+      const dados = {
+        ...compromissoData.data,
+        atualizado_em: new Date(),
+      };
+
+      // Atualizar no banco
+      const [compromissoAtualizado] = await db.update(compromissos)
+        .set(dados)
+        .where(eq(compromissos.id, id))
+        .returning();
+
+      res.status(200).json(compromissoAtualizado);
+    } catch (error) {
+      console.error("Erro ao atualizar compromisso:", error);
+      res.status(500).json({ error: "Erro ao atualizar compromisso." });
+    }
+  });
+
+  // Excluir um compromisso
+  app.delete("/api/agenda/compromissos/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+
+      // Verificar se o compromisso existe
+      const existingCompromisso = await db.select()
+        .from(compromissos)
+        .where(eq(compromissos.id, id))
+        .limit(1);
+
+      if (existingCompromisso.length === 0) {
+        return res.status(404).json({ error: "Compromisso não encontrado." });
+      }
+
+      // Excluir do banco
+      await db.delete(compromissos)
+        .where(eq(compromissos.id, id));
+
+      res.status(200).json({ message: "Compromisso excluído com sucesso." });
+    } catch (error) {
+      console.error("Erro ao excluir compromisso:", error);
+      res.status(500).json({ error: "Erro ao excluir compromisso." });
+    }
+  });
+
+  // Marcar um compromisso como concluído
+  app.patch("/api/agenda/compromissos/:id/concluir", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+
+      // Verificar se o compromisso existe
+      const existingCompromisso = await db.select()
+        .from(compromissos)
+        .where(eq(compromissos.id, id))
+        .limit(1);
+
+      if (existingCompromisso.length === 0) {
+        return res.status(404).json({ error: "Compromisso não encontrado." });
+      }
+
+      // Atualizar status
+      const [compromissoAtualizado] = await db.update(compromissos)
+        .set({
+          status: 'concluido',
+          atualizado_em: new Date(),
+        })
+        .where(eq(compromissos.id, id))
+        .returning();
+
+      res.status(200).json(compromissoAtualizado);
+    } catch (error) {
+      console.error("Erro ao concluir compromisso:", error);
+      res.status(500).json({ error: "Erro ao concluir compromisso." });
+    }
+  });
+
+  // Obter tipos de compromissos
+  app.get("/api/agenda/tipos", async (_req, res) => {
+    try {
+      res.status(200).json([
+        { id: 'audiencia', nome: 'Audiência' },
+        { id: 'prazo', nome: 'Prazo' },
+        { id: 'reuniao', nome: 'Reunião' },
+        { id: 'evento', nome: 'Evento' }
+      ]);
+    } catch (error) {
+      console.error("Erro ao listar tipos de compromissos:", error);
+      res.status(500).json({ error: "Erro ao listar tipos de compromissos." });
+    }
+  });
+
+  // Obter prioridades
+  app.get("/api/agenda/prioridades", async (_req, res) => {
+    try {
+      res.status(200).json([
+        { id: 'baixa', nome: 'Baixa' },
+        { id: 'media', nome: 'Média' },
+        { id: 'alta', nome: 'Alta' }
+      ]);
+    } catch (error) {
+      console.error("Erro ao listar prioridades:", error);
+      res.status(500).json({ error: "Erro ao listar prioridades." });
+    }
+  });
+
+  // Obter status de compromissos
+  app.get("/api/agenda/status", async (_req, res) => {
+    try {
+      res.status(200).json([
+        { id: 'pendente', nome: 'Pendente' },
+        { id: 'concluido', nome: 'Concluído' },
+        { id: 'cancelado', nome: 'Cancelado' },
+        { id: 'adiado', nome: 'Adiado' }
+      ]);
+    } catch (error) {
+      console.error("Erro ao listar status:", error);
+      res.status(500).json({ error: "Erro ao listar status." });
     }
   });
 
