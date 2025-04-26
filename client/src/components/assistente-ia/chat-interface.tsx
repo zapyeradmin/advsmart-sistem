@@ -149,7 +149,7 @@ export default function ChatInterface() {
       </div>
 
       {/* Área de mensagens */}
-      <ScrollArea className="flex-1 p-0">
+      <ScrollArea className="flex-1 p-0 h-[calc(100vh-240px)]">
         <div className="divide-y">
           {messages.map((message, index) => (
             <ChatMessage

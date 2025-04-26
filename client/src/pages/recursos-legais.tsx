@@ -847,7 +847,7 @@ export default function RecursosLegais() {
                               </Button>
                             </div>
                             
-                            <ScrollArea className="h-[calc(100vh-280px)] pr-4">
+                            <ScrollArea className="h-[calc(100vh-350px)] pr-4">
                               <div className="space-y-4">
                                 {resultadosBusca?.map((recurso: any) => (
                                   <Card 
