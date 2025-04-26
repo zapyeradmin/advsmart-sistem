@@ -2,10 +2,12 @@ import {
   users, clientesPF, clientesPJ, processos, andamentoProcesso, tipoAndamento, 
   faturamentos, pagamentos, formaPagamento, opcaoBancariaRecebimento, destino,
   conversasIA, permissoesUsuario, categoriasRecursosLegais, recursosLegais, 
-  recursosRecomendados, termosBusca,
+  recursosRecomendados, termosBusca, tarefas, descricoesTarefas, atribuicoesTarefas,
   type User, type InsertUser, type ClientePF, type ClientePJ, type Processo, 
   type Andamento, type TipoAndamento, type InsertAndamento, type Faturamento, type Pagamento,
-  type ConversaIA, type CategoriaRecursoLegal, type RecursoLegal, type RecursoRecomendado
+  type ConversaIA, type CategoriaRecursoLegal, type RecursoLegal, type RecursoRecomendado,
+  type Tarefa, type InsertTarefa, type DescricaoTarefa, type InsertDescricaoTarefa,
+  type AtribuicaoTarefa, type InsertAtribuicaoTarefa
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, isNull, isNotNull, desc, or, asc, sql } from "drizzle-orm";

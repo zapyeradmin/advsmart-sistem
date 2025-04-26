@@ -452,6 +452,86 @@ export type Processo = ProcessoBase & {
   advogado_responsavel?: string;
   faturamento_id?: number; // ID do faturamento associado (caso exista)
 };
+
+// Enumeração para status de tarefa
+export const statusTarefaEnum = pgEnum('status_tarefa', [
+  'Super Urgente',
+  'Urgente', 
+  'Moderado', 
+  'Leve'
+]);
+
+// Enumeração para o tipo de tarefa
+export const tipoTarefaEnum = pgEnum('tipo_tarefa', [
+  'Individual',
+  'Equipe'
+]);
+
+// Tabela de tarefas
+export const tarefas = pgTable("tarefas", {
+  id: serial("id").primaryKey(),
+  titulo: text("titulo").notNull(),
+  tipo_tarefa: tipoTarefaEnum("tipo_tarefa").notNull(),
+  status: statusTarefaEnum("status").notNull(),
+  processo_id: integer("processo_id").references(() => processos.id),
+  data_inicio: date("data_inicio").notNull(),
+  data_limite: date("data_limite").notNull(),
+  observacoes: text("observacoes"),
+  criado_por: integer("criado_por").references(() => users.id).notNull(),
+  criado_em: timestamp("criado_em").defaultNow(),
+  atualizado_em: timestamp("atualizado_em").defaultNow(),
+});
+
+// Tabela de descrições de tarefas (permite várias descrições por tarefa)
+export const descricoesTarefas = pgTable("descricoes_tarefas", {
+  id: serial("id").primaryKey(),
+  tarefa_id: integer("tarefa_id").notNull().references(() => tarefas.id, { onDelete: 'cascade' }),
+  descricao: text("descricao").notNull(),
+  criado_em: timestamp("criado_em").defaultNow(),
+});
+
+// Tabela de atribuições de tarefas (relaciona tarefas com usuários)
+export const atribuicoesTarefas = pgTable("atribuicoes_tarefas", {
+  id: serial("id").primaryKey(),
+  tarefa_id: integer("tarefa_id").notNull().references(() => tarefas.id, { onDelete: 'cascade' }),
+  usuario_id: integer("usuario_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  finalizada: boolean("finalizada").default(false).notNull(),
+  data_finalizacao: timestamp("data_finalizacao"),
+  criado_em: timestamp("criado_em").defaultNow(),
+  atualizado_em: timestamp("atualizado_em").defaultNow(),
+});
+
+// Relações para as tabelas de tarefas
+export const tarefasRelations = relations(tarefas, ({ one, many }) => ({
+  processo: one(processos, {
+    fields: [tarefas.processo_id],
+    references: [processos.id]
+  }),
+  criador: one(users, {
+    fields: [tarefas.criado_por],
+    references: [users.id]
+  }),
+  descricoes: many(descricoesTarefas),
+  atribuicoes: many(atribuicoesTarefas)
+}));
+
+export const descricoesTarefasRelations = relations(descricoesTarefas, ({ one }) => ({
+  tarefa: one(tarefas, {
+    fields: [descricoesTarefas.tarefa_id],
+    references: [tarefas.id]
+  })
+}));
+
+export const atribuicoesTarefasRelations = relations(atribuicoesTarefas, ({ one }) => ({
+  tarefa: one(tarefas, {
+    fields: [atribuicoesTarefas.tarefa_id],
+    references: [tarefas.id]
+  }),
+  usuario: one(users, {
+    fields: [atribuicoesTarefas.usuario_id],
+    references: [users.id]
+  })
+}));
 // Tabela para armazenar histórico de conversas do assistente IA
 export const conversasIA = pgTable("conversas_ia", {
   id: serial("id").primaryKey(),
@@ -579,6 +659,25 @@ export const recursosRecomendadosRelations = relations(recursosRecomendados, ({ 
   }),
 }));
 
+// Schemas para inserção de tarefas
+export const insertTarefaSchema = createInsertSchema(tarefas).omit({
+  id: true,
+  criado_em: true,
+  atualizado_em: true
+});
+
+export const insertDescricaoTarefaSchema = createInsertSchema(descricoesTarefas).omit({
+  id: true,
+  criado_em: true
+});
+
+export const insertAtribuicaoTarefaSchema = createInsertSchema(atribuicoesTarefas).omit({
+  id: true,
+  data_finalizacao: true,
+  criado_em: true,
+  atualizado_em: true
+});
+
 export type Pagamento = typeof pagamentos.$inferSelect;
 export type Faturamento = typeof faturamentos.$inferSelect;
 export type Andamento = typeof andamentoProcesso.$inferSelect;
@@ -587,3 +686,11 @@ export type ConversaIA = typeof conversasIA.$inferSelect;
 export type RecursoLegal = typeof recursosLegais.$inferSelect;
 export type CategoriaRecursoLegal = typeof categoriasRecursosLegais.$inferSelect;
 export type RecursoRecomendado = typeof recursosRecomendados.$inferSelect;
+
+// Types para as novas entidades
+export type InsertTarefa = z.infer<typeof insertTarefaSchema>;
+export type InsertDescricaoTarefa = z.infer<typeof insertDescricaoTarefaSchema>;
+export type InsertAtribuicaoTarefa = z.infer<typeof insertAtribuicaoTarefaSchema>;
+export type Tarefa = typeof tarefas.$inferSelect;
+export type DescricaoTarefa = typeof descricoesTarefas.$inferSelect;
+export type AtribuicaoTarefa = typeof atribuicoesTarefas.$inferSelect;
