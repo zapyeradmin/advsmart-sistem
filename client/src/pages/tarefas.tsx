@@ -587,17 +587,30 @@ export default function TarefasPage() {
       return;
     }
 
+    console.log("Dados do formulário:", {
+      ...data,
+      data_inicio: data.data_inicio ? new Date(data.data_inicio) : new Date(),
+      data_fim: data.data_fim ? new Date(data.data_fim) : null
+    });
+
+    // Garante que as datas sejam objetos Date válidos e estejam no formato esperado pelo backend
     createTarefaMutation.mutate({
       titulo: data.titulo,
-      data_inicio: data.data_inicio,
-      data_fim: data.data_fim,
+      data_inicio: data.data_inicio 
+        ? format(new Date(data.data_inicio), 'yyyy-MM-dd') 
+        : format(new Date(), 'yyyy-MM-dd'),
+      data_limite: data.data_fim 
+        ? format(new Date(data.data_fim), 'yyyy-MM-dd')
+        : format(new Date(new Date().setDate(new Date().getDate() + 7)), 'yyyy-MM-dd'),
       tipo_tarefa: "equipe",
       status: data.prioridade,
-      processo_id: data.processo_id,
+      processo_id: data.processo_id || null,
       criado_por: user?.id,
-      atribuicoes: data.usuarios.map((usuarioId: string) => ({ usuario_id: Number(usuarioId) })),
+      atribuicoes: data.usuarios && data.usuarios.length > 0 
+        ? data.usuarios.map((usuarioId: string) => ({ usuario_id: Number(usuarioId) }))
+        : [{ usuario_id: Number(user?.id) }], // Atribui ao usuário atual se nenhum for selecionado
       descricoes,
-      observacoes: data.observacoes,
+      observacoes: data.observacoes || "",
     });
   };
 
