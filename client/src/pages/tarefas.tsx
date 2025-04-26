@@ -63,7 +63,7 @@ const TarefasEquipe = ({
       ) : (
         <div className="space-y-4 max-w-full">
           {tarefas.map((tarefa) => (
-            <Card key={tarefa.id} className="w-full overflow-hidden">
+            <Card key={tarefa.id} className="w-full overflow-hidden shadow-sm">
               <div className="flex flex-col md:flex-row">
                 <div className="md:w-3/4 p-4">
                   <div className="flex items-center mb-2">
@@ -173,7 +173,7 @@ const TarefasAtrasadas = ({ tarefas = [], finalizarTarefa, user }) => {
       ) : (
         <div className="space-y-4 max-w-full">
           {tarefas.map((tarefa) => (
-            <Card key={tarefa.id} className="w-full overflow-hidden border-red-300">
+            <Card key={tarefa.id} className="w-full overflow-hidden shadow-sm border-red-300">
               <div className="flex flex-col md:flex-row">
                 <div className="md:w-3/4 p-4">
                   <div className="flex items-center mb-2">
@@ -276,7 +276,7 @@ const TarefasConcluidas = ({ tarefas = [], user }) => {
       ) : (
         <div className="space-y-4 max-w-full">
           {tarefas.map((tarefa) => (
-            <Card key={tarefa.id} className="w-full overflow-hidden border-green-300">
+            <Card key={tarefa.id} className="w-full overflow-hidden shadow-sm border-green-300">
               <div className="flex flex-col md:flex-row">
                 <div className="md:w-3/4 p-4">
                   <div className="flex items-center mb-2">
