@@ -179,7 +179,7 @@ export default function RecursoForm() {
 
   return (
     <Layout>
-      <div className="container mx-auto py-6">
+      <div className="container mx-auto py-4">
         <div className="mb-6">
           <Button variant="ghost" className="p-0 mb-4" asChild>
             <a href="/recursos-legais" onClick={e => {e.preventDefault(); navigate("/recursos-legais");}}>
@@ -285,7 +285,7 @@ export default function RecursoForm() {
                           <FormControl>
                             <Textarea 
                               placeholder="# Título do conteúdo&#10;&#10;Descrição completa usando **Markdown**" 
-                              className="min-h-[300px] font-mono" 
+                              className="min-h-[200px] font-mono" 
                               {...field} 
                             />
                           </FormControl>

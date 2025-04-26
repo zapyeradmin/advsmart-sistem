@@ -97,7 +97,7 @@ export default function RecursosLegais() {
 
   return (
     <Layout>
-      <div className="container mx-auto py-6">
+      <div className="container mx-auto py-4">
         <div className="grid grid-cols-1 gap-8">
           <div className="bg-secondary/30 rounded-lg p-6 mb-4 border border-accent/20">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center">

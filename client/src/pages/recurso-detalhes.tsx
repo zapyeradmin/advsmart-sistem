@@ -89,7 +89,7 @@ export default function RecursoDetalhes() {
     // Se tiver conteúdo em Markdown
     if (recurso.conteudo) {
       return (
-        <div className="prose prose-stone dark:prose-invert max-w-none">
+        <div className="prose prose-stone dark:prose-invert max-w-none max-h-[550px] overflow-y-auto pr-4">
           <ReactMarkdown>{recurso.conteudo}</ReactMarkdown>
         </div>
       );
@@ -146,7 +146,7 @@ export default function RecursoDetalhes() {
 
   return (
     <Layout>
-      <div className="container mx-auto py-6">
+      <div className="container mx-auto py-4">
         <div className="mb-6">
           <Button variant="ghost" className="p-0 mb-4" asChild>
             <Link to="/recursos-legais">
