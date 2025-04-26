@@ -1577,130 +1577,132 @@ export default function TarefasPage() {
   ).length;
   
   return (
-    <Layout>
-      <div className="flex flex-col">
-        <h1 className="text-3xl font-bold mb-2">Tarefas</h1>
-        <p className="text-muted-foreground mb-4">
-          Gerenciamento de tarefas individuais e em equipe
-        </p>
-        
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-6 mb-8">
-          {/* Total de Tarefas */}
-          <Card className="shadow-sm hover:shadow transition-shadow duration-200">
-            <CardHeader className="pb-2 pt-4">
-              <CardTitle className="text-lg">Total de Tarefas</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{totalTarefas}</div>
-              <p className="text-muted-foreground text-sm">Todas as tarefas</p>
-            </CardContent>
-          </Card>
+    <div className="flex h-screen overflow-hidden">
+      <Sidebar />
+      
+      <div className="flex-1 overflow-y-auto">
+        <main className="container mx-auto py-6 px-4 md:px-6">
+          <h1 className="text-3xl font-bold mb-2">Tarefas</h1>
+          <p className="text-muted-foreground mb-6">
+            Gerenciamento de tarefas individuais e em equipe
+          </p>
           
-          {/* Tarefas Individuais */}
-          <Card className="shadow-sm hover:shadow transition-shadow duration-200">
-            <CardHeader className="pb-2 pt-4">
-              <CardTitle className="text-lg">Tarefas Individuais</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{tarefasIndividuais?.length || 0}</div>
-              <p className="text-muted-foreground text-sm">Suas tarefas pessoais</p>
-            </CardContent>
-          </Card>
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+            {/* Total de Tarefas */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg">Total de Tarefas</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold">{totalTarefas}</div>
+                <p className="text-muted-foreground text-sm">Todas as tarefas</p>
+              </CardContent>
+            </Card>
+            
+            {/* Tarefas Individuais */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg">Tarefas Individuais</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold">{tarefasIndividuais?.length || 0}</div>
+                <p className="text-muted-foreground text-sm">Suas tarefas pessoais</p>
+              </CardContent>
+            </Card>
+            
+            {/* Tarefas em Equipe */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg">Tarefas em Equipe</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold">{tarefasEquipe?.length || 0}</div>
+                <p className="text-muted-foreground text-sm">Tarefas compartilhadas</p>
+              </CardContent>
+            </Card>
+            
+            {/* Tarefas Atrasadas */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg">Tarefas Atrasadas</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-red-500">{tarefasAtrasadas?.length || 0}</div>
+                <p className="text-muted-foreground text-sm">Prazo ultrapassado</p>
+              </CardContent>
+            </Card>
+            
+            {/* Tarefas Finalizadas */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-lg">Tarefas Finalizadas</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-green-500">{tarefasFinalizadas?.length || 0}</div>
+                <p className="text-muted-foreground text-sm">Concluídas com sucesso</p>
+              </CardContent>
+            </Card>
+          </div>
           
-          {/* Tarefas em Equipe */}
-          <Card className="shadow-sm hover:shadow transition-shadow duration-200">
-            <CardHeader className="pb-2 pt-4">
-              <CardTitle className="text-lg">Tarefas em Equipe</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{tarefasEquipe?.length || 0}</div>
-              <p className="text-muted-foreground text-sm">Tarefas compartilhadas</p>
-            </CardContent>
-          </Card>
-          
-          {/* Tarefas Atrasadas */}
-          <Card className="shadow-sm hover:shadow transition-shadow duration-200">
-            <CardHeader className="pb-2 pt-4">
-              <CardTitle className="text-lg">Tarefas Atrasadas</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-red-500">{tarefasAtrasadas?.length || 0}</div>
-              <p className="text-muted-foreground text-sm">Prazo ultrapassado</p>
-            </CardContent>
-          </Card>
-          
-          {/* Tarefas Finalizadas */}
-          <Card className="shadow-sm hover:shadow transition-shadow duration-200">
-            <CardHeader className="pb-2 pt-4">
-              <CardTitle className="text-lg">Tarefas Finalizadas</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold text-green-500">{tarefasFinalizadas?.length || 0}</div>
-              <p className="text-muted-foreground text-sm">Concluídas com sucesso</p>
-            </CardContent>
-          </Card>
-        </div>
-        
-        <div className="flex items-center space-x-3 mb-6">
-          <Input 
-            placeholder="Buscar processo ou cliente..."
-            className="max-w-md"
-          />
-          <Select defaultValue="todas">
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Todas" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todas">Todas</SelectItem>
-              <SelectItem value="em_andamento">Em andamento</SelectItem>
-              <SelectItem value="vencidas">Vencidas</SelectItem>
-              <SelectItem value="finalizadas">Finalizadas</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button variant="outline" size="sm">Limpar filtros</Button>
-          <Button variant="outline" size="sm" className="ml-auto">Mais filtros</Button>
-        </div>
+          <div className="mb-6 flex items-center space-x-2">
+            <Input 
+              placeholder="Buscar processo ou cliente..."
+              className="max-w-sm"
+            />
+            <Select defaultValue="todas">
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Todas" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todas">Todas</SelectItem>
+                <SelectItem value="em_andamento">Em andamento</SelectItem>
+                <SelectItem value="vencidas">Vencidas</SelectItem>
+                <SelectItem value="finalizadas">Finalizadas</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button variant="outline">Limpar filtros</Button>
+            <Button variant="outline" className="ml-auto">Mais filtros</Button>
+          </div>
 
-        <Tabs defaultValue="todas" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 mb-4">
-            <TabsTrigger value="todas" className="text-base py-3">Todas</TabsTrigger>
-            <TabsTrigger value="em_andamento" className="text-base py-3">Em andamento</TabsTrigger>
-            <TabsTrigger value="vencidas" className="text-base py-3">Vencidas</TabsTrigger>
-            <TabsTrigger value="finalizadas" className="text-base py-3">Finalizadas</TabsTrigger>
-          </TabsList>
-          
-          <div className="relative">
-            {tarefasIndividuais?.length === 0 && (
+          <Tabs defaultValue="todas" className="w-full">
+            <TabsList className="grid w-full grid-cols-4 mb-2">
+              <TabsTrigger value="todas" className="text-base py-3">Todas</TabsTrigger>
+              <TabsTrigger value="em_andamento" className="text-base py-3">Em andamento</TabsTrigger>
+              <TabsTrigger value="vencidas" className="text-base py-3">Vencidas</TabsTrigger>
+              <TabsTrigger value="finalizadas" className="text-base py-3">Finalizadas</TabsTrigger>
+            </TabsList>
+            
+            <div className="relative">
               <div className="absolute top-0 right-0">
-                <Button size="sm" className="bg-primary text-white rounded-md">
+                <Button className="bg-primary text-white rounded-md">
                   + Nova Tarefa
                 </Button>
               </div>
-            )}
-          
-            <TabsContent value="todas" className="mt-2">
-              <div className="flex flex-col items-center justify-center py-20 text-center">
-                <div className="rounded-full bg-muted p-3 mb-4">
-                  <PlusCircle className="h-6 w-6 text-muted-foreground" />
+            
+              <TabsContent value="todas" className="mt-2">
+                <div className="flex flex-col items-center justify-center py-20 text-center">
+                  <div className="rounded-full bg-muted p-3 mb-4">
+                    <PlusCircle className="h-6 w-6 text-muted-foreground" />
+                  </div>
+                  <h3 className="text-lg font-medium mb-2">Nenhuma tarefa encontrada</h3>
+                  <p className="text-muted-foreground max-w-md mb-6">
+                    Você não tem tarefas individuais. Clique no botão "Nova Tarefa" para criar.
+                  </p>
                 </div>
-                <h3 className="text-lg font-medium mb-2">Nenhuma tarefa encontrada</h3>
-                <p className="text-muted-foreground max-w-md mb-6">
-                  Você não tem tarefas individuais. Clique no botão "Nova Tarefa" para criar.
-                </p>
-              </div>
-            </TabsContent>
-            <TabsContent value="em_andamento">
-              <TarefasEquipe />
-            </TabsContent>
-            <TabsContent value="vencidas">
-              <TarefasAtrasadas />
-            </TabsContent>
-            <TabsContent value="finalizadas">
-              <TarefasConcluidas />
-            </TabsContent>
-          </div>
-        </Tabs>
+              </TabsContent>
+              <TabsContent value="em_andamento">
+                <TarefasEquipe />
+              </TabsContent>
+              <TabsContent value="vencidas">
+                <TarefasAtrasadas />
+              </TabsContent>
+              <TabsContent value="finalizadas">
+                <TarefasConcluidas />
+              </TabsContent>
+            </div>
+          </Tabs>
+        </main>
       </div>
-    </Layout>
+    </div>
   );
 }
