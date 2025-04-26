@@ -3133,6 +3133,267 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Erro ao listar status." });
     }
   });
+  
+  // Reagendar um compromisso
+  app.patch("/api/agenda/compromissos/:id/reagendar", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Validar dados de reagendamento
+      const reagendamentoSchema = z.object({
+        data: z.union([
+          z.date(),
+          z.string().transform((str) => new Date(str))
+        ]),
+        hora_inicio: z.string().optional(),
+        hora_fim: z.string().optional(),
+        motivo: z.string().optional(),
+      });
+      
+      const reagendamentoData = reagendamentoSchema.safeParse(req.body);
+      
+      if (!reagendamentoData.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos para reagendamento", 
+          details: reagendamentoData.error.errors 
+        });
+      }
+      
+      // Verificar se o compromisso existe
+      const existingCompromisso = await db.select()
+        .from(compromissos)
+        .where(eq(compromissos.id, id))
+        .limit(1);
+      
+      if (existingCompromisso.length === 0) {
+        return res.status(404).json({ error: "Compromisso não encontrado." });
+      }
+      
+      // Atualizar dados do reagendamento
+      const [compromissoAtualizado] = await db.update(compromissos)
+        .set({
+          data: reagendamentoData.data.data,
+          hora_inicio: reagendamentoData.data.hora_inicio || existingCompromisso[0].hora_inicio,
+          hora_fim: reagendamentoData.data.hora_fim || existingCompromisso[0].hora_fim,
+          status: 'pendente', // Reativar o compromisso como pendente
+          atualizado_em: new Date(),
+          notas: reagendamentoData.data.motivo 
+            ? `${existingCompromisso[0].notas ? existingCompromisso[0].notas + '\n\n' : ''}[Reagendado] Motivo: ${reagendamentoData.data.motivo}`
+            : existingCompromisso[0].notas
+        })
+        .where(eq(compromissos.id, id))
+        .returning();
+      
+      res.status(200).json(compromissoAtualizado);
+    } catch (error) {
+      console.error("Erro ao reagendar compromisso:", error);
+      res.status(500).json({ error: "Erro ao reagendar compromisso." });
+    }
+  });
+  
+  // Adicionar um lembrete a um compromisso
+  app.patch("/api/agenda/compromissos/:id/lembrete", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Validar dados do lembrete
+      const lembreteSchema = z.object({
+        lembrete: z.number().int().min(1, "O lembrete deve ser um número inteiro positivo"), // Minutos antes
+      });
+      
+      const lembreteData = lembreteSchema.safeParse(req.body);
+      
+      if (!lembreteData.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos para o lembrete", 
+          details: lembreteData.error.errors 
+        });
+      }
+      
+      // Verificar se o compromisso existe
+      const existingCompromisso = await db.select()
+        .from(compromissos)
+        .where(eq(compromissos.id, id))
+        .limit(1);
+      
+      if (existingCompromisso.length === 0) {
+        return res.status(404).json({ error: "Compromisso não encontrado." });
+      }
+      
+      // Atualizar lembrete
+      const [compromissoAtualizado] = await db.update(compromissos)
+        .set({
+          lembrete: lembreteData.data.lembrete,
+          atualizado_em: new Date(),
+        })
+        .where(eq(compromissos.id, id))
+        .returning();
+      
+      res.status(200).json(compromissoAtualizado);
+    } catch (error) {
+      console.error("Erro ao adicionar lembrete:", error);
+      res.status(500).json({ error: "Erro ao adicionar lembrete ao compromisso." });
+    }
+  });
+  
+  // Rota para cancelar um compromisso
+  app.patch("/api/agenda/compromissos/:id/cancelar", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Validar dados do cancelamento
+      const cancelamentoSchema = z.object({
+        motivo: z.string().optional(),
+      });
+      
+      const cancelamentoData = cancelamentoSchema.safeParse(req.body);
+      
+      if (!cancelamentoData.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos para cancelamento", 
+          details: cancelamentoData.error.errors 
+        });
+      }
+      
+      // Verificar se o compromisso existe
+      const existingCompromisso = await db.select()
+        .from(compromissos)
+        .where(eq(compromissos.id, id))
+        .limit(1);
+      
+      if (existingCompromisso.length === 0) {
+        return res.status(404).json({ error: "Compromisso não encontrado." });
+      }
+      
+      // Atualizar status
+      const [compromissoAtualizado] = await db.update(compromissos)
+        .set({
+          status: 'cancelado',
+          atualizado_em: new Date(),
+          notas: cancelamentoData.data.motivo 
+            ? `${existingCompromisso[0].notas ? existingCompromisso[0].notas + '\n\n' : ''}[Cancelado] Motivo: ${cancelamentoData.data.motivo}`
+            : existingCompromisso[0].notas
+        })
+        .where(eq(compromissos.id, id))
+        .returning();
+      
+      res.status(200).json(compromissoAtualizado);
+    } catch (error) {
+      console.error("Erro ao cancelar compromisso:", error);
+      res.status(500).json({ error: "Erro ao cancelar compromisso." });
+    }
+  });
+  
+  // Rota para compartilhar um compromisso
+  app.get("/api/agenda/compromissos/:id/compartilhar", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Verificar se o compromisso existe
+      const compromisso = await db.select()
+        .from(compromissos)
+        .where(eq(compromissos.id, id))
+        .limit(1);
+      
+      if (compromisso.length === 0) {
+        return res.status(404).json({ error: "Compromisso não encontrado." });
+      }
+      
+      const comp = compromisso[0];
+      
+      // Se tiver cliente, buscar informações do cliente
+      let clienteInfo = "";
+      if (comp.cliente_id && comp.cliente_tipo) {
+        if (comp.cliente_tipo === "PF") {
+          const [clientePF] = await db.select()
+            .from(clientesPF)
+            .where(eq(clientesPF.id, comp.cliente_id))
+            .limit(1);
+          
+          if (clientePF) {
+            clienteInfo = `Cliente: ${clientePF.nome_completo}`;
+          }
+        } else if (comp.cliente_tipo === "PJ") {
+          const [clientePJ] = await db.select()
+            .from(clientesPJ)
+            .where(eq(clientesPJ.id, comp.cliente_id))
+            .limit(1);
+          
+          if (clientePJ) {
+            clienteInfo = `Cliente: ${clientePJ.razao_social}`;
+          }
+        }
+      }
+      
+      // Se tiver processo, buscar informações do processo
+      let processoInfo = "";
+      if (comp.processo_id) {
+        const [processo] = await db.select()
+          .from(processos)
+          .where(eq(processos.id, comp.processo_id))
+          .limit(1);
+        
+        if (processo) {
+          processoInfo = `Processo: ${processo.tipo_processo} #${processo.id}${processo.numero_cnj ? ` - ${processo.numero_cnj}` : ''}`;
+        }
+      }
+      
+      // Formatar data e hora
+      const data = new Date(comp.data);
+      const dataFormatada = data.toLocaleDateString('pt-BR', { 
+        day: '2-digit', 
+        month: '2-digit', 
+        year: 'numeric' 
+      });
+      
+      // Construir texto para compartilhamento
+      const tipoFormatado = 
+        comp.tipo === 'audiencia' ? 'Audiência' :
+        comp.tipo === 'prazo' ? 'Prazo Processual' :
+        comp.tipo === 'reuniao' ? 'Reunião' : 'Evento';
+      
+      const textoCompartilhamento = `
+${tipoFormatado}: ${comp.titulo}
+Data: ${dataFormatada}
+Horário: ${comp.hora_inicio}${comp.hora_fim ? ` - ${comp.hora_fim}` : ''}
+${clienteInfo ? clienteInfo + '\n' : ''}${processoInfo ? processoInfo + '\n' : ''}${comp.local ? 'Local: ' + comp.local + '\n' : ''}${comp.link_reuniao ? 'Link: ' + comp.link_reuniao + '\n' : ''}
+${comp.notas ? 'Observações: ' + comp.notas : ''}
+`.trim();
+
+      // Gerar link para WhatsApp
+      const whatsappLink = `https://wa.me/?text=${encodeURIComponent(textoCompartilhamento)}`;
+      
+      // Gerar link para e-mail
+      const assunto = `${tipoFormatado}: ${comp.titulo} - ${dataFormatada}`;
+      const emailLink = `mailto:?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(textoCompartilhamento)}`;
+      
+      res.status(200).json({
+        texto: textoCompartilhamento,
+        whatsappLink,
+        emailLink,
+        compromisso: comp
+      });
+    } catch (error) {
+      console.error("Erro ao compartilhar compromisso:", error);
+      res.status(500).json({ error: "Erro ao compartilhar compromisso." });
+    }
+  });
 
   const httpServer = createServer(app);
 
