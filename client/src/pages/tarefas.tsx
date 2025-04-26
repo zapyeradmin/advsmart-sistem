@@ -1240,7 +1240,7 @@ export default function TarefasPage() {
           
           <Tabs defaultValue="individuais">
             <div className="flex items-center justify-center mb-4">
-              <TabsList className="grid grid-cols-4 w-full max-w-2xl">
+              <TabsList className="grid grid-cols-4 w-full">
                 <TabsTrigger value="individuais">Tarefas Individuais</TabsTrigger>
                 <TabsTrigger value="equipe">Tarefas em Equipe</TabsTrigger>
                 <TabsTrigger value="atrasadas">Tarefas Fora do Prazo</TabsTrigger>
