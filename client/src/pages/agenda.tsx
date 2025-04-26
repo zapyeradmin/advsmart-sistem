@@ -650,11 +650,17 @@ function CompromissoForm({
                             <SelectValue placeholder={clienteIdSelecionado ? "Selecione o processo (opcional)" : "Selecione um cliente primeiro"} />
                           </SelectTrigger>
                           <SelectContent>
-                            {processosFiltrados?.map((processo: any) => (
-                              <SelectItem key={processo.id} value={processo.id.toString()}>
-                                {processo.numero_cnj || `Processo #${processo.id}`}
+                            {processosFiltrados && processosFiltrados.length > 0 ? 
+                              processosFiltrados.map((processo: any) => (
+                                <SelectItem key={processo.id} value={processo.id.toString()}>
+                                  {processo.numero_cnj || `Processo #${processo.id}`}
+                                </SelectItem>
+                              ))
+                              : 
+                              <SelectItem value="no-results" disabled>
+                                Nenhum processo encontrado
                               </SelectItem>
-                            ))}
+                            }
                           </SelectContent>
                         </Select>
                       </FormControl>
@@ -678,11 +684,17 @@ function CompromissoForm({
                             <SelectValue placeholder="Selecione o responsável" />
                           </SelectTrigger>
                           <SelectContent>
-                            {usuarios?.map((usuario: any) => (
-                              <SelectItem key={usuario.id} value={usuario.id.toString()}>
-                                {usuario.nome || usuario.username}
+                            {usuarios && usuarios.length > 0 ? 
+                              usuarios.map((usuario: any) => (
+                                <SelectItem key={usuario.id} value={usuario.id.toString()}>
+                                  {usuario.nome_completo || usuario.username}
+                                </SelectItem>
+                              ))
+                              : 
+                              <SelectItem value="no-results" disabled>
+                                Nenhum usuário encontrado
                               </SelectItem>
-                            ))}
+                            }
                           </SelectContent>
                         </Select>
                       </FormControl>
