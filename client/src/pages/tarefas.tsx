@@ -1522,41 +1522,167 @@ const TarefasConcluidas = () => {
 };
 
 export default function TarefasPage() {
+  const { data: tarefasIndividuais = [] } = useQuery({
+    queryKey: ["/api/tarefas", "individual"],
+    queryFn: async () => {
+      const response = await fetch(`/api/tarefas?tipo=individual`);
+      if (!response.ok) {
+        throw new Error("Erro ao carregar tarefas individuais");
+      }
+      return response.json();
+    },
+  });
+
+  const { data: tarefasEquipe = [] } = useQuery({
+    queryKey: ["/api/tarefas", "equipe"],
+    queryFn: async () => {
+      const response = await fetch(`/api/tarefas?tipo=equipe`);
+      if (!response.ok) {
+        throw new Error("Erro ao carregar tarefas em equipe");
+      }
+      return response.json();
+    },
+  });
+
+  const { data: tarefasAtrasadas = [] } = useQuery({
+    queryKey: ["/api/tarefas", "atrasadas"],
+    queryFn: async () => {
+      const response = await fetch(`/api/tarefas?atrasadas=true`);
+      if (!response.ok) {
+        throw new Error("Erro ao carregar tarefas atrasadas");
+      }
+      return response.json();
+    },
+  });
+
+  const { data: tarefasFinalizadas = [] } = useQuery({
+    queryKey: ["/api/tarefas", "finalizadas"],
+    queryFn: async () => {
+      const response = await fetch(`/api/tarefas?status=tarefa_finalizada`);
+      if (!response.ok) {
+        throw new Error("Erro ao carregar tarefas finalizadas");
+      }
+      return response.json();
+    },
+  });
+
+  // Total de todas as tarefas
+  const totalTarefas = [
+    ...(tarefasIndividuais || []), 
+    ...(tarefasEquipe || []), 
+    ...(tarefasAtrasadas || []), 
+    ...(tarefasFinalizadas || [])
+  ].filter((tarefa, index, self) => 
+    index === self.findIndex((t) => t.id === tarefa.id)
+  ).length;
+  
   return (
     <Layout>
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-bold">Gerenciamento de Tarefas</h1>
-          <p className="text-muted-foreground mt-2 text-lg">
-            Crie, acompanhe e gerencie tarefas individuais e em equipe
-          </p>
+      <div className="flex flex-col">
+        <h1 className="text-3xl font-bold mb-2">Tarefas</h1>
+        <p className="text-muted-foreground mb-6">
+          Gerenciamento de tarefas individuais e em equipe
+        </p>
+        
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+          {/* Total de Tarefas */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg">Total de Tarefas</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold">{totalTarefas}</div>
+              <p className="text-muted-foreground text-sm">Todas as tarefas</p>
+            </CardContent>
+          </Card>
+          
+          {/* Tarefas Individuais */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg">Tarefas Individuais</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold">{tarefasIndividuais?.length || 0}</div>
+              <p className="text-muted-foreground text-sm">Suas tarefas pessoais</p>
+            </CardContent>
+          </Card>
+          
+          {/* Tarefas em Equipe */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg">Tarefas em Equipe</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold">{tarefasEquipe?.length || 0}</div>
+              <p className="text-muted-foreground text-sm">Tarefas compartilhadas</p>
+            </CardContent>
+          </Card>
+          
+          {/* Tarefas Atrasadas */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg">Tarefas Atrasadas</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold text-red-500">{tarefasAtrasadas?.length || 0}</div>
+              <p className="text-muted-foreground text-sm">Prazo ultrapassado</p>
+            </CardContent>
+          </Card>
+          
+          {/* Tarefas Finalizadas */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg">Tarefas Finalizadas</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold text-green-500">{tarefasFinalizadas?.length || 0}</div>
+              <p className="text-muted-foreground text-sm">Concluídas com sucesso</p>
+            </CardContent>
+          </Card>
         </div>
-      </div>
+        
+        <div className="mb-6 flex items-center space-x-2">
+          <Input 
+            placeholder="Buscar processo ou cliente..."
+            className="max-w-sm"
+          />
+          <Select defaultValue="todas">
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Filtrar por status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todas">Todas</SelectItem>
+              <SelectItem value="em_andamento">Em andamento</SelectItem>
+              <SelectItem value="vencidas">Vencidas</SelectItem>
+              <SelectItem value="finalizadas">Finalizadas</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button variant="outline">Limpar filtros</Button>
+          <Button variant="outline" className="ml-auto">Mais filtros</Button>
+        </div>
 
-      <Separator className="my-8" />
-
-      <Tabs defaultValue="individuais" className="w-full">
-        <TabsList className="grid w-full grid-cols-4 mb-2">
-          <TabsTrigger value="individuais" className="text-base py-3">Tarefas Individuais</TabsTrigger>
-          <TabsTrigger value="equipe" className="text-base py-3">Tarefas em Equipe</TabsTrigger>
-          <TabsTrigger value="atrasadas" className="text-base py-3">Tarefas Atrasadas</TabsTrigger>
-          <TabsTrigger value="concluidas" className="text-base py-3">Tarefas Concluídas</TabsTrigger>
-        </TabsList>
-        <div className="mt-8 bg-card rounded-lg border shadow-sm p-4">
-          <TabsContent value="individuais">
+        <Tabs defaultValue="todas" className="w-full">
+          <TabsList className="grid w-full grid-cols-4 mb-2">
+            <TabsTrigger value="todas" className="text-base py-3">Todas</TabsTrigger>
+            <TabsTrigger value="em_andamento" className="text-base py-3">Em andamento</TabsTrigger>
+            <TabsTrigger value="vencidas" className="text-base py-3">Vencidas</TabsTrigger>
+            <TabsTrigger value="finalizadas" className="text-base py-3">Finalizadas</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="todas">
             <TarefasIndividuais />
           </TabsContent>
-          <TabsContent value="equipe">
+          <TabsContent value="em_andamento">
             <TarefasEquipe />
           </TabsContent>
-          <TabsContent value="atrasadas">
+          <TabsContent value="vencidas">
             <TarefasAtrasadas />
           </TabsContent>
-          <TabsContent value="concluidas">
+          <TabsContent value="finalizadas">
             <TarefasConcluidas />
           </TabsContent>
-        </div>
-      </Tabs>
+        </Tabs>
+      </div>
     </Layout>
   );
 }
