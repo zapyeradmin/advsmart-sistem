@@ -89,7 +89,7 @@ export default function RecursoDetalhes() {
     // Se tiver conteúdo em Markdown
     if (recurso.conteudo) {
       return (
-        <div className="prose prose-stone dark:prose-invert max-w-none max-h-[550px] overflow-y-auto pr-4">
+        <div className="prose prose-stone dark:prose-invert max-w-none max-h-[calc(100vh-350px)] overflow-y-auto pr-4">
           <ReactMarkdown>{recurso.conteudo}</ReactMarkdown>
         </div>
       );
@@ -120,7 +120,7 @@ export default function RecursoDetalhes() {
   if (error || !recurso) {
     return (
       <Layout>
-        <div className="container mx-auto py-10">
+        <div className="container mx-auto py-4">
           <Card>
             <CardHeader>
               <CardTitle>Erro</CardTitle>
