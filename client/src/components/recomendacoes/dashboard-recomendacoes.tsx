@@ -252,7 +252,7 @@ export function DashboardRecomendacoes() {
                 <p className="text-muted-foreground">Você não tem novas recomendações.</p>
               </div>
             ) : (
-              <ScrollArea className="h-[500px] pr-4">
+              <ScrollArea className="h-[400px] pr-4">
                 <div className="space-y-4">
                   {naoVistasComDetalhes.map((recomendacao) => (
                     <Card key={recomendacao.id} className="border-l-4 border-l-primary">
@@ -351,7 +351,7 @@ export function DashboardRecomendacoes() {
                 <p className="text-muted-foreground">Ainda não há recomendações.</p>
               </div>
             ) : (
-              <ScrollArea className="h-[500px] pr-4">
+              <ScrollArea className="h-[400px] pr-4">
                 <div className="space-y-4">
                   {todasComDetalhes.map((recomendacao) => (
                     <Card 

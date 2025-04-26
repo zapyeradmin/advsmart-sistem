@@ -245,7 +245,7 @@ export default function RecursosLegais() {
                           </p>
                         </div>
                       ) : (
-                        <ScrollArea className="h-[600px] pr-4">
+                        <ScrollArea className="h-[450px] pr-4">
                           <div className="space-y-4">
                             {recursosDestacados?.map((recurso: any) => (
                               <Card key={recurso.id} className={recurso.destacado ? "border-2 border-primary shadow-md" : "hover:shadow-md transition-all"}>
@@ -356,7 +356,7 @@ export default function RecursosLegais() {
                           </p>
                         </div>
                       ) : (
-                        <ScrollArea className="h-[600px] pr-4">
+                        <ScrollArea className="h-[450px] pr-4">
                           <div className="space-y-4">
                             {resultadosBusca?.map((recurso: any) => (
                               <Card key={recurso.id}>
