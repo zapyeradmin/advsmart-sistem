@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Sidebar } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -270,6 +270,8 @@ function CompromissoForm({
 }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [clienteTipoSelecionado, setClienteTipoSelecionado] = useState<"PF" | "PJ" | null>(null);
+  const [clienteIdSelecionado, setClienteIdSelecionado] = useState<number | null>(null);
   
   // Obter dados para os selects
   const { data: tiposCompromisso } = useQuery({
@@ -301,6 +303,20 @@ function CompromissoForm({
     queryKey: ["/api/referencias/advogados"],
     enabled: true
   });
+  
+  // Filtra os processos para mostrar apenas os do cliente selecionado
+  const processosFiltrados = useMemo(() => {
+    if (!processos || !clienteIdSelecionado) return processos;
+    
+    return processos.filter((processo: any) => {
+      if (clienteTipoSelecionado === "PF") {
+        return processo.cliente_pf_id === clienteIdSelecionado;
+      } else if (clienteTipoSelecionado === "PJ") {
+        return processo.cliente_pj_id === clienteIdSelecionado;
+      }
+      return false;
+    });
+  }, [processos, clienteIdSelecionado, clienteTipoSelecionado]);
 
   // Valores padrão para o formulário
   const defaultValues: Partial<CompromissoFormValues> = {
@@ -523,7 +539,15 @@ function CompromissoForm({
               <div>
                 <Label>Cliente</Label>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
-                  <Select onValueChange={(value: "PF" | "PJ") => setClienteTipo(value)}>
+                  <Select 
+                    onValueChange={(value: "PF" | "PJ") => {
+                      setClienteTipo(value);
+                      setClienteTipoSelecionado(value);
+                      setClienteIdSelecionado(null);
+                      form.setValue("cliente_id", undefined);
+                      form.setValue("processo_id", undefined);
+                    }}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Tipo de Cliente" />
                     </SelectTrigger>
