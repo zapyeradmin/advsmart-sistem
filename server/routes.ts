@@ -3803,18 +3803,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .select({ count: sql`COUNT(*)` })
         .from(processos);
         
-      // Processos por status (usando sql genérico, já que não temos o campo situacao explicitamente)
+      // Processos por status (usando o campo tipo_processo como status)
       const processosStatus = await db
         .execute(sql`
-          SELECT status, COUNT(*) as count 
+          SELECT tipo_processo as name, COUNT(*) as value 
           FROM processos 
-          GROUP BY status
+          GROUP BY tipo_processo
         `);
       
       // Calcular estatísticas para pagamentos
-      const pagamentos = await db
+      const pagamentosData = await db
         .select()
-        .from(parcelasPagamento);
+        .from(pagamentos);
         
       const pagamentosAtrasados = pagamentos.filter(p => 
         p.situacao === "Em atraso" || p.situacao === "Super Atrasada"
@@ -3859,9 +3859,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         },
         processos: {
           total: Number(totalProcessos),
-          status: processosStatus.map(s => ({
-            name: s.status,
-            value: Number(s.count)
+          status: processosStatus.rows.map(s => ({
+            name: s.name,
+            value: Number(s.value)
           }))
         },
         financeiro: {

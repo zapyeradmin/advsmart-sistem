@@ -93,64 +93,101 @@ export default function Dashboard() {
         
         {/* Stat Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-          <StatCard
-            title="Clientes ativos"
-            value="246"
-            icon={<Users className="h-4 w-4" />}
-            trend={{ value: 12.4, direction: "up" }}
-            progress={{ current: 246, max: 300, label: "Meta: 300" }}
-            variant="success"
-          />
-          
-          <StatCard
-            title="Processos ativos"
-            value="152"
-            icon={<Briefcase className="h-4 w-4" />}
-            trend={{ value: 8.7, direction: "up" }}
-            footer={
-              <div className="flex justify-between items-center text-sm">
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center">
-                    <div className="w-2 h-2 rounded-full bg-emerald-500 mr-1"></div>
-                    <span className="text-muted-foreground">Em andamento</span>
+          {isLoading ? (
+            <>
+              {[1, 2, 3, 4].map((i) => (
+                <Card key={i} className="p-6 space-y-2">
+                  <div className="h-4 w-1/2 bg-muted rounded animate-pulse"></div>
+                  <div className="h-8 w-1/3 bg-muted rounded animate-pulse"></div>
+                </Card>
+              ))}
+            </>
+          ) : (
+            <>
+              <StatCard
+                title="Clientes ativos"
+                value={estatisticas?.clientes?.total?.toString() || "0"}
+                icon={<Users className="h-4 w-4" />}
+                trend={{ value: 12.4, direction: "up" }}
+                progress={{ 
+                  current: estatisticas?.clientes?.total || 0, 
+                  max: 300, 
+                  label: "Meta: 300" 
+                }}
+                variant="success"
+                footer={
+                  <div className="flex justify-between items-center text-sm">
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center">
+                        <div className="w-2 h-2 rounded-full bg-emerald-500 mr-1"></div>
+                        <span className="text-muted-foreground">PF: {estatisticas?.clientes?.pf}</span>
+                      </div>
+                      <div className="flex items-center">
+                        <div className="w-2 h-2 rounded-full bg-sky-500 mr-1"></div>
+                        <span className="text-muted-foreground">PJ: {estatisticas?.clientes?.pj}</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-center">
-                    <div className="w-2 h-2 rounded-full bg-accent mr-1"></div>
-                    <span className="text-muted-foreground">Concluídos</span>
+                }
+              />
+              
+              <StatCard
+                title="Processos ativos"
+                value={estatisticas?.processos?.total?.toString() || "0"}
+                icon={<Briefcase className="h-4 w-4" />}
+                trend={{ value: 8.7, direction: "up" }}
+                footer={
+                  <div className="flex justify-between items-center text-sm">
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center">
+                        <div className="w-2 h-2 rounded-full bg-emerald-500 mr-1"></div>
+                        <span className="text-muted-foreground">Em andamento</span>
+                      </div>
+                      <div className="flex items-center">
+                        <div className="w-2 h-2 rounded-full bg-accent mr-1"></div>
+                        <span className="text-muted-foreground">Concluídos</span>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            }
-          />
-          
-          <StatCard
-            title="Receita mensal"
-            value="R$ 87.350"
-            icon={<BanknoteIcon className="h-4 w-4" />}
-            trend={{ value: 3.2, direction: "down" }}
-          />
-          
-          <StatCard
-            title="Pagamentos pendentes"
-            value="R$ 32.780"
-            icon={<File className="h-4 w-4" />}
-            trend={{ value: 12, direction: "neutral" }}
-            footer={
-              <div className="flex justify-between items-center text-sm">
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center">
-                    <div className="w-2 h-2 rounded-full bg-amber-500 mr-1"></div>
-                    <span className="text-muted-foreground">A vencer</span>
+                }
+              />
+              
+              <StatCard
+                title="Pagamentos pendentes"
+                value={formatarValor(estatisticas?.financeiro?.pagamentosPendentes || 0)}
+                icon={<BanknoteIcon className="h-4 w-4" />}
+                trend={{ value: 0, direction: "neutral" }}
+                footer={
+                  <div className="flex justify-between items-center text-sm">
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center">
+                        <div className="w-2 h-2 rounded-full bg-amber-500 mr-1"></div>
+                        <span className="text-muted-foreground">A vencer</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-center">
-                    <div className="w-2 h-2 rounded-full bg-red-500 mr-1"></div>
-                    <span className="text-muted-foreground">Atrasados</span>
+                }
+              />
+              
+              <StatCard
+                title="Pagamentos atrasados"
+                value={formatarValor(estatisticas?.financeiro?.pagamentosAtrasados || 0)}
+                icon={<File className="h-4 w-4" />}
+                trend={{ value: 0, direction: "neutral" }}
+                variant="warning"
+                footer={
+                  <div className="flex justify-between items-center text-sm">
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center">
+                        <div className="w-2 h-2 rounded-full bg-red-500 mr-1"></div>
+                        <span className="text-muted-foreground">Atrasados</span>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            }
-            variant="warning"
-          />
+                }
+              />
+            </>
+          )}
         </div>
         
         {/* Financial & Process Charts */}
@@ -189,69 +226,66 @@ export default function Dashboard() {
               </Button>
             }
           >
-            <div className="flex justify-center my-8">
-              <div className="relative w-44 h-44">
-                <CustomPieChart 
-                  data={statusProcessos}
-                  dataKey="value"
-                  nameKey="name"
-                  colors={["#28c76f", "#0f9be2", "#ff9f43", "#ea5455"]}
-                  innerRadius={60}
-                  outerRadius={80}
-                  height={180}
-                />
-                <div className="absolute inset-0 flex items-center justify-center flex-col">
-                  <span className="text-2xl font-bold">152</span>
-                  <span className="text-xs text-muted-foreground">Total</span>
-                </div>
+            {isLoading ? (
+              <div className="flex justify-center items-center h-80">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               </div>
-            </div>
-            
-            <div className="space-y-3 mt-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className="w-3 h-3 rounded-full bg-emerald-500 mr-3"></div>
-                  <span>Em andamento</span>
+            ) : (
+              <>
+                <div className="flex justify-center my-8">
+                  <div className="relative w-44 h-44">
+                    {estatisticas?.processos?.status && estatisticas.processos.status.length > 0 ? (
+                      <CustomPieChart 
+                        data={estatisticas.processos.status}
+                        dataKey="value"
+                        nameKey="name"
+                        colors={["#28c76f", "#0f9be2", "#ff9f43", "#ea5455"]}
+                        innerRadius={60}
+                        outerRadius={80}
+                        height={180}
+                      />
+                    ) : (
+                      <div className="flex h-[160px] w-full items-center justify-center">
+                        <p className="text-sm text-muted-foreground">Nenhum dado disponível</p>
+                      </div>
+                    )}
+                    <div className="absolute inset-0 flex items-center justify-center flex-col">
+                      <span className="text-2xl font-bold">{estatisticas?.processos?.total || 0}</span>
+                      <span className="text-xs text-muted-foreground">Total</span>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex items-center">
-                  <span className="font-medium">64</span>
-                  <span className="text-muted-foreground text-sm ml-2">42%</span>
+                
+                <div className="space-y-3 mt-6">
+                  {estatisticas?.processos?.status && estatisticas.processos.status.length > 0 ? (
+                    estatisticas.processos.status.map((status, index) => {
+                      const total = estatisticas.processos.total || 0;
+                      const percentage = total > 0 ? Math.round((status.value / total) * 100) : 0;
+                      
+                      const colors = ["bg-emerald-500", "bg-accent", "bg-amber-500", "bg-red-500"];
+                      const bgColor = colors[index % colors.length];
+                      
+                      return (
+                        <div key={status.name} className="flex items-center justify-between">
+                          <div className="flex items-center">
+                            <div className={`w-3 h-3 rounded-full ${bgColor} mr-3`}></div>
+                            <span>{status.name}</span>
+                          </div>
+                          <div className="flex items-center">
+                            <span className="font-medium">{status.value}</span>
+                            <span className="text-muted-foreground text-sm ml-2">{percentage}%</span>
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="flex items-center justify-center p-4">
+                      <p className="text-sm text-muted-foreground">Nenhum processo cadastrado</p>
+                    </div>
+                  )}
                 </div>
-              </div>
-              
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className="w-3 h-3 rounded-full bg-accent mr-3"></div>
-                  <span>Aguardando</span>
-                </div>
-                <div className="flex items-center">
-                  <span className="font-medium">41</span>
-                  <span className="text-muted-foreground text-sm ml-2">27%</span>
-                </div>
-              </div>
-              
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className="w-3 h-3 rounded-full bg-amber-500 mr-3"></div>
-                  <span>Em arquivo</span>
-                </div>
-                <div className="flex items-center">
-                  <span className="font-medium">28</span>
-                  <span className="text-muted-foreground text-sm ml-2">18%</span>
-                </div>
-              </div>
-              
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className="w-3 h-3 rounded-full bg-red-500 mr-3"></div>
-                  <span>Urgentes</span>
-                </div>
-                <div className="flex items-center">
-                  <span className="font-medium">19</span>
-                  <span className="text-muted-foreground text-sm ml-2">13%</span>
-                </div>
-              </div>
-            </div>
+              </>
+            )}
           </ChartCard>
         </div>
         
