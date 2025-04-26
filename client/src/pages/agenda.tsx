@@ -67,79 +67,40 @@ import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 
-// Exemplos de compromissos para demonstração
-const compromissos = [
-  {
-    id: 1,
-    titulo: "Audiência - Processo #12345",
-    data: "2025-04-23T10:00:00",
-    tipo: "audiencia",
-    cliente: "Maria Silva",
-    local: "Fórum Central - Sala 305",
-    prioridade: "alta",
-    notas: "Levar documentos originais e testemunhas"
-  },
-  {
-    id: 2,
-    titulo: "Reunião com cliente",
-    data: "2025-04-23T14:30:00",
-    tipo: "reuniao",
-    cliente: "João Pereira",
-    local: "Escritório - Sala de Reuniões",
-    prioridade: "media",
-    notas: "Discutir proposta de acordo"
-  },
-  {
-    id: 3,
-    titulo: "Prazo - Contestação",
-    data: "2025-04-23T23:59:00",
-    tipo: "prazo",
-    cliente: "Tech Inovações Ltda",
-    local: "Sistema do Tribunal",
-    prioridade: "alta",
-    notas: "Ultimo dia para protocolar"
-  },
-  {
-    id: 4,
-    titulo: "Reunião da equipe",
-    data: "2025-04-24T09:00:00",
-    tipo: "reuniao",
-    cliente: "Interno",
-    local: "Escritório - Sala de Reuniões",
-    prioridade: "media",
-    notas: "Planejamento semanal"
-  },
-  {
-    id: 5,
-    titulo: "Depoimento - Processo #23456",
-    data: "2025-04-25T15:00:00",
-    tipo: "audiencia",
-    cliente: "Ana Costa",
-    local: "Fórum Trabalhista - Sala 103",
-    prioridade: "alta",
-    notas: "Preparar cliente para depoimento"
-  }
-];
-
-// Componente para exibir um compromisso
+// Interface Compromisso redefinida para corresponder aos dados do servidor
 interface Compromisso {
   id: number;
   titulo: string;
   data: string;
+  hora_inicio: string;
+  hora_fim?: string;
   tipo: string;
-  cliente: string;
-  local: string;
+  cliente_tipo?: string;
+  cliente_id?: number;
+  processo_id?: number;
+  local?: string;
   prioridade: string;
-  notas: string;
+  notas?: string;
+  status: string;
+  responsavel_id?: number;
+  recorrente?: boolean;
+  padrao_recorrencia?: string;
+  lembrete?: number;
+  link_reuniao?: string;
+  participantes?: string;
 }
 
 interface CompromissoItemProps {
   compromisso: Compromisso;
+  clientesPF?: any[];
+  clientesPJ?: any[];
+  processos?: any[];
+  usuarios?: any[];
 }
 
-function CompromissoItem({ compromisso }: CompromissoItemProps) {
+function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], processos = [], usuarios = [] }: CompromissoItemProps) {
   const data = new Date(compromisso.data);
-  const hora = format(data, "HH:mm");
+  const hora = compromisso.hora_inicio || format(data, "HH:mm");
   
   // Define cores e ícones baseados no tipo
   const getTipoConfig = (tipo: string) => {
@@ -173,6 +134,42 @@ function CompromissoItem({ compromisso }: CompromissoItemProps) {
   
   const tipoConfig = getTipoConfig(compromisso.tipo);
   
+  // Obter nome do cliente baseado no cliente_id e cliente_tipo
+  const getClienteNome = () => {
+    if (compromisso.cliente_tipo === "PF" && compromisso.cliente_id) {
+      const clientePF = clientesPF.find((c: any) => c.id === compromisso.cliente_id);
+      return clientePF ? `${clientePF.nome} ${clientePF.sobrenome}` : "Cliente não identificado";
+    }
+    if (compromisso.cliente_tipo === "PJ" && compromisso.cliente_id) {
+      const clientePJ = clientesPJ.find((c: any) => c.id === compromisso.cliente_id);
+      return clientePJ ? clientePJ.razao_social : "Cliente não identificado";
+    }
+    return "Sem cliente";
+  };
+  
+  // Obter processo associado
+  const getProcessoInfo = () => {
+    if (compromisso.processo_id) {
+      const processo = processos.find((p: any) => p.id === compromisso.processo_id);
+      return processo ? `Processo #${processo.id}` : "";
+    }
+    return "";
+  };
+  
+  // Obter responsável
+  const getResponsavel = () => {
+    if (compromisso.responsavel_id) {
+      const responsavel = usuarios.find((u: any) => u.id === compromisso.responsavel_id);
+      return responsavel ? responsavel.nome_completo : "";
+    }
+    return "";
+  };
+  
+  // Informações de cliente e processo
+  const clienteNome = getClienteNome();
+  const processoInfo = getProcessoInfo();
+  const responsavel = getResponsavel();
+  
   return (
     <div className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div className="flex items-start gap-4">
@@ -201,8 +198,26 @@ function CompromissoItem({ compromisso }: CompromissoItemProps) {
           </div>
           
           <div className="text-sm text-muted-foreground mt-1">
-            <span className="font-medium">Cliente:</span> {compromisso.cliente} | 
-            <span className="font-medium ml-2">Local:</span> {compromisso.local}
+            {clienteNome && (
+              <span>
+                <span className="font-medium">Cliente:</span> {clienteNome} {" | "}
+              </span>
+            )}
+            {processoInfo && (
+              <span>
+                <span className="font-medium">Processo:</span> {processoInfo} {" | "}
+              </span>
+            )}
+            {compromisso.local && (
+              <span>
+                <span className="font-medium">Local:</span> {compromisso.local} {" | "}
+              </span>
+            )}
+            {responsavel && (
+              <span>
+                <span className="font-medium">Responsável:</span> {responsavel}
+              </span>
+            )}
           </div>
           
           {compromisso.notas && (
