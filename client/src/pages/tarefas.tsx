@@ -1117,39 +1117,17 @@ export default function TarefasPage() {
 
                       {/* Descrições da Tarefa */}
                       <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <FormLabel>Descrições da Tarefa</FormLabel>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={adicionarDescricao}
-                            className="h-8 gap-1"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            Adicionar Descrição
-                          </Button>
-                        </div>
+                        <FormLabel>Descrições da Tarefa</FormLabel>
                         
                         <div className="space-y-3">
                           {descricoesTarefa.map((desc) => (
-                            <div key={desc.id} className="flex gap-2">
+                            <div key={desc.id}>
                               <Textarea
                                 placeholder={`Descrição ${desc.id}`}
                                 value={desc.texto}
                                 onChange={(e) => atualizarDescricao(desc.id, e.target.value)}
-                                className="flex-1"
+                                className="w-full"
                               />
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => removerDescricao(desc.id)}
-                                disabled={descricoesTarefa.length === 1}
-                                className="h-10 px-2"
-                              >
-                                <Trash className="h-4 w-4" />
-                              </Button>
                             </div>
                           ))}
                         </div>
