@@ -3134,6 +3134,75 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Atualizar parcialmente um compromisso (status, etc)
+  app.patch("/api/agenda/compromissos/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Verificar se o compromisso existe
+      const existingCompromisso = await db.select()
+        .from(compromissos)
+        .where(eq(compromissos.id, id))
+        .limit(1);
+      
+      if (existingCompromisso.length === 0) {
+        return res.status(404).json({ error: "Compromisso não encontrado." });
+      }
+      
+      // Validar dados da atualização
+      const updateSchema = z.object({
+        status: z.enum(["pendente", "concluido", "cancelado", "adiado"]).optional(),
+        titulo: z.string().optional(),
+        data: z.union([
+          z.date(),
+          z.string().transform((str) => new Date(str))
+        ]).optional(),
+        hora_inicio: z.string().optional(),
+        hora_fim: z.string().optional(),
+        tipo: z.enum(["audiencia", "prazo", "reuniao", "evento"]).optional(),
+        cliente_tipo: z.enum(["PF", "PJ"]).optional().nullable(),
+        cliente_id: z.number().optional().nullable(),
+        processo_id: z.number().optional().nullable(),
+        local: z.string().optional().nullable(),
+        prioridade: z.enum(["baixa", "media", "alta"]).optional(),
+        notas: z.string().optional().nullable(),
+        responsavel_id: z.number().optional().nullable(),
+        recorrente: z.boolean().optional(),
+        padrao_recorrencia: z.string().optional().nullable(),
+        lembrete: z.number().optional().nullable(),
+        link_reuniao: z.string().optional().nullable(),
+        participantes: z.string().optional().nullable(),
+      });
+      
+      const updateData = updateSchema.safeParse(req.body);
+      
+      if (!updateData.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos para atualização", 
+          details: updateData.error.errors 
+        });
+      }
+      
+      // Atualizar o compromisso
+      const [compromissoAtualizado] = await db.update(compromissos)
+        .set({
+          ...updateData.data,
+          atualizado_em: new Date(),
+        })
+        .where(eq(compromissos.id, id))
+        .returning();
+      
+      res.status(200).json(compromissoAtualizado);
+    } catch (error) {
+      console.error("Erro ao atualizar compromisso:", error);
+      res.status(500).json({ error: "Erro ao atualizar compromisso." });
+    }
+  });
+  
   // Reagendar um compromisso
   app.patch("/api/agenda/compromissos/:id/reagendar", async (req, res) => {
     try {
