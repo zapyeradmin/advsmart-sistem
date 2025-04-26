@@ -513,7 +513,7 @@ export default function TarefasPage() {
         prioridade: z.string(),
         observacoes: z.string().optional(),
         data_inicio: z.date({ required_error: "Data de início é obrigatória" }),
-        data_fim: z.date({ required_error: "Data limite é obrigatória" }),
+        data_limite: z.date({ required_error: "Data limite é obrigatória" }),
         processo_id: z.number().optional(),
         usuarios: z.array(z.string()).min(1, "Selecione pelo menos um usuário"),
       })
@@ -590,7 +590,7 @@ export default function TarefasPage() {
     console.log("Dados do formulário:", {
       ...data,
       data_inicio: data.data_inicio ? new Date(data.data_inicio) : new Date(),
-      data_fim: data.data_fim ? new Date(data.data_fim) : null
+      data_limite: data.data_limite ? new Date(data.data_limite) : null
     });
 
     // Garante que as datas sejam objetos Date válidos e estejam no formato esperado pelo backend
@@ -599,8 +599,8 @@ export default function TarefasPage() {
       data_inicio: data.data_inicio 
         ? format(new Date(data.data_inicio), 'yyyy-MM-dd') 
         : format(new Date(), 'yyyy-MM-dd'),
-      data_limite: data.data_fim 
-        ? format(new Date(data.data_fim), 'yyyy-MM-dd')
+      data_limite: data.data_limite 
+        ? format(new Date(data.data_limite), 'yyyy-MM-dd')
         : format(new Date(new Date().setDate(new Date().getDate() + 7)), 'yyyy-MM-dd'),
       tipo_tarefa: "equipe",
       status: data.prioridade,
@@ -644,6 +644,285 @@ export default function TarefasPage() {
                     + Nova Tarefa em Equipe
                   </Button>
                 </DialogTrigger>
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Nova Tarefa em Equipe</DialogTitle>
+                    <DialogDescription>
+                      Preencha os campos abaixo para criar uma nova tarefa em equipe.
+                    </DialogDescription>
+                  </DialogHeader>
+                  
+                  <Form {...formEquipe}>
+                    <form onSubmit={formEquipe.handleSubmit(onSubmitEquipe)} className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-4">
+                          {/* Título da Tarefa */}
+                          <FormField
+                            control={formEquipe.control}
+                            name="titulo"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Título da Tarefa</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="Digite o título da tarefa" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          {/* Lista de Usuários */}
+                          <FormField
+                            control={formEquipe.control}
+                            name="usuarios"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Atribuir Usuários</FormLabel>
+                                <FormDescription>
+                                  Selecione os usuários que trabalharão nesta tarefa
+                                </FormDescription>
+                                <div className="h-40 overflow-auto border rounded-md p-2">
+                                  {usuarios?.map((usuario) => (
+                                    <div key={usuario.id} className="flex items-center space-x-2 my-2">
+                                      <input
+                                        type="checkbox"
+                                        id={`user-${usuario.id}`}
+                                        value={usuario.id}
+                                        checked={field.value.includes(String(usuario.id))}
+                                        onChange={(e) => {
+                                          const value = String(usuario.id);
+                                          const newValues = e.target.checked 
+                                            ? [...field.value, value]
+                                            : field.value.filter((val) => val !== value);
+                                          field.onChange(newValues);
+                                        }}
+                                        className="h-4 w-4 rounded border-gray-300"
+                                      />
+                                      <label htmlFor={`user-${usuario.id}`} className="text-sm">
+                                        {usuario.nome_completo || usuario.username}
+                                      </label>
+                                    </div>
+                                  ))}
+                                </div>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          {/* Prioridade da Tarefa */}
+                          <FormField
+                            control={formEquipe.control}
+                            name="prioridade"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Prioridade</FormLabel>
+                                <FormControl>
+                                  <Select 
+                                    onValueChange={field.onChange}
+                                    value={field.value}
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Selecione a prioridade" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="super_urgente">Super Urgente</SelectItem>
+                                      <SelectItem value="urgente">Urgente</SelectItem>
+                                      <SelectItem value="moderado">Moderado</SelectItem>
+                                      <SelectItem value="leve">Leve</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          {/* Processo */}
+                          <FormField
+                            control={formEquipe.control}
+                            name="processo_id"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Processo</FormLabel>
+                                <FormControl>
+                                  <Select 
+                                    onValueChange={(value) => field.onChange(Number(value))}
+                                    value={field.value ? String(field.value) : undefined}
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Selecione o processo" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {processos?.map((processo) => (
+                                        <SelectItem key={processo.id} value={String(processo.id)}>
+                                          {processo.numero_processo || processo.numero_cnj || `Processo #${processo.id}`}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                        
+                        <div className="space-y-4">
+                          {/* Data de Início */}
+                          <FormField
+                            control={formEquipe.control}
+                            name="data_inicio"
+                            render={({ field }) => (
+                              <FormItem className="flex flex-col">
+                                <FormLabel>Data de Início</FormLabel>
+                                <Popover>
+                                  <PopoverTrigger asChild>
+                                    <FormControl>
+                                      <Button
+                                        variant={"outline"}
+                                        className={cn(
+                                          "w-full pl-3 text-left font-normal",
+                                          !field.value && "text-muted-foreground"
+                                        )}
+                                      >
+                                        {field.value ? (
+                                          format(field.value, "PPP", {
+                                            locale: ptBR,
+                                          })
+                                        ) : (
+                                          <span>Selecione a data de início</span>
+                                        )}
+                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                      </Button>
+                                    </FormControl>
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                      mode="single"
+                                      selected={field.value}
+                                      onSelect={field.onChange}
+                                      initialFocus
+                                      locale={ptBR}
+                                    />
+                                  </PopoverContent>
+                                </Popover>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          {/* Data Limite */}
+                          <FormField
+                            control={formEquipe.control}
+                            name="data_limite"
+                            render={({ field }) => (
+                              <FormItem className="flex flex-col">
+                                <FormLabel>Data Limite</FormLabel>
+                                <Popover>
+                                  <PopoverTrigger asChild>
+                                    <FormControl>
+                                      <Button
+                                        variant={"outline"}
+                                        className={cn(
+                                          "w-full pl-3 text-left font-normal",
+                                          !field.value && "text-muted-foreground"
+                                        )}
+                                      >
+                                        {field.value ? (
+                                          format(field.value, "PPP", {
+                                            locale: ptBR,
+                                          })
+                                        ) : (
+                                          <span>Selecione a data limite</span>
+                                        )}
+                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                      </Button>
+                                    </FormControl>
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                      mode="single"
+                                      selected={field.value}
+                                      onSelect={field.onChange}
+                                      initialFocus
+                                      locale={ptBR}
+                                    />
+                                  </PopoverContent>
+                                </Popover>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          {/* Observações */}
+                          <FormField
+                            control={formEquipe.control}
+                            name="observacoes"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Observações</FormLabel>
+                                <FormControl>
+                                  <Textarea 
+                                    placeholder="Observações adicionais (opcional)" 
+                                    className="min-h-[80px]" 
+                                    {...field} 
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                      </div>
+                      
+                      {/* Descrições da Tarefa */}
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <FormLabel>Descrições da Tarefa</FormLabel>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={adicionarDescricao}
+                            className="h-8 gap-1"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            Adicionar Descrição
+                          </Button>
+                        </div>
+                        
+                        <div className="space-y-3">
+                          {descricoesTarefa.map((desc) => (
+                            <div key={desc.id} className="flex gap-2">
+                              <Textarea
+                                placeholder={`Descrição ${desc.id}`}
+                                value={desc.texto}
+                                onChange={(e) => atualizarDescricao(desc.id, e.target.value)}
+                                className="flex-1"
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => removerDescricao(desc.id)}
+                                disabled={descricoesTarefa.length === 1}
+                                className="h-10 px-2"
+                              >
+                                <Trash className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      
+                      <DialogFooter>
+                        <Button type="submit" className="w-full md:w-auto">
+                          Criar Tarefa em Equipe
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  </Form>
+                </DialogContent>
               </Dialog>
               <Dialog open={openDialog} onOpenChange={setOpenDialog}>
                 <DialogTrigger asChild>
@@ -1157,7 +1436,7 @@ export default function TarefasPage() {
                           {/* Data Limite */}
                           <FormField
                             control={formEquipe.control}
-                            name="data_fim"
+                            name="data_limite"
                             render={({ field }) => (
                               <FormItem className="flex flex-col">
                                 <FormLabel>Data Limite</FormLabel>
