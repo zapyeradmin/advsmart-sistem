@@ -529,12 +529,17 @@ function CompromissoForm({
                 <Label htmlFor="cliente-tipo">Cliente Relacionado</Label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Select
-                    value={clienteTipo}
+                    value={clienteTipo || ""}
                     onValueChange={(value: "PF" | "PJ") => {
                       setClienteTipo(value);
                       setClienteTipoSelecionado(value);
                       form.setValue("cliente_tipo", value);
+                      // Limpar o cliente_id no form
                       form.setValue("cliente_id", undefined);
+                      // Limpar o clienteIdSelecionado no estado
+                      setClienteIdSelecionado(null);
+                      // Limpar o processo_id no form também
+                      form.setValue("processo_id", undefined);
                     }}
                   >
                     <SelectTrigger id="cliente-tipo">
@@ -558,7 +563,7 @@ function CompromissoForm({
                               field.onChange(id);
                               setClienteIdSelecionado(id);
                             }}
-                            value={field.value?.toString()}
+                            value={field.value?.toString() || ""}
                           >
                             <FormControl>
                               <SelectTrigger>
@@ -591,7 +596,7 @@ function CompromissoForm({
                               field.onChange(id);
                               setClienteIdSelecionado(id);
                             }}
-                            value={field.value?.toString()}
+                            value={field.value?.toString() || ""}
                           >
                             <FormControl>
                               <SelectTrigger>
@@ -622,7 +627,7 @@ function CompromissoForm({
                     <FormLabel>Processo Associado</FormLabel>
                     <Select
                       onValueChange={(value) => field.onChange(parseInt(value))}
-                      value={field.value?.toString()}
+                      value={field.value?.toString() || ""}
                       disabled={!clienteIdSelecionado}
                     >
                       <FormControl>
@@ -671,7 +676,7 @@ function CompromissoForm({
                     <FormLabel>Responsável</FormLabel>
                     <Select
                       onValueChange={(value) => field.onChange(parseInt(value))}
-                      value={field.value?.toString()}
+                      value={field.value?.toString() || ""}
                     >
                       <FormControl>
                         <SelectTrigger>
