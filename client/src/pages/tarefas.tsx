@@ -984,6 +984,7 @@ export default function TarefasPage() {
                                       <SelectValue placeholder="Selecione a prioridade" />
                                     </SelectTrigger>
                                     <SelectContent>
+                                      <SelectItem value="super_urgente">Super Urgente</SelectItem>
                                       <SelectItem value="urgente">Urgente</SelectItem>
                                       <SelectItem value="moderado">Moderado</SelectItem>
                                       <SelectItem value="leve">Leve</SelectItem>
