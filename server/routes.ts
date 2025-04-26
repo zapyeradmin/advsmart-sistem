@@ -14,7 +14,7 @@ import {
   prioridadeEnum, statusCompromissoEnum
 } from "@shared/schema";
 import { z } from "zod";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, desc } from "drizzle-orm";
 import { db } from "./db";
 
 // Esquema para validação dos dados do formulário de cliente pessoa física
@@ -3798,6 +3798,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
       const totalClientes = Number(totalClientesPF) + Number(totalClientesPJ);
       
+      // Clientes mais recentes - PF
+      const clientesPFRecentes = await db
+        .select({
+          id: clientesPF.id,
+          nome: clientesPF.nome_completo,
+          tipo: sql<string>`'PF'`,
+          documento: clientesPF.cpf,
+          data_cadastro: clientesPF.data_cadastro
+        })
+        .from(clientesPF)
+        .where(eq(clientesPF.arquivado, false))
+        .orderBy(desc(clientesPF.data_cadastro))
+        .limit(5);
+      
+      // Clientes mais recentes - PJ
+      const clientesPJRecentes = await db
+        .select({
+          id: clientesPJ.id,
+          nome: clientesPJ.razao_social,
+          tipo: sql<string>`'PJ'`,
+          documento: clientesPJ.cnpj,
+          data_cadastro: clientesPJ.data_cadastro
+        })
+        .from(clientesPJ)
+        .where(eq(clientesPJ.arquivado, false))
+        .orderBy(desc(clientesPJ.data_cadastro))
+        .limit(5);
+      
+      // Combinar e ordenar os resultados por data de cadastro (mais recentes primeiro)
+      const clientesRecentes = [...clientesPFRecentes, ...clientesPJRecentes]
+        .sort((a, b) => {
+          const dateA = a.data_cadastro ? new Date(a.data_cadastro).getTime() : 0;
+          const dateB = b.data_cadastro ? new Date(b.data_cadastro).getTime() : 0;
+          return dateB - dateA;
+        })
+        .slice(0, 5);
+      
       // Processos ativos
       const [{ count: totalProcessos }] = await db
         .select({ count: sql`COUNT(*)` })
@@ -3891,7 +3928,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         clientes: {
           total: totalClientes,
           pf: Number(totalClientesPF),
-          pj: Number(totalClientesPJ)
+          pj: Number(totalClientesPJ),
+          recentes: clientesRecentes
         },
         processos: {
           total: Number(totalProcessos),
