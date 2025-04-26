@@ -29,7 +29,7 @@ export default function Layout({ children }: LayoutProps) {
   return (
     <div className="flex flex-col min-h-screen lg:flex-row">
       <Sidebar />
-      <main className="flex-1 overflow-y-auto pb-10 pt-2 lg:pt-0">
+      <main className="flex-1 overflow-y-auto pb-10 pt-2 lg:pt-0 w-full h-full">
         {children}
       </main>
     </div>

@@ -145,8 +145,8 @@ export default function RecursosLegais() {
 
   return (
     <Layout>
-      <div className="container mx-auto py-4">
-        <div className="grid grid-cols-1 gap-8">
+      <div className="h-full w-full px-6 py-6">
+        <div className="grid grid-cols-1 gap-6">
           <div className="bg-gradient-to-r from-accent/5 to-secondary/50 rounded-lg p-6 mb-4 border border-accent/20 shadow-sm">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
               <div>
@@ -345,7 +345,7 @@ export default function RecursosLegais() {
                         </p>
                       </div>
                     ) : (
-                      <ScrollArea className="h-[calc(100vh-350px)] pr-4">
+                      <ScrollArea className="h-[calc(100vh-280px)] pr-4">
                         <div className="space-y-4">
                           {recursosPorCategoria?.map((recurso: any) => (
                             <Card 
@@ -498,7 +498,7 @@ export default function RecursosLegais() {
                         </p>
                       </div>
                     ) : (
-                      <ScrollArea className="h-[calc(100vh-350px)] pr-4">
+                      <ScrollArea className="h-[calc(100vh-280px)] pr-4">
                         <div className="space-y-4">
                           {recursosPorTipo?.map((recurso: any) => (
                             <Card 
@@ -688,7 +688,7 @@ export default function RecursosLegais() {
                             </p>
                           </div>
                         ) : (
-                          <ScrollArea className="h-[calc(100vh-350px)] pr-4">
+                          <ScrollArea className="h-[calc(100vh-280px)] pr-4">
                             <div className="space-y-4">
                               {recursosDestacados?.map((recurso: any) => (
                                 <Card 
