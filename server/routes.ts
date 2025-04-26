@@ -3811,27 +3811,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
           GROUP BY tipo_processo
         `);
       
-      // Calcular estatísticas para pagamentos
-      // Buscar pagamentos atrasados
-      const pagamentosAtrasadosResult = await db.execute(sql`
-        SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total
-        FROM pagamentos
-        WHERE situacao IN ('Em atraso', 'Super Atrasada')
+      // Calcular estatísticas financeiras conforme especificado
+      
+      // 1. Obter o valor total de todas as causas (processos)
+      const totalCausasResult = await db.execute(sql`
+        SELECT SUM(valor_total_causa) as total_valor_causas
+        FROM processos
+        WHERE valor_total_causa IS NOT NULL
       `);
       
-      // Buscar pagamentos pendentes
-      const pagamentosPendentesResult = await db.execute(sql`
-        SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total
+      // 2. Obter o total pago em parcelas
+      const totalPagoResult = await db.execute(sql`
+        SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total_pago
         FROM pagamentos
-        WHERE situacao IN ('Em dia', 'Próxima do Pagamento', 'Vence Hoje')
+        WHERE data_pagamento IS NOT NULL AND situacao = 'Quitada'
       `);
       
-      // Extrair valores
-      const totalPagamentosAtrasados = pagamentosAtrasadosResult.rows[0]?.total ? 
-        Number(pagamentosAtrasadosResult.rows[0].total) : 0;
+      // 3. Obter o total de pagamentos atrasados
+      const totalAtrasadosResult = await db.execute(sql`
+        SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total_atrasado
+        FROM pagamentos
+        WHERE data_vencimento < CURRENT_DATE AND (situacao = 'Em atraso' OR situacao = 'Super Atrasada')
+      `);
+      
+      // Extrair os valores
+      const totalValorCausas = totalCausasResult.rows[0]?.total_valor_causas ? 
+        Number(totalCausasResult.rows[0].total_valor_causas) : 0;
         
-      const totalPagamentosPendentes = pagamentosPendentesResult.rows[0]?.total ? 
-        Number(pagamentosPendentesResult.rows[0].total) : 0;
+      const totalPago = totalPagoResult.rows[0]?.total_pago ? 
+        Number(totalPagoResult.rows[0].total_pago) : 0;
+        
+      const totalPagamentosAtrasados = totalAtrasadosResult.rows[0]?.total_atrasado ? 
+        Number(totalAtrasadosResult.rows[0].total_atrasado) : 0;
+      
+      // Calcular pagamentos pendentes (total - pagos)
+      const totalPagamentosPendentes = totalValorCausas - totalPago;
+      
+      console.log("Estatísticas financeiras:", {
+        totalValorCausas,
+        totalPago,
+        totalPagamentosPendentes,
+        totalPagamentosAtrasados
+      });
       
       // Compromissos próximos
       const hoje = new Date();
