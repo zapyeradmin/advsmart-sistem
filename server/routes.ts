@@ -2483,6 +2483,345 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  //=========================================
+  // Rotas para Gerenciamento de Tarefas
+  //=========================================
+  
+  // Esquema para validação de tarefas
+  const tarefaSchema = z.object({
+    titulo: z.string().min(3, "O título deve ter pelo menos 3 caracteres"),
+    tipo_tarefa: z.enum(["Individual", "Equipe"], {
+      errorMap: () => ({ message: "Tipo de tarefa inválido" })
+    }),
+    status: z.enum(["Super Urgente", "Urgente", "Moderado", "Leve"], {
+      errorMap: () => ({ message: "Status inválido" })
+    }),
+    processo_id: z.number().nullable().optional(),
+    data_inicio: z.string().min(1, "Data de início é obrigatória"),
+    data_limite: z.string().min(1, "Data limite é obrigatória"),
+    observacoes: z.string().optional(),
+    criado_por: z.number().min(1, "ID do criador é obrigatório")
+  });
+
+  // Esquema para validação de descrições de tarefas
+  const descricaoTarefaSchema = z.object({
+    tarefa_id: z.number().min(1, "ID da tarefa é obrigatório"),
+    descricao: z.string().min(1, "Descrição não pode ser vazia")
+  });
+
+  // Esquema para validação de atribuições de tarefas
+  const atribuicaoTarefaSchema = z.object({
+    tarefa_id: z.number().min(1, "ID da tarefa é obrigatório"),
+    usuario_id: z.number().min(1, "ID do usuário é obrigatório")
+  });
+
+  // Rotas para Tarefas
+  app.get("/api/tarefas", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const tipo = req.query.tipo as string;
+      const status = req.query.status as string;
+      const atrasadas = req.query.atrasadas === 'true';
+      
+      let tarefas = [];
+      
+      if (atrasadas) {
+        tarefas = await storage.getTarefasAtrasadas();
+      } else if (tipo) {
+        tarefas = await storage.getTarefasByTipo(tipo);
+      } else if (status) {
+        tarefas = await storage.getTarefasByStatus(status);
+      } else {
+        // Buscar as tarefas do usuário logado
+        tarefas = await storage.getTarefasByUsuario(req.user!.id);
+      }
+      
+      res.status(200).json(tarefas);
+    } catch (error) {
+      console.error("Erro ao buscar tarefas:", error);
+      res.status(500).json({ error: "Erro ao buscar tarefas" });
+    }
+  });
+
+  app.post("/api/tarefas", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const tarefaData = tarefaSchema.safeParse(req.body);
+      if (!tarefaData.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos", 
+          details: tarefaData.error.format() 
+        });
+      }
+
+      // Garantir que o criador seja o usuário logado
+      const tarefaParaCriar = {
+        ...tarefaData.data,
+        criado_por: req.user!.id
+      };
+
+      const novaTarefa = await storage.createTarefa(tarefaParaCriar);
+      
+      // Se houver descrições, adicionar
+      if (req.body.descricoes && Array.isArray(req.body.descricoes)) {
+        for (const descricao of req.body.descricoes) {
+          await storage.addDescricaoTarefa({
+            tarefa_id: novaTarefa.id,
+            descricao
+          });
+        }
+      }
+      
+      // Se houver usuários atribuídos, criar as atribuições
+      if (req.body.usuarios_atribuidos && Array.isArray(req.body.usuarios_atribuidos)) {
+        for (const usuarioId of req.body.usuarios_atribuidos) {
+          await storage.atribuirTarefa({
+            tarefa_id: novaTarefa.id,
+            usuario_id: parseInt(usuarioId)
+          });
+        }
+      }
+      
+      res.status(201).json(novaTarefa);
+    } catch (error) {
+      console.error("Erro ao criar tarefa:", error);
+      res.status(500).json({ error: "Erro ao criar tarefa" });
+    }
+  });
+
+  app.get("/api/tarefas/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID de tarefa inválido" });
+      }
+
+      const tarefa = await storage.getTarefa(id);
+      if (!tarefa) {
+        return res.status(404).json({ error: "Tarefa não encontrada" });
+      }
+
+      // Obter as descrições e atribuições da tarefa
+      const descricoes = await storage.getDescricoesByTarefa(id);
+      const atribuicoes = await storage.getAtribuicoesByTarefa(id);
+      
+      // Montar o objeto de resposta completo
+      const tarefaCompleta = {
+        ...tarefa,
+        descricoes,
+        atribuicoes
+      };
+      
+      res.status(200).json(tarefaCompleta);
+    } catch (error) {
+      console.error(`Erro ao buscar tarefa ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao buscar detalhes da tarefa" });
+    }
+  });
+
+  app.patch("/api/tarefas/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID de tarefa inválido" });
+      }
+
+      // Verificar se a tarefa existe
+      const tarefa = await storage.getTarefa(id);
+      if (!tarefa) {
+        return res.status(404).json({ error: "Tarefa não encontrada" });
+      }
+
+      // Verificar se o usuário tem permissão (criador ou administrador)
+      if (tarefa.criado_por !== req.user!.id && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para editar esta tarefa" });
+      }
+
+      // Validar os dados da tarefa
+      const tarefaAtualizada = await storage.updateTarefa(id, req.body);
+      res.status(200).json(tarefaAtualizada);
+    } catch (error) {
+      console.error(`Erro ao atualizar tarefa ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao atualizar tarefa" });
+    }
+  });
+
+  app.delete("/api/tarefas/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID de tarefa inválido" });
+      }
+
+      // Verificar se a tarefa existe
+      const tarefa = await storage.getTarefa(id);
+      if (!tarefa) {
+        return res.status(404).json({ error: "Tarefa não encontrada" });
+      }
+
+      // Verificar se o usuário tem permissão (criador ou administrador)
+      if (tarefa.criado_por !== req.user!.id && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para excluir esta tarefa" });
+      }
+
+      await storage.deleteTarefa(id);
+      res.status(200).json({ success: true, message: "Tarefa excluída com sucesso" });
+    } catch (error) {
+      console.error(`Erro ao excluir tarefa ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao excluir tarefa" });
+    }
+  });
+
+  // Rotas para Descrições de Tarefas
+  app.post("/api/tarefas/:tarefaId/descricoes", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const tarefaId = parseInt(req.params.tarefaId);
+      if (isNaN(tarefaId)) {
+        return res.status(400).json({ error: "ID de tarefa inválido" });
+      }
+
+      // Verificar se a tarefa existe
+      const tarefa = await storage.getTarefa(tarefaId);
+      if (!tarefa) {
+        return res.status(404).json({ error: "Tarefa não encontrada" });
+      }
+
+      // Verificar se o usuário tem permissão (criador ou administrador)
+      if (tarefa.criado_por !== req.user!.id && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para adicionar descrição a esta tarefa" });
+      }
+
+      const descricaoData = descricaoTarefaSchema.safeParse({
+        ...req.body,
+        tarefa_id: tarefaId
+      });
+      
+      if (!descricaoData.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos", 
+          details: descricaoData.error.format() 
+        });
+      }
+
+      const novaDescricao = await storage.addDescricaoTarefa(descricaoData.data);
+      res.status(201).json(novaDescricao);
+    } catch (error) {
+      console.error(`Erro ao adicionar descrição à tarefa ID ${req.params.tarefaId}:`, error);
+      res.status(500).json({ error: "Erro ao adicionar descrição" });
+    }
+  });
+
+  app.delete("/api/descricoes-tarefas/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID de descrição inválido" });
+      }
+
+      await storage.deleteDescricaoTarefa(id);
+      res.status(200).json({ success: true, message: "Descrição excluída com sucesso" });
+    } catch (error) {
+      console.error(`Erro ao excluir descrição ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao excluir descrição" });
+    }
+  });
+
+  // Rotas para Atribuições de Tarefas
+  app.post("/api/tarefas/:tarefaId/atribuicoes", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const tarefaId = parseInt(req.params.tarefaId);
+      if (isNaN(tarefaId)) {
+        return res.status(400).json({ error: "ID de tarefa inválido" });
+      }
+
+      // Verificar se a tarefa existe
+      const tarefa = await storage.getTarefa(tarefaId);
+      if (!tarefa) {
+        return res.status(404).json({ error: "Tarefa não encontrada" });
+      }
+
+      // Verificar se o usuário tem permissão (criador ou administrador)
+      if (tarefa.criado_por !== req.user!.id && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para atribuir esta tarefa" });
+      }
+
+      const atribuicaoData = atribuicaoTarefaSchema.safeParse({
+        ...req.body,
+        tarefa_id: tarefaId
+      });
+      
+      if (!atribuicaoData.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos", 
+          details: atribuicaoData.error.format() 
+        });
+      }
+
+      const novaAtribuicao = await storage.atribuirTarefa(atribuicaoData.data);
+      res.status(201).json(novaAtribuicao);
+    } catch (error) {
+      console.error(`Erro ao atribuir tarefa ID ${req.params.tarefaId}:`, error);
+      res.status(500).json({ error: "Erro ao atribuir tarefa" });
+    }
+  });
+
+  app.post("/api/atribuicoes-tarefas/:id/finalizar", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID de atribuição inválido" });
+      }
+
+      const atribuicaoAtualizada = await storage.finalizarTarefa(id);
+      if (!atribuicaoAtualizada) {
+        return res.status(404).json({ error: "Atribuição não encontrada" });
+      }
+      
+      res.status(200).json({ 
+        success: true, 
+        message: "Tarefa finalizada com sucesso",
+        atribuicao: atribuicaoAtualizada
+      });
+    } catch (error) {
+      console.error(`Erro ao finalizar atribuição ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao finalizar tarefa" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
