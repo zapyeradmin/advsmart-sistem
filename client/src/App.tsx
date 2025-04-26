@@ -54,6 +54,8 @@ function Router() {
       <ProtectedRoute path="/assistente-ia" component={AssistenteIAPage} />
       <ProtectedRoute path="/recursos-legais" component={RecursosLegaisPage} />
       <ProtectedRoute path="/recursos-legais/novo" component={RecursoFormPage} />
+      <ProtectedRoute path="/recursos-legais/categoria/:categoriaId" component={RecursosLegaisPage} />
+      <ProtectedRoute path="/recursos-legais/tipo/:tipo" component={RecursosLegaisPage} />
       <ProtectedRoute path="/recursos-legais/:id/editar" component={RecursoFormPage} />
       <ProtectedRoute path="/recursos-legais/:id" component={RecursoDetalhesPage} />
       <Route component={NotFound} />

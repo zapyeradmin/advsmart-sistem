@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { DashboardRecomendacoes } from "@/components/recomendacoes/dashboard-recomendacoes";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -13,14 +13,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { Loader2, Search, Book, FileText, Gavel, BookOpen, Star } from "lucide-react";
 import Layout from "../components/layout";
-import { Link } from "wouter";
+import { Link, useRoute } from "wouter";
 
 export default function RecursosLegais() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [termoBusca, setTermoBusca] = useState("");
-  const [activeTab, setActiveTab] = useState("recomendacoes");
+  const [activeTab, setActiveTab] = useState("destaque");
   const isAdmin = user?.papel === "administrador";
+  
+  // Capturar parâmetros de rota
+  const [matchCategoria, categoriaParams] = useRoute("/recursos-legais/categoria/:categoriaId");
+  const [matchTipo, tipoParams] = useRoute("/recursos-legais/tipo/:tipo");
+  
+  const categoriaId = matchCategoria ? parseInt(categoriaParams?.categoriaId || "0") : null;
+  const tipoFiltro = matchTipo ? tipoParams?.tipo : null;
 
   // Busca de recursos por termo
   const {
@@ -52,6 +59,36 @@ export default function RecursosLegais() {
     }
   });
 
+  // Buscar recursos por categoria
+  const {
+    data: recursosPorCategoria,
+    isLoading: loadingCategoriaMostrada,
+    error: errorCategoriaMostrada
+  } = useQuery({
+    queryKey: ["/api/recursos-legais/categoria", categoriaId],
+    queryFn: async () => {
+      if (!categoriaId) return [];
+      const response = await apiRequest("GET", `/api/recursos-legais/categoria/${categoriaId}`);
+      return response.json();
+    },
+    enabled: !!categoriaId
+  });
+  
+  // Buscar recursos por tipo
+  const {
+    data: recursosPorTipo,
+    isLoading: loadingTipoMostrado,
+    error: errorTipoMostrado
+  } = useQuery({
+    queryKey: ["/api/recursos-legais/tipo", tipoFiltro],
+    queryFn: async () => {
+      if (!tipoFiltro) return [];
+      const response = await apiRequest("GET", `/api/recursos-legais/tipo/${tipoFiltro}`);
+      return response.json();
+    },
+    enabled: !!tipoFiltro
+  });
+
   // Buscar recursos em destaque
   const {
     data: recursosDestacados,
@@ -60,7 +97,7 @@ export default function RecursosLegais() {
   } = useQuery({
     queryKey: ["/api/recursos-legais"],
     queryFn: async () => {
-      const response = await apiRequest("GET", "/api/recursos-legais?limit=5");
+      const response = await apiRequest("GET", "/api/recursos-legais?limit=10");
       return response.json();
     }
   });
