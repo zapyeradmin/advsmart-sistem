@@ -7,7 +7,7 @@ import { Sidebar } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -2008,15 +2008,62 @@ export default function TarefasPage() {
               </div>
             
               <TabsContent value="individuais" className="mt-2">
-                <div className="flex flex-col items-center justify-center py-20 text-center">
-                  <div className="rounded-full bg-muted p-3 mb-4">
-                    <PlusCircle className="h-6 w-6 text-muted-foreground" />
+                {tarefasIndividuais && tarefasIndividuais.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {tarefasIndividuais.map((tarefa) => (
+                      <Card key={tarefa.id} className="overflow-hidden">
+                        <CardHeader className="pb-2">
+                          <CardTitle className="text-lg">{tarefa.titulo}</CardTitle>
+                          <CardDescription>
+                            Data Limite: {format(new Date(tarefa.data_limite), 'dd/MM/yyyy')}
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent className="pb-2">
+                          <p className="text-sm">
+                            {tarefa.descricoes && tarefa.descricoes.length > 0 ? 
+                              tarefa.descricoes[0].descricao : 
+                              "Sem descrição disponível"}
+                          </p>
+                          {tarefa.observacoes && (
+                            <div className="mt-2">
+                              <p className="text-xs text-muted-foreground">Observações:</p>
+                              <p className="text-sm">{tarefa.observacoes}</p>
+                            </div>
+                          )}
+                        </CardContent>
+                        <CardFooter className="flex justify-between items-center">
+                          <Badge 
+                            variant={
+                              tarefa.status === 'urgente' ? 'destructive' : 
+                              tarefa.status === 'moderado' ? 'default' : 
+                              'secondary'
+                            }
+                          >
+                            {tarefa.status === 'urgente' ? 'Urgente' : 
+                             tarefa.status === 'moderado' ? 'Moderado' : 
+                             tarefa.status === 'leve' ? 'Leve' : 
+                             tarefa.status}
+                          </Badge>
+                          <div className="flex space-x-2">
+                            <Button variant="outline" size="sm">
+                              <Check className="h-4 w-4 mr-1" /> Concluir
+                            </Button>
+                          </div>
+                        </CardFooter>
+                      </Card>
+                    ))}
                   </div>
-                  <h3 className="text-lg font-medium mb-2">Nenhuma tarefa encontrada</h3>
-                  <p className="text-muted-foreground max-w-md mb-6">
-                    Você não tem tarefas individuais. Clique no botão "Nova Tarefa" para criar.
-                  </p>
-                </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-20 text-center">
+                    <div className="rounded-full bg-muted p-3 mb-4">
+                      <PlusCircle className="h-6 w-6 text-muted-foreground" />
+                    </div>
+                    <h3 className="text-lg font-medium mb-2">Nenhuma tarefa encontrada</h3>
+                    <p className="text-muted-foreground max-w-md mb-6">
+                      Você não tem tarefas individuais. Clique no botão "Nova Tarefa" para criar.
+                    </p>
+                  </div>
+                )}
               </TabsContent>
               <TabsContent value="equipe">
                 <TarefasEquipe />
