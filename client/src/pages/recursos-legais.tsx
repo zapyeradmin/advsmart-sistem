@@ -99,21 +99,25 @@ export default function RecursosLegais() {
     <Layout>
       <div className="container mx-auto py-6">
         <div className="grid grid-cols-1 gap-8">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight">Recursos Legais</h1>
-              <p className="text-muted-foreground mt-1">
-                Explore, pesquise e acesse recursos jurídicos relevantes para seu trabalho
-              </p>
+          <div className="bg-secondary/30 rounded-lg p-6 mb-4 border border-accent/20">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
+              <div>
+                <h1 className="text-3xl font-bold tracking-tight text-accent-foreground">Recursos Legais</h1>
+                <p className="text-muted-foreground mt-2 max-w-2xl">
+                  Explore, pesquise e acesse recursos jurídicos relevantes para seu trabalho. 
+                  Nossa biblioteca digital contém legislação, jurisprudência, modelos e artigos 
+                  selecionados para auxiliar na sua prática jurídica.
+                </p>
+              </div>
+              
+              {isAdmin && (
+                <Button className="mt-4 md:mt-0" variant="default" size="lg" asChild>
+                  <Link to="/recursos-legais/novo">
+                    Adicionar Recurso
+                  </Link>
+                </Button>
+              )}
             </div>
-            
-            {isAdmin && (
-              <Button className="mt-4 md:mt-0" asChild>
-                <Link to="/recursos-legais/novo">
-                  Adicionar Recurso
-                </Link>
-              </Button>
-            )}
           </div>
           
           <div className="grid grid-cols-1 lg:grid-cols-7 gap-6">
@@ -244,16 +248,16 @@ export default function RecursosLegais() {
                         <ScrollArea className="h-[600px] pr-4">
                           <div className="space-y-4">
                             {recursosDestacados?.map((recurso: any) => (
-                              <Card key={recurso.id} className={recurso.destacado ? "border-2 border-primary" : ""}>
+                              <Card key={recurso.id} className={recurso.destacado ? "border-2 border-primary shadow-md" : "hover:shadow-md transition-all"}>
                                 <CardHeader className="pb-2">
                                   <div className="flex justify-between items-start">
                                     <CardTitle className="text-base font-medium">
                                       <div className="flex items-center">
-                                        {getIconeRecurso(recurso.tipo)}
+                                        <span className="text-accent mr-2">{getIconeRecurso(recurso.tipo)}</span>
                                         {recurso.titulo}
                                       </div>
                                     </CardTitle>
-                                    <Badge variant="outline">
+                                    <Badge variant={recurso.destacado ? "default" : "outline"}>
                                       {recurso.tipo}
                                     </Badge>
                                   </div>
