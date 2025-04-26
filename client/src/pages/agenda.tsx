@@ -249,6 +249,7 @@ const compromissoFormSchema = z.object({
   cliente_tipo: z.enum(["PF", "PJ"]).optional(),
   cliente_id: z.number().optional(),
   processo_id: z.number().optional(),
+  responsavel_id: z.number().optional(),
   local: z.string().optional(),
   prioridade: z.enum(["baixa", "media", "alta"]).default("media"),
   notas: z.string().optional(),
@@ -301,6 +302,11 @@ function CompromissoForm({
   
   const { data: advogados } = useQuery({
     queryKey: ["/api/referencias/advogados"],
+    enabled: true
+  });
+  
+  const { data: usuarios } = useQuery({
+    queryKey: ["/api/usuarios"],
     enabled: true
   });
   
@@ -627,34 +633,67 @@ function CompromissoForm({
                 </div>
               </div>
               
-              <FormField
-                control={form.control}
-                name="processo_id"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Processo Relacionado</FormLabel>
-                    <FormControl>
-                      <Select
-                        onValueChange={(value) => field.onChange(parseInt(value))}
-                        value={field.value?.toString()}
-                        disabled={!clienteIdSelecionado}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder={clienteIdSelecionado ? "Selecione o processo (opcional)" : "Selecione um cliente primeiro"} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {processosFiltrados?.map((processo: any) => (
-                            <SelectItem key={processo.id} value={processo.id.toString()}>
-                              {processo.numero_cnj || `Processo #${processo.id}`}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="processo_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Processo Relacionado</FormLabel>
+                      <FormControl>
+                        <Select
+                          onValueChange={(value) => field.onChange(parseInt(value))}
+                          value={field.value?.toString()}
+                          disabled={!clienteIdSelecionado}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder={clienteIdSelecionado ? "Selecione o processo (opcional)" : "Selecione um cliente primeiro"} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {processosFiltrados?.map((processo: any) => (
+                              <SelectItem key={processo.id} value={processo.id.toString()}>
+                                {processo.numero_cnj || `Processo #${processo.id}`}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={form.control}
+                  name="responsavel_id"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Usuário Responsável</FormLabel>
+                      <FormControl>
+                        <Select
+                          onValueChange={(value) => field.onChange(parseInt(value))}
+                          value={field.value?.toString()}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione o responsável" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {usuarios?.map((usuario: any) => (
+                              <SelectItem key={usuario.id} value={usuario.id.toString()}>
+                                {usuario.nome || usuario.username}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </FormControl>
+                      <FormDescription>
+                        Usuário responsável pelo compromisso
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
             </div>
             
             <FormField
