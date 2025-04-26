@@ -814,22 +814,53 @@ export default function AgendaPage() {
   const [filtroEvento, setFiltroEvento] = useState("todos");
   const [showCompromissoForm, setShowCompromissoForm] = useState(false);
   
+  // Consulta para buscar compromissos
+  const { data: todosCompromissos = [] } = useQuery<Compromisso[]>({
+    queryKey: ["/api/agenda/compromissos"],
+    enabled: true
+  });
+  
+  // Consulta para buscar clientes e processos para associar aos compromissos
+  const { data: clientesPF = [] } = useQuery<any[]>({
+    queryKey: ["/api/clientes/pf"],
+    enabled: true
+  });
+  
+  const { data: clientesPJ = [] } = useQuery<any[]>({
+    queryKey: ["/api/clientes/pj"],
+    enabled: true
+  });
+  
+  const { data: processos = [] } = useQuery<any[]>({
+    queryKey: ["/api/processos"],
+    enabled: true
+  });
+  
+  const { data: usuarios = [] } = useQuery<any[]>({
+    queryKey: ["/api/usuarios"],
+    enabled: true
+  });
+  
   // Filtra compromissos pela data selecionada
-  const compromissosDoDia = compromissos.filter(compromisso => {
+  const compromissosDoDia = todosCompromissos.filter((compromisso: Compromisso) => {
+    if (!compromisso.data) return false;
+    
     const dataCompromisso = new Date(compromisso.data);
     return (
       dataCompromisso.getDate() === date.getDate() &&
       dataCompromisso.getMonth() === date.getMonth() &&
       dataCompromisso.getFullYear() === date.getFullYear()
     );
-  }).filter(compromisso => {
+  }).filter((compromisso: Compromisso) => {
     if (filtroEvento === "todos") return true;
     return compromisso.tipo === filtroEvento;
   });
   
-  // Ordena pela hora
-  const compromissosOrdenados = [...compromissosDoDia].sort((a, b) => {
-    return new Date(a.data).getTime() - new Date(b.data).getTime();
+  // Ordena pela hora de início
+  const compromissosOrdenados = [...compromissosDoDia].sort((a: Compromisso, b: Compromisso) => {
+    const horaA = a.hora_inicio || "00:00";
+    const horaB = b.hora_inicio || "00:00";
+    return horaA.localeCompare(horaB);
   });
   
   // Formata para exibição
@@ -873,6 +904,7 @@ export default function AgendaPage() {
               dataInicial={date}
               onSuccess={() => {
                 // Recarregar compromissos após criação bem-sucedida
+                queryClient.invalidateQueries({ queryKey: ["/api/agenda/compromissos"] });
               }}
             />
           </DialogContent>
@@ -997,7 +1029,14 @@ export default function AgendaPage() {
                     {compromissosOrdenados.length > 0 ? (
                       <div className="divide-y">
                         {compromissosOrdenados.map((compromisso) => (
-                          <CompromissoItem key={compromisso.id} compromisso={compromisso} />
+                          <CompromissoItem 
+                            key={compromisso.id} 
+                            compromisso={compromisso}
+                            clientesPF={clientesPF}
+                            clientesPJ={clientesPJ}
+                            processos={processos}
+                            usuarios={usuarios}
+                          />
                         ))}
                       </div>
                     ) : (
@@ -1048,46 +1087,38 @@ export default function AgendaPage() {
                 </CardHeader>
                 
                 <CardContent className="pt-4">
-                  <div className="divide-y">
-                    <CompromissoItem 
-                      compromisso={{
-                        id: 1,
-                        titulo: "Prazo - Contestação",
-                        data: "2025-04-23T23:59:00",
-                        tipo: "prazo",
-                        cliente: "Tech Inovações Ltda",
-                        local: "Sistema do Tribunal",
-                        prioridade: "alta",
-                        notas: "Ultimo dia para protocolar"
-                      }}
-                    />
-                    
-                    <CompromissoItem 
-                      compromisso={{
-                        id: 2,
-                        titulo: "Prazo - Recurso",
-                        data: "2025-04-28T23:59:00",
-                        tipo: "prazo",
-                        cliente: "Maria Silva",
-                        local: "Sistema do Tribunal",
-                        prioridade: "alta",
-                        notas: "Prazo fatal - não prorrogável"
-                      }}
-                    />
-                    
-                    <CompromissoItem 
-                      compromisso={{
-                        id: 3,
-                        titulo: "Prazo - Impugnação",
-                        data: "2025-05-05T23:59:00",
-                        tipo: "prazo",
-                        cliente: "João Pereira",
-                        local: "Sistema do Tribunal",
-                        prioridade: "media",
-                        notas: "Verificar documentos adicionais"
-                      }}
-                    />
-                  </div>
+                  {todosCompromissos.filter((c: Compromisso) => c.tipo === "prazo").length > 0 ? (
+                    <div className="divide-y">
+                      {todosCompromissos
+                        .filter((c: Compromisso) => c.tipo === "prazo")
+                        .map((compromisso: Compromisso) => (
+                          <CompromissoItem 
+                            key={compromisso.id} 
+                            compromisso={compromisso} 
+                            clientesPF={clientesPF}
+                            clientesPJ={clientesPJ}
+                            processos={processos}
+                            usuarios={usuarios}
+                          />
+                        ))
+                      }
+                    </div>
+                  ) : (
+                    <div className="py-8 text-center">
+                      <Clock className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
+                      <p className="mt-2 text-muted-foreground">
+                        Nenhum prazo cadastrado
+                      </p>
+                      <Button 
+                        variant="outline" 
+                        className="mt-4"
+                        onClick={() => setShowCompromissoForm(true)}
+                      >
+                        <Plus className="mr-2 h-4 w-4" />
+                        Adicionar Prazo
+                      </Button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
@@ -1119,46 +1150,38 @@ export default function AgendaPage() {
                 </CardHeader>
                 
                 <CardContent className="pt-4">
-                  <div className="divide-y">
-                    <CompromissoItem 
-                      compromisso={{
-                        id: 1,
-                        titulo: "Audiência - Processo #12345",
-                        data: "2025-04-23T10:00:00",
-                        tipo: "audiencia",
-                        cliente: "Maria Silva",
-                        local: "Fórum Central - Sala 305",
-                        prioridade: "alta",
-                        notas: "Levar documentos originais e testemunhas"
-                      }}
-                    />
-                    
-                    <CompromissoItem 
-                      compromisso={{
-                        id: 2,
-                        titulo: "Depoimento - Processo #23456",
-                        data: "2025-04-25T15:00:00",
-                        tipo: "audiencia",
-                        cliente: "Ana Costa",
-                        local: "Fórum Trabalhista - Sala 103",
-                        prioridade: "alta",
-                        notas: "Preparar cliente para depoimento"
-                      }}
-                    />
-                    
-                    <CompromissoItem 
-                      compromisso={{
-                        id: 3,
-                        titulo: "Audiência de Conciliação",
-                        data: "2025-05-02T09:30:00",
-                        tipo: "audiencia",
-                        cliente: "Comércio Paulista Ltda",
-                        local: "CEJUSC - Sala 15",
-                        prioridade: "media",
-                        notas: "Possibilidade de acordo"
-                      }}
-                    />
-                  </div>
+                  {todosCompromissos.filter((c: Compromisso) => c.tipo === "audiencia").length > 0 ? (
+                    <div className="divide-y">
+                      {todosCompromissos
+                        .filter((c: Compromisso) => c.tipo === "audiencia")
+                        .map((compromisso: Compromisso) => (
+                          <CompromissoItem 
+                            key={compromisso.id} 
+                            compromisso={compromisso} 
+                            clientesPF={clientesPF}
+                            clientesPJ={clientesPJ}
+                            processos={processos}
+                            usuarios={usuarios}
+                          />
+                        ))
+                      }
+                    </div>
+                  ) : (
+                    <div className="py-8 text-center">
+                      <CalendarIcon className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
+                      <p className="mt-2 text-muted-foreground">
+                        Nenhuma audiência agendada
+                      </p>
+                      <Button 
+                        variant="outline" 
+                        className="mt-4"
+                        onClick={() => setShowCompromissoForm(true)}
+                      >
+                        <Plus className="mr-2 h-4 w-4" />
+                        Adicionar Audiência
+                      </Button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
@@ -1190,46 +1213,38 @@ export default function AgendaPage() {
                 </CardHeader>
                 
                 <CardContent className="pt-4">
-                  <div className="divide-y">
-                    <CompromissoItem 
-                      compromisso={{
-                        id: 1,
-                        titulo: "Reunião com cliente",
-                        data: "2025-04-23T14:30:00",
-                        tipo: "reuniao",
-                        cliente: "João Pereira",
-                        local: "Escritório - Sala de Reuniões",
-                        prioridade: "media",
-                        notas: "Discutir proposta de acordo"
-                      }}
-                    />
-                    
-                    <CompromissoItem 
-                      compromisso={{
-                        id: 2,
-                        titulo: "Reunião da equipe",
-                        data: "2025-04-24T09:00:00",
-                        tipo: "reuniao",
-                        cliente: "Interno",
-                        local: "Escritório - Sala de Reuniões",
-                        prioridade: "media",
-                        notas: "Planejamento semanal"
-                      }}
-                    />
-                    
-                    <CompromissoItem 
-                      compromisso={{
-                        id: 3,
-                        titulo: "Assessoria jurídica",
-                        data: "2025-04-26T11:00:00",
-                        tipo: "reuniao",
-                        cliente: "Tech Inovações Ltda",
-                        local: "Sala Virtual - Teams",
-                        prioridade: "baixa",
-                        notas: "Revisão de contratos"
-                      }}
-                    />
-                  </div>
+                  {todosCompromissos.filter((c: Compromisso) => c.tipo === "reuniao").length > 0 ? (
+                    <div className="divide-y">
+                      {todosCompromissos
+                        .filter((c: Compromisso) => c.tipo === "reuniao")
+                        .map((compromisso: Compromisso) => (
+                          <CompromissoItem 
+                            key={compromisso.id} 
+                            compromisso={compromisso} 
+                            clientesPF={clientesPF}
+                            clientesPJ={clientesPJ}
+                            processos={processos}
+                            usuarios={usuarios}
+                          />
+                        ))
+                      }
+                    </div>
+                  ) : (
+                    <div className="py-8 text-center">
+                      <Users className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
+                      <p className="mt-2 text-muted-foreground">
+                        Nenhuma reunião agendada
+                      </p>
+                      <Button 
+                        variant="outline" 
+                        className="mt-4"
+                        onClick={() => setShowCompromissoForm(true)}
+                      >
+                        <Plus className="mr-2 h-4 w-4" />
+                        Adicionar Reunião
+                      </Button>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
