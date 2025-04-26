@@ -120,7 +120,7 @@ export default function RecursoDetalhes() {
   if (error || !recurso) {
     return (
       <Layout>
-        <div className="container mx-auto py-4">
+        <div className="h-full w-full px-6 py-6">
           <Card>
             <CardHeader>
               <CardTitle>Erro</CardTitle>
