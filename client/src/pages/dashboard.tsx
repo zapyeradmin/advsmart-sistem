@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
+import { useQuery } from "@tanstack/react-query";
 import { Sidebar } from "@/components/ui/sidebar";
 import { StatCard } from "@/components/ui/stat-card";
 import { Button } from "@/components/ui/button";
@@ -19,13 +20,17 @@ import {
   MoreVertical,
   ChevronRight,
   Calendar,
-  PieChart
+  PieChart,
+  Loader2
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { Link } from "wouter";
 
-// Sample data for charts (will be replaced with real data in Phase 2)
+// Dados financeiros para simulação (mantido porque ainda não temos dados financeiros mensais)
 const financialData = [
   { month: "Jan", receitas: 68000, despesas: 38000 },
   { month: "Fev", receitas: 72000, despesas: 42000 },
@@ -41,15 +46,23 @@ const financialData = [
   { month: "Dez", receitas: 125000, despesas: 72000 }
 ];
 
-const statusProcessos = [
-  { name: "Em andamento", value: 64 },
-  { name: "Aguardando", value: 41 },
-  { name: "Em arquivo", value: 28 },
-  { name: "Urgentes", value: 19 }
-];
-
 export default function Dashboard() {
   const { user } = useAuth();
+  
+  // Buscar estatísticas do dashboard
+  const { data: estatisticas, isLoading } = useQuery({
+    queryKey: ["/api/dashboard/estatisticas"],
+  });
+  
+  // Formatar valores financeiros
+  const formatarValor = (valor: number) => {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(valor);
+  };
 
   return (
     <div className="flex h-screen overflow-hidden">

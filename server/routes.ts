@@ -3784,6 +3784,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Rota para obter estatísticas do dashboard
+  app.get("/api/dashboard/estatisticas", async (_req, res) => {
+    try {
+      // Clientes ativos (soma de PF e PJ)
+      const [{ count: totalClientesPF }] = await db
+        .select({ count: sql`COUNT(*)` })
+        .from(clientesPF);
+        
+      const [{ count: totalClientesPJ }] = await db
+        .select({ count: sql`COUNT(*)` })
+        .from(clientesPJ);
+        
+      const totalClientes = Number(totalClientesPF) + Number(totalClientesPJ);
+      
+      // Processos ativos
+      const [{ count: totalProcessos }] = await db
+        .select({ count: sql`COUNT(*)` })
+        .from(processos);
+        
+      // Processos por status (usando sql genérico, já que não temos o campo situacao explicitamente)
+      const processosStatus = await db
+        .execute(sql`
+          SELECT status, COUNT(*) as count 
+          FROM processos 
+          GROUP BY status
+        `);
+      
+      // Calcular estatísticas para pagamentos
+      const pagamentos = await db
+        .select()
+        .from(parcelasPagamento);
+        
+      const pagamentosAtrasados = pagamentos.filter(p => 
+        p.situacao === "Em atraso" || p.situacao === "Super Atrasada"
+      );
+      
+      const pagamentosPendentes = pagamentos.filter(p => 
+        p.situacao === "Em dia" || p.situacao === "Próxima do Pagamento" || p.situacao === "Vence Hoje"
+      );
+      
+      // Soma dos valores
+      const totalPagamentosPendentes = pagamentosPendentes.reduce((acc, p) => {
+        const valor = parseFloat(p.valor_parcela.replace("R$", "").replace(".", "").replace(",", ".").trim());
+        return acc + (isNaN(valor) ? 0 : valor);
+      }, 0);
+      
+      const totalPagamentosAtrasados = pagamentosAtrasados.reduce((acc, p) => {
+        const valor = parseFloat(p.valor_parcela.replace("R$", "").replace(".", "").replace(",", ".").trim());
+        return acc + (isNaN(valor) ? 0 : valor);
+      }, 0);
+      
+      // Compromissos próximos
+      const hoje = new Date();
+      const data7dias = new Date(hoje);
+      data7dias.setDate(hoje.getDate() + 7);
+      
+      const proximosCompromissos = await db
+        .select()
+        .from(compromissos)
+        .where(
+          sql`${compromissos.data} >= ${hoje.toISOString()} AND
+              ${compromissos.data} <= ${data7dias.toISOString()} AND
+              ${compromissos.status} = 'pendente'`
+        )
+        .orderBy(compromissos.data, compromissos.hora_inicio);
+        
+      // Retornar os dados
+      res.status(200).json({
+        clientes: {
+          total: totalClientes,
+          pf: Number(totalClientesPF),
+          pj: Number(totalClientesPJ)
+        },
+        processos: {
+          total: Number(totalProcessos),
+          status: processosStatus.map(s => ({
+            name: s.status,
+            value: Number(s.count)
+          }))
+        },
+        financeiro: {
+          pagamentosPendentes: totalPagamentosPendentes,
+          pagamentosAtrasados: totalPagamentosAtrasados
+        },
+        agenda: {
+          proximosCompromissos: proximosCompromissos
+        }
+      });
+    } catch (error) {
+      console.error("Erro ao obter estatísticas do dashboard:", error);
+      res.status(500).json({ error: "Erro ao obter estatísticas do dashboard." });
+    }
+  });
+  
   // Atualizar parcialmente um compromisso (status, etc)
   app.patch("/api/agenda/compromissos/:id", async (req, res) => {
     try {
