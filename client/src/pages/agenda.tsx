@@ -1435,6 +1435,7 @@ export default function AgendaPage() {
   const [activeTab, setActiveTab] = useState("calendario");
   const [showCompromissoForm, setShowCompromissoForm] = useState(false);
   const [filtroEvento, setFiltroEvento] = useState("todos");
+  const [filtroFinalizados, setFiltroFinalizados] = useState("todos");
   
   // Buscar todos os compromissos
   const { data: todosCompromissos = [] } = useQuery({
@@ -1802,10 +1803,10 @@ export default function AgendaPage() {
                 </CardHeader>
                 
                 <CardContent className="pt-4">
-                  {todosCompromissos.filter((c: Compromisso) => c.tipo === "audiencia").length > 0 ? (
+                  {todosCompromissos.filter((c: Compromisso) => c.tipo === "audiencia" && c.status !== "concluido").length > 0 ? (
                     <div className="divide-y">
                       {todosCompromissos
-                        .filter((c: Compromisso) => c.tipo === "audiencia")
+                        .filter((c: Compromisso) => c.tipo === "audiencia" && c.status !== "concluido")
                         .map((compromisso: Compromisso) => (
                           <CompromissoItem 
                             key={compromisso.id} 
@@ -1867,10 +1868,10 @@ export default function AgendaPage() {
                 </CardHeader>
                 
                 <CardContent className="pt-4">
-                  {todosCompromissos.filter((c: Compromisso) => c.tipo === "reuniao").length > 0 ? (
+                  {todosCompromissos.filter((c: Compromisso) => c.tipo === "reuniao" && c.status !== "concluido").length > 0 ? (
                     <div className="divide-y">
                       {todosCompromissos
-                        .filter((c: Compromisso) => c.tipo === "reuniao")
+                        .filter((c: Compromisso) => c.tipo === "reuniao" && c.status !== "concluido")
                         .map((compromisso: Compromisso) => (
                           <CompromissoItem 
                             key={compromisso.id} 
@@ -1932,10 +1933,10 @@ export default function AgendaPage() {
                 </CardHeader>
                 
                 <CardContent className="pt-4">
-                  {todosCompromissos.filter((c: Compromisso) => c.tipo === "evento").length > 0 ? (
+                  {todosCompromissos.filter((c: Compromisso) => c.tipo === "evento" && c.status !== "concluido").length > 0 ? (
                     <div className="divide-y">
                       {todosCompromissos
-                        .filter((c: Compromisso) => c.tipo === "evento")
+                        .filter((c: Compromisso) => c.tipo === "evento" && c.status !== "concluido")
                         .map((compromisso: Compromisso) => (
                           <CompromissoItem 
                             key={compromisso.id} 
@@ -1964,6 +1965,67 @@ export default function AgendaPage() {
                         <Plus className="mr-2 h-4 w-4" />
                         Adicionar Evento
                       </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+            
+            {/* Finalizados Content */}
+            <TabsContent value="finalizados" className="mt-6">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <CardTitle className="text-lg font-sans">Compromissos Finalizados</CardTitle>
+                  <div className="flex items-center gap-2">
+                    <div className="relative max-w-[200px]">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input 
+                        type="text" 
+                        placeholder="Buscar finalizados..." 
+                        className="pl-10"
+                      />
+                    </div>
+                    <Select
+                      value={filtroFinalizados}
+                      onValueChange={setFiltroFinalizados}
+                    >
+                      <SelectTrigger className="w-[180px]">
+                        <SelectValue placeholder="Todos os tipos" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="todos">Todos os tipos</SelectItem>
+                        <SelectItem value="prazo">Prazos</SelectItem>
+                        <SelectItem value="audiencia">Audiências</SelectItem>
+                        <SelectItem value="reuniao">Reuniões</SelectItem>
+                        <SelectItem value="evento">Eventos</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </CardHeader>
+                
+                <CardContent className="pt-4">
+                  {todosCompromissos.filter((c: Compromisso) => c.status === "concluido").length > 0 ? (
+                    <div className="divide-y">
+                      {todosCompromissos
+                        .filter((c: Compromisso) => c.status === "concluido")
+                        .map((compromisso: Compromisso) => (
+                          <CompromissoItem 
+                            key={compromisso.id} 
+                            compromisso={compromisso} 
+                            clientesPF={clientesPF}
+                            clientesPJ={clientesPJ}
+                            processos={processos}
+                            usuarios={usuarios}
+                          />
+                        ))
+                      }
+                    </div>
+                  ) : (
+                    <div className="py-8 text-center">
+                      <CheckCircle2 className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
+                      <p className="mt-2 text-muted-foreground">
+                        Nenhum compromisso finalizado
+                      </p>
                     </div>
                   )}
                 </CardContent>
