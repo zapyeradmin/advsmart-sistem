@@ -81,7 +81,7 @@ export function MobileSidebar() {
               <Menu className="h-5 w-5" />
             </Button>
             <div>
-              <h1 className="font-sans font-bold">Advocacia JurídTech</h1>
+              <h1 className="font-sans font-bold">ADVSMART IA</h1>
             </div>
           </div>
           <div className="flex items-center space-x-4">
@@ -116,7 +116,7 @@ export function MobileSidebar() {
               <Briefcase className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="font-sans font-bold text-lg">Advocacia JurídTech</h1>
+              <h1 className="font-sans font-bold text-lg">ADVSMART IA</h1>
               <p className="text-xs text-muted-foreground">Sistema de Gestão</p>
             </div>
           </div>
@@ -327,7 +327,7 @@ export function Sidebar() {
               <Briefcase className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="font-sans font-bold text-lg">Advocacia JurídTech</h1>
+              <h1 className="font-sans font-bold text-lg">ADVSMART IA</h1>
               <p className="text-xs text-muted-foreground">Sistema de Gestão</p>
             </div>
           </div>

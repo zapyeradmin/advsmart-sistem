@@ -246,7 +246,7 @@ const ConfiguracoesPage: React.FC = () => {
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="space-y-1">
-                    <h3 className="font-medium">Sistema de Gestão de Escritório de Advocacia</h3>
+                    <h3 className="font-medium">ADVSMART IA - Sistema de Gestão de Escritório de Advocacia</h3>
                     <p className="text-sm text-muted-foreground">Versão 1.0.0</p>
                   </div>
                   
