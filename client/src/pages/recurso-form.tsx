@@ -285,7 +285,7 @@ export default function RecursoForm() {
                           <FormControl>
                             <Textarea 
                               placeholder="# Título do conteúdo&#10;&#10;Descrição completa usando **Markdown**" 
-                              className="min-h-[200px] font-mono" 
+                              className="min-h-[calc(100vh-600px)] font-mono h-[calc(100vh-600px)]" 
                               {...field} 
                             />
                           </FormControl>
