@@ -2004,10 +2004,22 @@ export default function AgendaPage() {
                 </CardHeader>
                 
                 <CardContent className="pt-4">
-                  {todosCompromissos.filter((c: Compromisso) => c.status === "concluido").length > 0 ? (
+                  {todosCompromissos.filter((c: Compromisso) => {
+                    // Filtro básico: mostrar apenas compromissos concluídos
+                    const estaConcluido = c.status === "concluido";
+                    
+                    // Aplicar filtro por tipo se não for "todos"
+                    const passaFiltroTipo = filtroFinalizados === "todos" || c.tipo === filtroFinalizados;
+                    
+                    return estaConcluido && passaFiltroTipo;
+                  }).length > 0 ? (
                     <div className="divide-y">
                       {todosCompromissos
-                        .filter((c: Compromisso) => c.status === "concluido")
+                        .filter((c: Compromisso) => {
+                          const estaConcluido = c.status === "concluido";
+                          const passaFiltroTipo = filtroFinalizados === "todos" || c.tipo === filtroFinalizados;
+                          return estaConcluido && passaFiltroTipo;
+                        })
                         .map((compromisso: Compromisso) => (
                           <CompromissoItem 
                             key={compromisso.id} 
@@ -2024,7 +2036,11 @@ export default function AgendaPage() {
                     <div className="py-8 text-center">
                       <CheckCircle2 className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
                       <p className="mt-2 text-muted-foreground">
-                        Nenhum compromisso finalizado
+                        {filtroFinalizados === "todos"
+                          ? "Nenhum compromisso finalizado"
+                          : `Nenhum ${filtroFinalizados === "prazo" ? "prazo" : 
+                               filtroFinalizados === "audiencia" ? "audiência" : 
+                               filtroFinalizados === "reuniao" ? "reunião" : "evento"} finalizado`}
                       </p>
                     </div>
                   )}
