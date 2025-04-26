@@ -173,8 +173,10 @@ function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], proces
   return (
     <div className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div className="flex items-start gap-4">
-        <div className="h-12 w-12 flex-shrink-0 rounded-full bg-secondary flex items-center justify-center">
+        <div className="h-auto w-auto px-3 py-2 flex-shrink-0 rounded-md bg-secondary flex flex-col items-center justify-center">
+          <span className="text-sm font-medium">{format(new Date(compromisso.data), "dd/MM/yyyy")}</span>
           <span className="text-lg font-medium">{hora}</span>
+          {compromisso.hora_fim && <span className="text-xs text-muted-foreground">até {compromisso.hora_fim}</span>}
         </div>
         
         <div>
