@@ -565,7 +565,12 @@ function CompromissoForm({
                         <FormItem className="col-span-2">
                           <FormControl>
                             <Select
-                              onValueChange={(value) => field.onChange(parseInt(value))}
+                              onValueChange={(value) => {
+                                const clienteId = parseInt(value);
+                                field.onChange(clienteId);
+                                setClienteIdSelecionado(clienteId);
+                                form.setValue("processo_id", undefined);
+                              }}
                               value={field.value?.toString()}
                             >
                               <SelectTrigger>
@@ -594,7 +599,12 @@ function CompromissoForm({
                         <FormItem className="col-span-2">
                           <FormControl>
                             <Select
-                              onValueChange={(value) => field.onChange(parseInt(value))}
+                              onValueChange={(value) => {
+                                const clienteId = parseInt(value);
+                                field.onChange(clienteId);
+                                setClienteIdSelecionado(clienteId);
+                                form.setValue("processo_id", undefined);
+                              }}
                               value={field.value?.toString()}
                             >
                               <SelectTrigger>
@@ -627,12 +637,13 @@ function CompromissoForm({
                       <Select
                         onValueChange={(value) => field.onChange(parseInt(value))}
                         value={field.value?.toString()}
+                        disabled={!clienteIdSelecionado}
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder="Selecione o processo (opcional)" />
+                          <SelectValue placeholder={clienteIdSelecionado ? "Selecione o processo (opcional)" : "Selecione um cliente primeiro"} />
                         </SelectTrigger>
                         <SelectContent>
-                          {processos?.map((processo: any) => (
+                          {processosFiltrados?.map((processo: any) => (
                             <SelectItem key={processo.id} value={processo.id.toString()}>
                               {processo.numero_cnj || `Processo #${processo.id}`}
                             </SelectItem>
