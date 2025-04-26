@@ -3,11 +3,15 @@ import {
   faturamentos, pagamentos, formaPagamento, opcaoBancariaRecebimento, destino,
   conversasIA, permissoesUsuario, categoriasRecursosLegais, recursosLegais, 
   recursosRecomendados, termosBusca, tarefas, descricoesTarefas, atribuicoesTarefas,
+  fluxogramaRecursos, fluxogramaNos, fluxogramaArestas, fluxogramaRespostas,
   type User, type InsertUser, type ClientePF, type ClientePJ, type Processo, 
   type Andamento, type TipoAndamento, type InsertAndamento, type Faturamento, type Pagamento,
   type ConversaIA, type CategoriaRecursoLegal, type RecursoLegal, type RecursoRecomendado,
   type Tarefa, type InsertTarefa, type DescricaoTarefa, type InsertDescricaoTarefa,
-  type AtribuicaoTarefa, type InsertAtribuicaoTarefa
+  type AtribuicaoTarefa, type InsertAtribuicaoTarefa, type FluxogramaRecurso, type FluxogramaNos,
+  type FluxogramaAresta, type FluxogramaResposta, insertFluxogramaSchema as InsertFluxograma,
+  insertFluxogramaNoSchema as InsertFluxogramaNo, insertFluxogramaArestaSchema as InsertFluxogramaAresta,
+  insertFluxogramaRespostaSchema as InsertFluxogramaResposta
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, isNull, isNotNull, desc, or, asc, sql } from "drizzle-orm";
