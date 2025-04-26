@@ -264,7 +264,9 @@ function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], proces
         const response = await apiRequest(
           "PATCH", 
           `/api/agenda/compromissos/${compromisso.id}/confirmar`,
-          {}
+          {
+            status: "concluido" // Movido para "Finalizados" ao confirmar
+          }
         );
         
         // Verifica se a resposta é válida antes de fazer o parse
@@ -283,7 +285,7 @@ function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], proces
     onSuccess: () => {
       toast({
         title: "Compromisso confirmado",
-        description: "O compromisso foi confirmado com sucesso.",
+        description: "O compromisso foi confirmado e movido para 'Finalizados'.",
       });
       queryClient.invalidateQueries({ queryKey: ["/api/agenda/compromissos"] });
     },
@@ -1545,6 +1547,10 @@ export default function AgendaPage() {
               <TabsTrigger value="audiencias">Audiências</TabsTrigger>
               <TabsTrigger value="reunioes">Reuniões</TabsTrigger>
               <TabsTrigger value="eventos">Eventos Gerais</TabsTrigger>
+              <TabsTrigger value="finalizados">
+                <CheckCircle2 className="h-4 w-4 mr-2" />
+                Finalizados
+              </TabsTrigger>
             </TabsList>
             
             {/* Calendario Content */}
@@ -1731,10 +1737,10 @@ export default function AgendaPage() {
                 </CardHeader>
                 
                 <CardContent className="pt-4">
-                  {todosCompromissos.filter((c: Compromisso) => c.tipo === "prazo").length > 0 ? (
+                  {todosCompromissos.filter((c: Compromisso) => c.tipo === "prazo" && c.status !== "concluido").length > 0 ? (
                     <div className="divide-y">
                       {todosCompromissos
-                        .filter((c: Compromisso) => c.tipo === "prazo")
+                        .filter((c: Compromisso) => c.tipo === "prazo" && c.status !== "concluido")
                         .map((compromisso: Compromisso) => (
                           <CompromissoItem 
                             key={compromisso.id} 
