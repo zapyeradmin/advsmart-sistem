@@ -455,16 +455,17 @@ export type Processo = ProcessoBase & {
 
 // Enumeração para status de tarefa
 export const statusTarefaEnum = pgEnum('status_tarefa', [
-  'Super Urgente',
-  'Urgente', 
-  'Moderado', 
-  'Leve'
+  'super_urgente',
+  'urgente', 
+  'moderado', 
+  'leve',
+  'tarefa_finalizada'
 ]);
 
 // Enumeração para o tipo de tarefa
 export const tipoTarefaEnum = pgEnum('tipo_tarefa', [
-  'Individual',
-  'Equipe'
+  'individual',
+  'equipe'
 ]);
 
 // Tabela de tarefas

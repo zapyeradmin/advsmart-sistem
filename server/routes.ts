@@ -2490,10 +2490,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Esquema para validação de tarefas
   const tarefaSchema = z.object({
     titulo: z.string().min(3, "O título deve ter pelo menos 3 caracteres"),
-    tipo_tarefa: z.enum(["Individual", "Equipe"], {
+    tipo_tarefa: z.enum(["individual", "equipe"], {
       errorMap: () => ({ message: "Tipo de tarefa inválido" })
     }),
-    status: z.enum(["Super Urgente", "Urgente", "Moderado", "Leve"], {
+    status: z.enum(["super_urgente", "urgente", "moderado", "leve", "tarefa_finalizada"], {
       errorMap: () => ({ message: "Status inválido" })
     }),
     processo_id: z.number().nullable().optional(),
