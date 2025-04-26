@@ -2992,9 +2992,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Se algum nó foi alterado, verificar se pertence ao mesmo fluxograma
-      if (validacao.data.no_origem_id || validacao.data.no_destino_id) {
-        const noOrigemId = validacao.data.no_origem_id || aresta.no_origem_id;
-        const noDestinoId = validacao.data.no_destino_id || aresta.no_destino_id;
+      if (validacao.data.origem_id || validacao.data.destino_id) {
+        const noOrigemId = validacao.data.origem_id || aresta.origem_id;
+        const noDestinoId = validacao.data.destino_id || aresta.destino_id;
         
         const noOrigem = await storage.getNoFluxograma(noOrigemId);
         const noDestino = await storage.getNoFluxograma(noDestinoId);

@@ -1758,8 +1758,7 @@ export class DatabaseStorage implements IStorage {
       const arestas = await db
         .select()
         .from(fluxogramaArestas)
-        .where(eq(fluxogramaArestas.fluxograma_id, fluxogramaId))
-        .orderBy(fluxogramaArestas.ordem);
+        .where(eq(fluxogramaArestas.fluxograma_id, fluxogramaId));
       
       return arestas;
     } catch (error) {

@@ -691,12 +691,10 @@ export const fluxogramaNos = pgTable("fluxograma_nos", {
 export const fluxogramaArestas = pgTable("fluxograma_arestas", {
   id: serial("id").primaryKey(),
   fluxograma_id: integer("fluxograma_id").notNull().references(() => fluxogramaRecursos.id, { onDelete: 'cascade' }),
-  no_origem_id: integer("no_origem_id").notNull().references(() => fluxogramaNos.id, { onDelete: 'cascade' }),
-  no_destino_id: integer("no_destino_id").notNull().references(() => fluxogramaNos.id, { onDelete: 'cascade' }),
-  texto: varchar("texto", { length: 255 }),
-  condicao: text("condicao"),
-  ordem: integer("ordem").default(0),
-  cor: varchar("cor", { length: 20 }).default("#2c3e50"),
+  origem_id: integer("origem_id").notNull().references(() => fluxogramaNos.id, { onDelete: 'cascade' }),
+  destino_id: integer("destino_id").notNull().references(() => fluxogramaNos.id, { onDelete: 'cascade' }),
+  label: varchar("label", { length: 255 }),
+  cor: varchar("cor", { length: 20 }).default("#666666"),
   criado_em: timestamp("criado_em").defaultNow().notNull(),
   atualizado_em: timestamp("atualizado_em"),
 });
@@ -740,12 +738,12 @@ export const fluxogramaArestasRelations = relations(fluxogramaArestas, ({ one })
     references: [fluxogramaRecursos.id],
   }),
   noOrigem: one(fluxogramaNos, {
-    fields: [fluxogramaArestas.no_origem_id],
+    fields: [fluxogramaArestas.origem_id],
     references: [fluxogramaNos.id],
     relationName: "no_origem",
   }),
   noDestino: one(fluxogramaNos, {
-    fields: [fluxogramaArestas.no_destino_id],
+    fields: [fluxogramaArestas.destino_id],
     references: [fluxogramaNos.id],
     relationName: "no_destino",
   }),
