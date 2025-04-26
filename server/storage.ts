@@ -1578,6 +1578,320 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  // Métodos para o Fluxograma Interativo de Recomendação
+  
+  // Obter lista de fluxogramas
+  async getFluxogramas(limit: number = 20, offset: number = 0): Promise<FluxogramaRecurso[]> {
+    try {
+      const fluxogramas = await db
+        .select()
+        .from(fluxogramaRecursos)
+        .where(eq(fluxogramaRecursos.ativo, true))
+        .orderBy(desc(fluxogramaRecursos.criado_em))
+        .limit(limit)
+        .offset(offset);
+      
+      return fluxogramas;
+    } catch (error) {
+      console.error("Erro ao buscar fluxogramas:", error);
+      return [];
+    }
+  }
+  
+  // Obter um fluxograma específico
+  async getFluxograma(id: number): Promise<FluxogramaRecurso | undefined> {
+    try {
+      const [fluxograma] = await db
+        .select()
+        .from(fluxogramaRecursos)
+        .where(eq(fluxogramaRecursos.id, id))
+        .limit(1);
+      
+      return fluxograma;
+    } catch (error) {
+      console.error(`Erro ao buscar fluxograma ID ${id}:`, error);
+      return undefined;
+    }
+  }
+  
+  // Criar um novo fluxograma
+  async criarFluxograma(dados: InsertFluxograma): Promise<FluxogramaRecurso | undefined> {
+    try {
+      const [fluxograma] = await db
+        .insert(fluxogramaRecursos)
+        .values({
+          ...dados,
+          criado_em: new Date(),
+        })
+        .returning();
+      
+      return fluxograma;
+    } catch (error) {
+      console.error("Erro ao criar fluxograma:", error);
+      return undefined;
+    }
+  }
+  
+  // Atualizar um fluxograma
+  async atualizarFluxograma(id: number, dados: Partial<InsertFluxograma>): Promise<FluxogramaRecurso | undefined> {
+    try {
+      const [fluxograma] = await db
+        .update(fluxogramaRecursos)
+        .set({
+          ...dados,
+          atualizado_em: new Date(),
+        })
+        .where(eq(fluxogramaRecursos.id, id))
+        .returning();
+      
+      return fluxograma;
+    } catch (error) {
+      console.error(`Erro ao atualizar fluxograma ID ${id}:`, error);
+      return undefined;
+    }
+  }
+  
+  // Excluir um fluxograma
+  async excluirFluxograma(id: number): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(fluxogramaRecursos)
+        .where(eq(fluxogramaRecursos.id, id));
+      
+      return true;
+    } catch (error) {
+      console.error(`Erro ao excluir fluxograma ID ${id}:`, error);
+      return false;
+    }
+  }
+  
+  // Obter nós de um fluxograma
+  async getNosFluxograma(fluxogramaId: number): Promise<FluxogramaNos[]> {
+    try {
+      const nos = await db
+        .select()
+        .from(fluxogramaNos)
+        .where(eq(fluxogramaNos.fluxograma_id, fluxogramaId))
+        .orderBy(fluxogramaNos.ordem);
+      
+      return nos;
+    } catch (error) {
+      console.error(`Erro ao buscar nós do fluxograma ID ${fluxogramaId}:`, error);
+      return [];
+    }
+  }
+  
+  // Obter um nó específico
+  async getNoFluxograma(id: number): Promise<FluxogramaNos | undefined> {
+    try {
+      const [no] = await db
+        .select()
+        .from(fluxogramaNos)
+        .where(eq(fluxogramaNos.id, id))
+        .limit(1);
+      
+      return no;
+    } catch (error) {
+      console.error(`Erro ao buscar nó ID ${id}:`, error);
+      return undefined;
+    }
+  }
+  
+  // Criar um nó no fluxograma
+  async criarNoFluxograma(dados: InsertFluxogramaNo): Promise<FluxogramaNos | undefined> {
+    try {
+      const [no] = await db
+        .insert(fluxogramaNos)
+        .values({
+          ...dados,
+          criado_em: new Date(),
+        })
+        .returning();
+      
+      return no;
+    } catch (error) {
+      console.error("Erro ao criar nó no fluxograma:", error);
+      return undefined;
+    }
+  }
+  
+  // Atualizar um nó
+  async atualizarNoFluxograma(id: number, dados: Partial<InsertFluxogramaNo>): Promise<FluxogramaNos | undefined> {
+    try {
+      const [no] = await db
+        .update(fluxogramaNos)
+        .set({
+          ...dados,
+          atualizado_em: new Date(),
+        })
+        .where(eq(fluxogramaNos.id, id))
+        .returning();
+      
+      return no;
+    } catch (error) {
+      console.error(`Erro ao atualizar nó ID ${id}:`, error);
+      return undefined;
+    }
+  }
+  
+  // Excluir um nó
+  async excluirNoFluxograma(id: number): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(fluxogramaNos)
+        .where(eq(fluxogramaNos.id, id));
+      
+      return true;
+    } catch (error) {
+      console.error(`Erro ao excluir nó ID ${id}:`, error);
+      return false;
+    }
+  }
+  
+  // Obter arestas de um fluxograma
+  async getArestasFluxograma(fluxogramaId: number): Promise<FluxogramaAresta[]> {
+    try {
+      const arestas = await db
+        .select()
+        .from(fluxogramaArestas)
+        .where(eq(fluxogramaArestas.fluxograma_id, fluxogramaId))
+        .orderBy(fluxogramaArestas.ordem);
+      
+      return arestas;
+    } catch (error) {
+      console.error(`Erro ao buscar arestas do fluxograma ID ${fluxogramaId}:`, error);
+      return [];
+    }
+  }
+  
+  // Obter uma aresta específica
+  async getArestaFluxograma(id: number): Promise<FluxogramaAresta | undefined> {
+    try {
+      const [aresta] = await db
+        .select()
+        .from(fluxogramaArestas)
+        .where(eq(fluxogramaArestas.id, id))
+        .limit(1);
+      
+      return aresta;
+    } catch (error) {
+      console.error(`Erro ao buscar aresta ID ${id}:`, error);
+      return undefined;
+    }
+  }
+  
+  // Criar uma aresta no fluxograma
+  async criarArestaFluxograma(dados: InsertFluxogramaAresta): Promise<FluxogramaAresta | undefined> {
+    try {
+      const [aresta] = await db
+        .insert(fluxogramaArestas)
+        .values({
+          ...dados,
+          criado_em: new Date(),
+        })
+        .returning();
+      
+      return aresta;
+    } catch (error) {
+      console.error("Erro ao criar aresta no fluxograma:", error);
+      return undefined;
+    }
+  }
+  
+  // Atualizar uma aresta
+  async atualizarArestaFluxograma(id: number, dados: Partial<InsertFluxogramaAresta>): Promise<FluxogramaAresta | undefined> {
+    try {
+      const [aresta] = await db
+        .update(fluxogramaArestas)
+        .set({
+          ...dados,
+          atualizado_em: new Date(),
+        })
+        .where(eq(fluxogramaArestas.id, id))
+        .returning();
+      
+      return aresta;
+    } catch (error) {
+      console.error(`Erro ao atualizar aresta ID ${id}:`, error);
+      return undefined;
+    }
+  }
+  
+  // Excluir uma aresta
+  async excluirArestaFluxograma(id: number): Promise<boolean> {
+    try {
+      const result = await db
+        .delete(fluxogramaArestas)
+        .where(eq(fluxogramaArestas.id, id));
+      
+      return true;
+    } catch (error) {
+      console.error(`Erro ao excluir aresta ID ${id}:`, error);
+      return false;
+    }
+  }
+  
+  // Registrar uma resposta de fluxograma
+  async registrarRespostaFluxograma(dados: InsertFluxogramaResposta): Promise<FluxogramaResposta | undefined> {
+    try {
+      const [resposta] = await db
+        .insert(fluxogramaRespostas)
+        .values({
+          ...dados,
+          criado_em: new Date(),
+        })
+        .returning();
+      
+      return resposta;
+    } catch (error) {
+      console.error("Erro ao registrar resposta do fluxograma:", error);
+      return undefined;
+    }
+  }
+  
+  // Obter respostas de um usuário para um fluxograma
+  async getRespostasUsuarioFluxograma(fluxogramaId: number, usuarioId: number): Promise<FluxogramaResposta[]> {
+    try {
+      const respostas = await db
+        .select()
+        .from(fluxogramaRespostas)
+        .where(
+          and(
+            eq(fluxogramaRespostas.fluxograma_id, fluxogramaId),
+            eq(fluxogramaRespostas.usuario_id, usuarioId)
+          )
+        )
+        .orderBy(desc(fluxogramaRespostas.criado_em));
+      
+      return respostas;
+    } catch (error) {
+      console.error(`Erro ao buscar respostas do usuário ID ${usuarioId} para o fluxograma ID ${fluxogramaId}:`, error);
+      return [];
+    }
+  }
+  
+  // Obter fluxograma completo com nós e arestas
+  async getFluxogramaCompleto(id: number): Promise<{ fluxograma: FluxogramaRecurso, nos: FluxogramaNos[], arestas: FluxogramaAresta[] } | undefined> {
+    try {
+      const fluxograma = await this.getFluxograma(id);
+      if (!fluxograma) {
+        return undefined;
+      }
+      
+      const nos = await this.getNosFluxograma(id);
+      const arestas = await this.getArestasFluxograma(id);
+      
+      return {
+        fluxograma,
+        nos,
+        arestas
+      };
+    } catch (error) {
+      console.error(`Erro ao buscar fluxograma completo ID ${id}:`, error);
+      return undefined;
+    }
+  }
+
   // Métodos para Recomendações baseadas em IA
   async gerarRecomendacoesPorContexto(texto: string, usuarioId: number, quantidade: number = 3): Promise<RecursoRecomendado[]> {
     try {

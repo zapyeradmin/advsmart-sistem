@@ -2486,6 +2486,660 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   //=========================================
+  // Rotas para Fluxograma Interativo de Recomendação
+  //=========================================
+  
+  // Obter lista de fluxogramas
+  app.get("/api/fluxogramas", async (req, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : 20;
+      const offset = req.query.offset ? parseInt(req.query.offset as string) : 0;
+      
+      const fluxogramas = await storage.getFluxogramas(limit, offset);
+      res.status(200).json(fluxogramas);
+    } catch (error) {
+      console.error("Erro ao buscar fluxogramas:", error);
+      res.status(500).json({ error: "Erro ao buscar fluxogramas." });
+    }
+  });
+  
+  // Obter um fluxograma específico
+  app.get("/api/fluxogramas/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      const fluxograma = await storage.getFluxograma(id);
+      if (!fluxograma) {
+        return res.status(404).json({ error: "Fluxograma não encontrado" });
+      }
+      
+      res.status(200).json(fluxograma);
+    } catch (error) {
+      console.error(`Erro ao buscar fluxograma ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao buscar fluxograma." });
+    }
+  });
+  
+  // Criar um novo fluxograma
+  app.post("/api/fluxogramas", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+      
+      const fluxogramaSchema = z.object({
+        titulo: z.string().min(3, "O título deve ter pelo menos 3 caracteres"),
+        descricao: z.string().optional(),
+        ativo: z.boolean().optional(),
+      });
+      
+      const validacao = fluxogramaSchema.safeParse(req.body);
+      if (!validacao.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos", 
+          details: validacao.error.errors 
+        });
+      }
+      
+      const dados = {
+        ...validacao.data,
+        criado_por: req.user!.id
+      };
+      
+      const fluxograma = await storage.criarFluxograma(dados);
+      res.status(201).json(fluxograma);
+    } catch (error) {
+      console.error("Erro ao criar fluxograma:", error);
+      res.status(500).json({ error: "Erro ao criar fluxograma." });
+    }
+  });
+  
+  // Atualizar um fluxograma
+  app.put("/api/fluxogramas/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+      
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      const fluxograma = await storage.getFluxograma(id);
+      if (!fluxograma) {
+        return res.status(404).json({ error: "Fluxograma não encontrado" });
+      }
+      
+      // Verificar permissão (criador ou administrador)
+      if (fluxograma.criado_por !== req.user!.id && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para atualizar este fluxograma" });
+      }
+      
+      const fluxogramaSchema = z.object({
+        titulo: z.string().min(3, "O título deve ter pelo menos 3 caracteres"),
+        descricao: z.string().optional(),
+        ativo: z.boolean().optional(),
+      });
+      
+      const validacao = fluxogramaSchema.safeParse(req.body);
+      if (!validacao.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos", 
+          details: validacao.error.errors 
+        });
+      }
+      
+      const fluxogramaAtualizado = await storage.atualizarFluxograma(id, validacao.data);
+      res.status(200).json(fluxogramaAtualizado);
+    } catch (error) {
+      console.error(`Erro ao atualizar fluxograma ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao atualizar fluxograma." });
+    }
+  });
+  
+  // Excluir um fluxograma
+  app.delete("/api/fluxogramas/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+      
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      const fluxograma = await storage.getFluxograma(id);
+      if (!fluxograma) {
+        return res.status(404).json({ error: "Fluxograma não encontrado" });
+      }
+      
+      // Verificar permissão (criador ou administrador)
+      if (fluxograma.criado_por !== req.user!.id && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para excluir este fluxograma" });
+      }
+      
+      const resultado = await storage.excluirFluxograma(id);
+      if (!resultado) {
+        return res.status(500).json({ error: "Erro ao excluir fluxograma" });
+      }
+      
+      res.status(200).json({ success: true, message: "Fluxograma excluído com sucesso" });
+    } catch (error) {
+      console.error(`Erro ao excluir fluxograma ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao excluir fluxograma." });
+    }
+  });
+  
+  // Obter fluxograma completo com nós e arestas
+  app.get("/api/fluxogramas/:id/completo", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      const fluxogramaCompleto = await storage.getFluxogramaCompleto(id);
+      if (!fluxogramaCompleto) {
+        return res.status(404).json({ error: "Fluxograma não encontrado" });
+      }
+      
+      res.status(200).json(fluxogramaCompleto);
+    } catch (error) {
+      console.error(`Erro ao buscar fluxograma completo ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao buscar fluxograma completo." });
+    }
+  });
+  
+  // Obter nós de um fluxograma
+  app.get("/api/fluxogramas/:id/nos", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      const nos = await storage.getNosFluxograma(id);
+      res.status(200).json(nos);
+    } catch (error) {
+      console.error(`Erro ao buscar nós do fluxograma ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao buscar nós do fluxograma." });
+    }
+  });
+  
+  // Obter um nó específico
+  app.get("/api/fluxogramas/nos/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      const no = await storage.getNoFluxograma(id);
+      if (!no) {
+        return res.status(404).json({ error: "Nó não encontrado" });
+      }
+      
+      res.status(200).json(no);
+    } catch (error) {
+      console.error(`Erro ao buscar nó ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao buscar nó." });
+    }
+  });
+  
+  // Criar um nó no fluxograma
+  app.post("/api/fluxogramas/:id/nos", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+      
+      const fluxogramaId = parseInt(req.params.id);
+      if (isNaN(fluxogramaId)) {
+        return res.status(400).json({ error: "ID de fluxograma inválido" });
+      }
+      
+      const fluxograma = await storage.getFluxograma(fluxogramaId);
+      if (!fluxograma) {
+        return res.status(404).json({ error: "Fluxograma não encontrado" });
+      }
+      
+      // Verificar permissão (criador ou administrador)
+      if (fluxograma.criado_por !== req.user!.id && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para modificar este fluxograma" });
+      }
+      
+      const noSchema = z.object({
+        titulo: z.string().min(3, "O título deve ter pelo menos 3 caracteres"),
+        descricao: z.string().optional(),
+        tipo: z.enum(["pergunta", "resultado", "inicio"], {
+          errorMap: () => ({ message: "Tipo de nó inválido. Use 'pergunta', 'resultado' ou 'inicio'" })
+        }),
+        posicao_x: z.number().optional(),
+        posicao_y: z.number().optional(),
+        recurso_id: z.number().optional(),
+        ordem: z.number().optional(),
+        icone: z.string().optional(),
+        cor: z.string().optional(),
+      });
+      
+      const validacao = noSchema.safeParse(req.body);
+      if (!validacao.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos", 
+          details: validacao.error.errors 
+        });
+      }
+      
+      const dados = {
+        ...validacao.data,
+        fluxograma_id: fluxogramaId
+      };
+      
+      const no = await storage.criarNoFluxograma(dados);
+      res.status(201).json(no);
+    } catch (error) {
+      console.error(`Erro ao criar nó no fluxograma ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao criar nó no fluxograma." });
+    }
+  });
+  
+  // Atualizar um nó
+  app.put("/api/fluxogramas/nos/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+      
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      const no = await storage.getNoFluxograma(id);
+      if (!no) {
+        return res.status(404).json({ error: "Nó não encontrado" });
+      }
+      
+      // Buscar fluxograma para verificar permissão
+      const fluxograma = await storage.getFluxograma(no.fluxograma_id);
+      if (!fluxograma) {
+        return res.status(404).json({ error: "Fluxograma não encontrado" });
+      }
+      
+      // Verificar permissão (criador ou administrador)
+      if (fluxograma.criado_por !== req.user!.id && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para modificar este fluxograma" });
+      }
+      
+      const noSchema = z.object({
+        titulo: z.string().min(3, "O título deve ter pelo menos 3 caracteres").optional(),
+        descricao: z.string().optional(),
+        tipo: z.enum(["pergunta", "resultado", "inicio"], {
+          errorMap: () => ({ message: "Tipo de nó inválido. Use 'pergunta', 'resultado' ou 'inicio'" })
+        }).optional(),
+        posicao_x: z.number().optional(),
+        posicao_y: z.number().optional(),
+        recurso_id: z.number().optional(),
+        ordem: z.number().optional(),
+        icone: z.string().optional(),
+        cor: z.string().optional(),
+      });
+      
+      const validacao = noSchema.safeParse(req.body);
+      if (!validacao.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos", 
+          details: validacao.error.errors 
+        });
+      }
+      
+      const noAtualizado = await storage.atualizarNoFluxograma(id, validacao.data);
+      res.status(200).json(noAtualizado);
+    } catch (error) {
+      console.error(`Erro ao atualizar nó ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao atualizar nó." });
+    }
+  });
+  
+  // Excluir um nó
+  app.delete("/api/fluxogramas/nos/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+      
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      const no = await storage.getNoFluxograma(id);
+      if (!no) {
+        return res.status(404).json({ error: "Nó não encontrado" });
+      }
+      
+      // Buscar fluxograma para verificar permissão
+      const fluxograma = await storage.getFluxograma(no.fluxograma_id);
+      if (!fluxograma) {
+        return res.status(404).json({ error: "Fluxograma não encontrado" });
+      }
+      
+      // Verificar permissão (criador ou administrador)
+      if (fluxograma.criado_por !== req.user!.id && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para modificar este fluxograma" });
+      }
+      
+      const resultado = await storage.excluirNoFluxograma(id);
+      if (!resultado) {
+        return res.status(500).json({ error: "Erro ao excluir nó" });
+      }
+      
+      res.status(200).json({ success: true, message: "Nó excluído com sucesso" });
+    } catch (error) {
+      console.error(`Erro ao excluir nó ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao excluir nó." });
+    }
+  });
+  
+  // Obter arestas de um fluxograma
+  app.get("/api/fluxogramas/:id/arestas", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      const arestas = await storage.getArestasFluxograma(id);
+      res.status(200).json(arestas);
+    } catch (error) {
+      console.error(`Erro ao buscar arestas do fluxograma ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao buscar arestas do fluxograma." });
+    }
+  });
+  
+  // Obter uma aresta específica
+  app.get("/api/fluxogramas/arestas/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      const aresta = await storage.getArestaFluxograma(id);
+      if (!aresta) {
+        return res.status(404).json({ error: "Aresta não encontrada" });
+      }
+      
+      res.status(200).json(aresta);
+    } catch (error) {
+      console.error(`Erro ao buscar aresta ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao buscar aresta." });
+    }
+  });
+  
+  // Criar uma aresta no fluxograma
+  app.post("/api/fluxogramas/:id/arestas", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+      
+      const fluxogramaId = parseInt(req.params.id);
+      if (isNaN(fluxogramaId)) {
+        return res.status(400).json({ error: "ID de fluxograma inválido" });
+      }
+      
+      const fluxograma = await storage.getFluxograma(fluxogramaId);
+      if (!fluxograma) {
+        return res.status(404).json({ error: "Fluxograma não encontrado" });
+      }
+      
+      // Verificar permissão (criador ou administrador)
+      if (fluxograma.criado_por !== req.user!.id && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para modificar este fluxograma" });
+      }
+      
+      const arestaSchema = z.object({
+        no_origem_id: z.number().min(1, "ID do nó de origem é obrigatório"),
+        no_destino_id: z.number().min(1, "ID do nó de destino é obrigatório"),
+        texto: z.string().optional(),
+        condicao: z.string().optional(),
+        ordem: z.number().optional(),
+        cor: z.string().optional(),
+      });
+      
+      const validacao = arestaSchema.safeParse(req.body);
+      if (!validacao.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos", 
+          details: validacao.error.errors 
+        });
+      }
+      
+      // Verificar se os nós pertencem ao mesmo fluxograma
+      const noOrigem = await storage.getNoFluxograma(validacao.data.no_origem_id);
+      const noDestino = await storage.getNoFluxograma(validacao.data.no_destino_id);
+      
+      if (!noOrigem || !noDestino) {
+        return res.status(404).json({ error: "Nó de origem ou destino não encontrado" });
+      }
+      
+      if (noOrigem.fluxograma_id !== fluxogramaId || noDestino.fluxograma_id !== fluxogramaId) {
+        return res.status(400).json({ error: "Os nós devem pertencer ao mesmo fluxograma" });
+      }
+      
+      const dados = {
+        ...validacao.data,
+        fluxograma_id: fluxogramaId
+      };
+      
+      const aresta = await storage.criarArestaFluxograma(dados);
+      res.status(201).json(aresta);
+    } catch (error) {
+      console.error(`Erro ao criar aresta no fluxograma ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao criar aresta no fluxograma." });
+    }
+  });
+  
+  // Atualizar uma aresta
+  app.put("/api/fluxogramas/arestas/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+      
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      const aresta = await storage.getArestaFluxograma(id);
+      if (!aresta) {
+        return res.status(404).json({ error: "Aresta não encontrada" });
+      }
+      
+      // Buscar fluxograma para verificar permissão
+      const fluxograma = await storage.getFluxograma(aresta.fluxograma_id);
+      if (!fluxograma) {
+        return res.status(404).json({ error: "Fluxograma não encontrado" });
+      }
+      
+      // Verificar permissão (criador ou administrador)
+      if (fluxograma.criado_por !== req.user!.id && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para modificar este fluxograma" });
+      }
+      
+      const arestaSchema = z.object({
+        no_origem_id: z.number().min(1, "ID do nó de origem é obrigatório").optional(),
+        no_destino_id: z.number().min(1, "ID do nó de destino é obrigatório").optional(),
+        texto: z.string().optional(),
+        condicao: z.string().optional(),
+        ordem: z.number().optional(),
+        cor: z.string().optional(),
+      });
+      
+      const validacao = arestaSchema.safeParse(req.body);
+      if (!validacao.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos", 
+          details: validacao.error.errors 
+        });
+      }
+      
+      // Se algum nó foi alterado, verificar se pertence ao mesmo fluxograma
+      if (validacao.data.no_origem_id || validacao.data.no_destino_id) {
+        const noOrigemId = validacao.data.no_origem_id || aresta.no_origem_id;
+        const noDestinoId = validacao.data.no_destino_id || aresta.no_destino_id;
+        
+        const noOrigem = await storage.getNoFluxograma(noOrigemId);
+        const noDestino = await storage.getNoFluxograma(noDestinoId);
+        
+        if (!noOrigem || !noDestino) {
+          return res.status(404).json({ error: "Nó de origem ou destino não encontrado" });
+        }
+        
+        if (noOrigem.fluxograma_id !== aresta.fluxograma_id || noDestino.fluxograma_id !== aresta.fluxograma_id) {
+          return res.status(400).json({ error: "Os nós devem pertencer ao mesmo fluxograma" });
+        }
+      }
+      
+      const arestaAtualizada = await storage.atualizarArestaFluxograma(id, validacao.data);
+      res.status(200).json(arestaAtualizada);
+    } catch (error) {
+      console.error(`Erro ao atualizar aresta ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao atualizar aresta." });
+    }
+  });
+  
+  // Excluir uma aresta
+  app.delete("/api/fluxogramas/arestas/:id", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+      
+      const id = parseInt(req.params.id);
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido" });
+      }
+      
+      const aresta = await storage.getArestaFluxograma(id);
+      if (!aresta) {
+        return res.status(404).json({ error: "Aresta não encontrada" });
+      }
+      
+      // Buscar fluxograma para verificar permissão
+      const fluxograma = await storage.getFluxograma(aresta.fluxograma_id);
+      if (!fluxograma) {
+        return res.status(404).json({ error: "Fluxograma não encontrado" });
+      }
+      
+      // Verificar permissão (criador ou administrador)
+      if (fluxograma.criado_por !== req.user!.id && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para modificar este fluxograma" });
+      }
+      
+      const resultado = await storage.excluirArestaFluxograma(id);
+      if (!resultado) {
+        return res.status(500).json({ error: "Erro ao excluir aresta" });
+      }
+      
+      res.status(200).json({ success: true, message: "Aresta excluída com sucesso" });
+    } catch (error) {
+      console.error(`Erro ao excluir aresta ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao excluir aresta." });
+    }
+  });
+  
+  // Registrar uma resposta de usuário a um fluxograma
+  app.post("/api/fluxogramas/:id/respostas", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+      
+      const fluxogramaId = parseInt(req.params.id);
+      if (isNaN(fluxogramaId)) {
+        return res.status(400).json({ error: "ID de fluxograma inválido" });
+      }
+      
+      const fluxograma = await storage.getFluxograma(fluxogramaId);
+      if (!fluxograma) {
+        return res.status(404).json({ error: "Fluxograma não encontrado" });
+      }
+      
+      const respostaSchema = z.object({
+        caminho: z.array(z.string()),
+        resultado_id: z.number().optional(),
+      });
+      
+      const validacao = respostaSchema.safeParse(req.body);
+      if (!validacao.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos", 
+          details: validacao.error.errors 
+        });
+      }
+      
+      // Se um resultado_id foi fornecido, verificar se existe e pertence ao fluxograma
+      if (validacao.data.resultado_id) {
+        const noResultado = await storage.getNoFluxograma(validacao.data.resultado_id);
+        if (!noResultado) {
+          return res.status(404).json({ error: "Nó de resultado não encontrado" });
+        }
+        
+        if (noResultado.fluxograma_id !== fluxogramaId) {
+          return res.status(400).json({ error: "O nó de resultado deve pertencer ao fluxograma" });
+        }
+      }
+      
+      const dados = {
+        ...validacao.data,
+        fluxograma_id: fluxogramaId,
+        usuario_id: req.user!.id
+      };
+      
+      const resposta = await storage.registrarRespostaFluxograma(dados);
+      res.status(201).json(resposta);
+    } catch (error) {
+      console.error(`Erro ao registrar resposta ao fluxograma ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao registrar resposta ao fluxograma." });
+    }
+  });
+  
+  // Obter respostas de um usuário para um fluxograma
+  app.get("/api/fluxogramas/:id/respostas/:usuarioId", async (req, res) => {
+    try {
+      if (!req.isAuthenticated()) {
+        return res.status(401).json({ error: "Não autorizado" });
+      }
+      
+      const fluxogramaId = parseInt(req.params.id);
+      const usuarioId = parseInt(req.params.usuarioId);
+      
+      if (isNaN(fluxogramaId) || isNaN(usuarioId)) {
+        return res.status(400).json({ error: "IDs inválidos" });
+      }
+      
+      // Se o usuário solicitar informações de outro usuário, verificar autorização
+      if (req.user!.id !== usuarioId && req.user!.papel !== 'administrador') {
+        return res.status(403).json({ error: "Sem permissão para acessar respostas de outro usuário" });
+      }
+      
+      const respostas = await storage.getRespostasUsuarioFluxograma(fluxogramaId, usuarioId);
+      res.status(200).json(respostas);
+    } catch (error) {
+      console.error(`Erro ao buscar respostas do usuário ID ${req.params.usuarioId} para o fluxograma ID ${req.params.id}:`, error);
+      res.status(500).json({ error: "Erro ao buscar respostas do fluxograma." });
+    }
+  });
+
+  //=========================================
   // Rotas para Gerenciamento de Tarefas
   //=========================================
   
