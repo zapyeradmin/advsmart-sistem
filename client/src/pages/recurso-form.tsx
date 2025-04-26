@@ -179,37 +179,37 @@ export default function RecursoForm() {
 
   return (
     <Layout>
-      <div className="container mx-auto py-4">
-        <div className="mb-6">
-          <Button variant="ghost" className="p-0 mb-4" asChild>
+      <div className="container mx-auto py-4 max-w-4xl">
+        <div className="mb-4">
+          <Button variant="ghost" className="p-0 mb-2" asChild>
             <a href="/recursos-legais" onClick={e => {e.preventDefault(); navigate("/recursos-legais");}}>
               <ArrowLeft className="h-4 w-4 mr-2" /> Voltar para recursos
             </a>
           </Button>
 
-          <h1 className="text-3xl font-bold tracking-tight">
+          <h1 className="text-2xl font-bold tracking-tight">
             {isEditing ? "Editar Recurso Legal" : "Adicionar Novo Recurso Legal"}
           </h1>
         </div>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Informações do Recurso</CardTitle>
+          <CardHeader className="pb-4">
+            <CardTitle className="text-xl">Informações do Recurso</CardTitle>
             <CardDescription>
               Preencha as informações para {isEditing ? "atualizar" : "criar"} o recurso legal.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Título do recurso */}
                   <FormField
                     control={form.control}
                     name="titulo"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Título</FormLabel>
+                        <FormLabel className="text-sm">Título</FormLabel>
                         <FormControl>
                           <Input placeholder="Ex: Lei de Falências Atualizada" {...field} />
                         </FormControl>
@@ -224,7 +224,7 @@ export default function RecursoForm() {
                     name="tipo"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Tipo de Recurso</FormLabel>
+                        <FormLabel className="text-sm">Tipo de Recurso</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value}
