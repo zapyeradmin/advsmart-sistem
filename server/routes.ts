@@ -9,7 +9,9 @@ import {
   especieDetalhada, numeroParcelas, users, pagamentos,
   tarefas, descricoesTarefas, atribuicoesTarefas,
   statusTarefaEnum, tipoTarefaEnum, insertTarefaSchema, 
-  insertDescricaoTarefaSchema, insertAtribuicaoTarefaSchema
+  insertDescricaoTarefaSchema, insertAtribuicaoTarefaSchema,
+  compromissos, insertCompromissoSchema, tipoCompromissoEnum,
+  prioridadeEnum, statusCompromissoEnum
 } from "@shared/schema";
 import { z } from "zod";
 import { eq } from "drizzle-orm";

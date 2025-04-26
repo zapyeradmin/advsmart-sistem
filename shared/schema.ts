@@ -10,6 +10,7 @@ import {
   varchar,
   uniqueIndex,
   timestamp,
+  time,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -695,3 +696,78 @@ export type InsertAtribuicaoTarefa = z.infer<typeof insertAtribuicaoTarefaSchema
 export type Tarefa = typeof tarefas.$inferSelect;
 export type DescricaoTarefa = typeof descricoesTarefas.$inferSelect;
 export type AtribuicaoTarefa = typeof atribuicoesTarefas.$inferSelect;
+
+// Enums para tabelas da Agenda
+export const tipoCompromissoEnum = pgEnum('tipo_compromisso', [
+  'audiencia',
+  'prazo',
+  'reuniao',
+  'evento',
+]);
+
+export const prioridadeEnum = pgEnum('prioridade_compromisso', [
+  'baixa',
+  'media',
+  'alta',
+]);
+
+export const statusCompromissoEnum = pgEnum('status_compromisso', [
+  'pendente',
+  'concluido',
+  'cancelado',
+  'adiado',
+]);
+
+// Tabela de compromissos para a Agenda
+export const compromissos = pgTable("compromissos", {
+  id: serial("id").primaryKey(),
+  titulo: text("titulo").notNull(),
+  data: timestamp("data").notNull(),
+  hora_inicio: time("hora_inicio").notNull(),
+  hora_fim: time("hora_fim"),
+  tipo: tipoCompromissoEnum("tipo").notNull(),
+  cliente_tipo: text("cliente_tipo", { enum: ["PF", "PJ"] }),
+  cliente_id: integer("cliente_id"),
+  processo_id: integer("processo_id").references(() => processos.id, { onDelete: "set null" }),
+  local: text("local"),
+  prioridade: prioridadeEnum("prioridade").default('media').notNull(),
+  notas: text("notas"),
+  status: statusCompromissoEnum("status").default('pendente').notNull(),
+  responsavel_id: integer("responsavel_id").references(() => users.id),
+  recorrente: boolean("recorrente").default(false),
+  padrao_recorrencia: text("padrao_recorrencia"), // Para eventos recorrentes (diário, semanal, mensal)
+  lembrete: integer("lembrete"), // Minutos antes para lembrar
+  link_reuniao: text("link_reuniao"), // Para reuniões virtuais
+  participantes: text("participantes"), // IDs de usuários separados por vírgula ou JSON
+  criado_por: integer("criado_por").references(() => users.id),
+  criado_em: timestamp("criado_em").notNull().defaultNow(),
+  atualizado_em: timestamp("atualizado_em"),
+  arquivos: text("arquivos"), // URLs para arquivos relacionados, podem ser JSON
+});
+
+// Relacionamentos
+export const compromissosRelations = relations(compromissos, ({ one }) => ({
+  responsavel: one(users, {
+    fields: [compromissos.responsavel_id],
+    references: [users.id],
+  }),
+  criador: one(users, {
+    fields: [compromissos.criado_por],
+    references: [users.id],
+  }),
+  processo: one(processos, {
+    fields: [compromissos.processo_id],
+    references: [processos.id],
+  }),
+}));
+
+// Schema para inserção
+export const insertCompromissoSchema = createInsertSchema(compromissos).omit({
+  id: true,
+  criado_em: true,
+  atualizado_em: true,
+});
+
+// Types para a Agenda
+export type InsertCompromisso = z.infer<typeof insertCompromissoSchema>;
+export type Compromisso = typeof compromissos.$inferSelect;
