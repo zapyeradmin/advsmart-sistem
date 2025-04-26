@@ -1312,7 +1312,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               opcao_pagamento_id: dadosAtualizados.opcao_pagamento_id !== undefined ? 
                 dadosAtualizados.opcao_pagamento_id : faturamento.opcao_pagamento_id,
               numero_parcelas: dadosAtualizados.numero_parcelas_id !== undefined ? 
-                dadosAtualizados.numero_parcelas_id : faturamento.numero_parcelas
+                Number(dadosAtualizados.numero_parcelas_id) : faturamento.numero_parcelas
             };
             
             await storage.updateFaturamento(faturamento.id, faturamentoAtualizado);
@@ -1327,7 +1327,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               processo_id: id,
               valor_total: dadosAtualizados.valor_total_causa || 0,
               status: statusFaturamento,
-              numero_parcelas: dadosAtualizados.numero_parcelas_id || 1,
+              numero_parcelas: Number(dadosAtualizados.numero_parcelas_id) || 1,
               forma_pagamento_id: dadosAtualizados.forma_pagamento_id,
               opcao_pagamento_id: dadosAtualizados.opcao_pagamento_id,
               opcao_bancaria_recebimento_id: null

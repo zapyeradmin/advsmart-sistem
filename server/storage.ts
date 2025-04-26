@@ -987,9 +987,11 @@ export class DatabaseStorage implements IStorage {
       } else {
         // Caso contrário, criamos um novo pagamento
         // Calcular o valor da parcela com base no faturamento
-        const valorParcela = Number((faturamento.valor_total / faturamento.numero_parcelas).toFixed(2));
+        const valorTotal = parseFloat(String(faturamento.valor_total));
+        const numParcelas = Number(faturamento.numero_parcelas);
+        const valorParcela = Number((valorTotal / numParcelas).toFixed(2));
         
-        // Criar um objeto para a inserção
+        // Criar um objeto para a inserção que corresponda exatamente ao schema de pagamentos
         const pagamentoDados = {
           processo_id: faturamento.processo_id,
           numero_parcela: parcela,
@@ -997,17 +999,16 @@ export class DatabaseStorage implements IStorage {
           data_vencimento: dataHoje, // Usar a data atual caso não tenha uma data de vencimento
           data_pagamento: dataHoje,
           situacao: "Quitada",
-          forma_pagamento_id: Number(dados.formaPagamentoId || null),
-          // Use null em vez de 0 para os campos de chave estrangeira que podem ser nulos
+          forma_pagamento_id: dados.formaPagamentoId ? Number(dados.formaPagamentoId) : null,
           destino_id: null,
-          opcao_bancaria_recebimento_id: Number(dados.opcaoBancariaId || null),
+          opcao_bancaria_recebimento_id: dados.opcaoBancariaId ? Number(dados.opcaoBancariaId) : null,
           comprovante: dados.comprovante || null,
           anotacoes: `pago em ${dataHoje.replace(/-/g, '/')} `
         };
         
         await db
           .insert(pagamentos)
-          .values(pagamentoDados);
+          .values([pagamentoDados]);
           
         console.log(`Novo pagamento registrado para parcela ${parcela} do processo ${faturamento.processo_id}`);
       }
