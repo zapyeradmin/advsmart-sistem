@@ -46,7 +46,7 @@ const TarefasEquipe = ({
   user 
 }) => {
   return (
-    <div className="pt-4">
+    <div className="p-4">
       {!tarefas || tarefas.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="rounded-full bg-muted p-3 mb-4">
@@ -1147,8 +1147,8 @@ export default function TarefasPage() {
         </div>
 
         {/* Cards de Resumo */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
-          <Card>
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
+          <Card className="shadow-sm">
             <CardHeader className="py-3">
               <CardTitle className="text-center text-lg">Total de Tarefas</CardTitle>
             </CardHeader>
@@ -1157,7 +1157,7 @@ export default function TarefasPage() {
             </CardContent>
           </Card>
           
-          <Card>
+          <Card className="shadow-sm">
             <CardHeader className="py-3">
               <CardTitle className="text-center text-lg">Tarefas Individuais</CardTitle>
             </CardHeader>
@@ -1166,7 +1166,7 @@ export default function TarefasPage() {
             </CardContent>
           </Card>
           
-          <Card>
+          <Card className="shadow-sm">
             <CardHeader className="py-3">
               <CardTitle className="text-center text-lg">Tarefas em Equipe</CardTitle>
             </CardHeader>
@@ -1175,7 +1175,7 @@ export default function TarefasPage() {
             </CardContent>
           </Card>
           
-          <Card>
+          <Card className="shadow-sm">
             <CardHeader className="py-3">
               <CardTitle className="text-center text-lg">Tarefas Atrasadas</CardTitle>
             </CardHeader>
@@ -1184,7 +1184,7 @@ export default function TarefasPage() {
             </CardContent>
           </Card>
           
-          <Card>
+          <Card className="shadow-sm">
             <CardHeader className="py-3">
               <CardTitle className="text-center text-lg">Tarefas Finalizadas</CardTitle>
             </CardHeader>
@@ -1194,26 +1194,26 @@ export default function TarefasPage() {
           </Card>
         </div>
         
-        <div className="border rounded-lg">
+        <div className="border rounded-lg shadow-sm">
           <Tabs defaultValue="individuais" value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="w-full justify-start border-b rounded-none p-0">
-              <TabsTrigger value="individuais" className="flex-1 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary">
+            <TabsList className="w-full justify-center border-b rounded-none p-0">
+              <TabsTrigger value="individuais" className="flex-1 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary text-center font-medium">
                 Tarefas Individuais
               </TabsTrigger>
-              <TabsTrigger value="equipe" className="flex-1 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary">
+              <TabsTrigger value="equipe" className="flex-1 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary text-center font-medium">
                 Tarefas em Equipe
               </TabsTrigger>
-              <TabsTrigger value="atrasadas" className="flex-1 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary">
+              <TabsTrigger value="atrasadas" className="flex-1 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary text-center font-medium">
                 Tarefas Atrasadas
               </TabsTrigger>
-              <TabsTrigger value="finalizadas" className="flex-1 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary">
+              <TabsTrigger value="finalizadas" className="flex-1 rounded-none data-[state=active]:border-b-2 data-[state=active]:border-primary text-center font-medium">
                 Tarefas Finalizadas
               </TabsTrigger>
             </TabsList>
             
             <TabsContent value="individuais">
               <ScrollArea className="h-[calc(100vh-350px)]">
-                <div className="pt-4">
+                <div className="p-4">
                   {!tarefasIndividuais || tarefasIndividuais.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-20 text-center">
                       <div className="rounded-full bg-muted p-3 mb-4">
