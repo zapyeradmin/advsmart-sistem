@@ -46,10 +46,7 @@ const TarefasEquipe = ({
   user 
 }) => {
   return (
-    <div className="py-4">
-      <div className="flex justify-between items-center pb-4">
-      </div>
-
+    <div className="pt-4">
       {!tarefas || tarefas.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="rounded-full bg-muted p-3 mb-4">
@@ -159,7 +156,7 @@ const TarefasEquipe = ({
 // Componente para tarefas atrasadas
 const TarefasAtrasadas = ({ tarefas = [], finalizarTarefa, user }) => {
   return (
-    <div className="py-4">
+    <div className="pt-4">
       {!tarefas || tarefas.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="rounded-full bg-muted p-3 mb-4">
@@ -262,7 +259,7 @@ const TarefasAtrasadas = ({ tarefas = [], finalizarTarefa, user }) => {
 // Componente para tarefas concluídas
 const TarefasConcluidas = ({ tarefas = [], user }) => {
   return (
-    <div className="py-4">
+    <div className="pt-4">
       {!tarefas || tarefas.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="rounded-full bg-muted p-3 mb-4">
@@ -1250,9 +1247,9 @@ export default function TarefasPage() {
             
             <TabsContent value="individuais">
               {tarefasIndividuais && tarefasIndividuais.length > 0 ? (
-                <div className="space-y-4 max-w-full">
+                <div className="space-y-4 max-w-full pt-4">
                   {tarefasIndividuais.map((tarefa) => (
-                    <Card key={tarefa.id} className="w-full overflow-hidden">
+                    <Card key={tarefa.id} className="w-full overflow-hidden shadow-sm">
                       <div className="flex flex-col md:flex-row">
                         <div className="md:w-3/4 p-4">
                           <div className="flex items-center mb-2">
