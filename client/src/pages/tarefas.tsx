@@ -269,18 +269,18 @@ const TarefasIndividuais = () => {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
+    <div className="space-y-6">
+      <div className="flex justify-between items-center pb-2">
         <h2 className="text-2xl font-bold">Tarefas Individuais</h2>
-        <Button onClick={() => handleOpenTarefaDialog()}>
-          <Plus className="h-4 w-4 mr-2" />
+        <Button onClick={() => handleOpenTarefaDialog()} size="lg" className="gap-2">
+          <Plus className="h-5 w-5" />
           Nova Tarefa
         </Button>
       </div>
 
       <ScrollArea className={cn(
-        "h-[calc(100vh-350px)]",
-        sidebarOpen ? "" : "lg:h-[calc(100vh-250px)]"
+        "h-[calc(100vh-400px)] pb-4",
+        sidebarOpen ? "" : "lg:h-[calc(100vh-300px)]"
       )}>
         {isLoading ? (
           <div className="flex justify-center p-8">
@@ -862,18 +862,18 @@ const TarefasEquipe = () => {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
+    <div className="space-y-6">
+      <div className="flex justify-between items-center pb-2">
         <h2 className="text-2xl font-bold">Tarefas em Equipe</h2>
-        <Button onClick={() => handleOpenTarefaDialog()}>
-          <Plus className="h-4 w-4 mr-2" />
+        <Button onClick={() => handleOpenTarefaDialog()} size="lg" className="gap-2">
+          <Plus className="h-5 w-5" />
           Nova Tarefa de Equipe
         </Button>
       </div>
 
       <ScrollArea className={cn(
-        "h-[calc(100vh-350px)]",
-        sidebarOpen ? "" : "lg:h-[calc(100vh-250px)]"
+        "h-[calc(100vh-400px)] pb-4",
+        sidebarOpen ? "" : "lg:h-[calc(100vh-300px)]"
       )}>
         {isLoading ? (
           <div className="flex justify-center p-8">
@@ -1308,14 +1308,14 @@ const TarefasAtrasadas = () => {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
+    <div className="space-y-6">
+      <div className="flex justify-between items-center pb-2">
         <h2 className="text-2xl font-bold">Tarefas Atrasadas</h2>
       </div>
 
       <ScrollArea className={cn(
-        "h-[calc(100vh-350px)]",
-        sidebarOpen ? "" : "lg:h-[calc(100vh-250px)]"
+        "h-[calc(100vh-400px)] pb-4",
+        sidebarOpen ? "" : "lg:h-[calc(100vh-300px)]"
       )}>
         {isLoading ? (
           <div className="flex justify-center p-8">
@@ -1439,14 +1439,14 @@ const TarefasConcluidas = () => {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
+    <div className="space-y-6">
+      <div className="flex justify-between items-center pb-2">
         <h2 className="text-2xl font-bold">Tarefas Concluídas</h2>
       </div>
 
       <ScrollArea className={cn(
-        "h-[calc(100vh-350px)]",
-        sidebarOpen ? "" : "lg:h-[calc(100vh-250px)]"
+        "h-[calc(100vh-400px)] pb-4",
+        sidebarOpen ? "" : "lg:h-[calc(100vh-300px)]"
       )}>
         {isLoading ? (
           <div className="flex justify-center p-8">
@@ -1524,25 +1524,25 @@ const TarefasConcluidas = () => {
 export default function TarefasPage() {
   return (
     <Layout>
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex justify-between items-center mb-8">
         <div>
           <h1 className="text-3xl font-bold">Gerenciamento de Tarefas</h1>
-          <p className="text-muted-foreground">
+          <p className="text-muted-foreground mt-2 text-lg">
             Crie, acompanhe e gerencie tarefas individuais e em equipe
           </p>
         </div>
       </div>
 
-      <Separator className="my-6" />
+      <Separator className="my-8" />
 
       <Tabs defaultValue="individuais" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="individuais">Tarefas Individuais</TabsTrigger>
-          <TabsTrigger value="equipe">Tarefas em Equipe</TabsTrigger>
-          <TabsTrigger value="atrasadas">Tarefas Atrasadas</TabsTrigger>
-          <TabsTrigger value="concluidas">Tarefas Concluídas</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-4 mb-2">
+          <TabsTrigger value="individuais" className="text-base py-3">Tarefas Individuais</TabsTrigger>
+          <TabsTrigger value="equipe" className="text-base py-3">Tarefas em Equipe</TabsTrigger>
+          <TabsTrigger value="atrasadas" className="text-base py-3">Tarefas Atrasadas</TabsTrigger>
+          <TabsTrigger value="concluidas" className="text-base py-3">Tarefas Concluídas</TabsTrigger>
         </TabsList>
-        <div className="mt-6">
+        <div className="mt-8 bg-card rounded-lg border shadow-sm p-4">
           <TabsContent value="individuais">
             <TarefasIndividuais />
           </TabsContent>
