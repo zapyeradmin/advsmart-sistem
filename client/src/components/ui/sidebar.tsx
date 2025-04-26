@@ -409,6 +409,15 @@ export function Sidebar() {
                   Documentos
                 </SidebarLink>
               </li>
+              <li>
+                <SidebarLink 
+                  href="/agenda" 
+                  icon={<Calendar className="h-5 w-5" />} 
+                  active={location.startsWith("/agenda")}
+                >
+                  Agenda
+                </SidebarLink>
+              </li>
 
               <li>
                 <SidebarLink 
