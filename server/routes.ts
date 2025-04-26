@@ -3803,21 +3803,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .select({ count: sql`COUNT(*)` })
         .from(processos);
         
-      // Status dos processos (Direito Público, Privado, Trabalho, Criminal)
+      // Status dos processos por áreas do direito (podemos categorizar por grupo de ação)
       const processosStatus = await db
         .execute(sql`
           SELECT 
             CASE 
-              WHEN e.categoria = 1 THEN 'Direito Público'
-              WHEN e.categoria = 2 THEN 'Direito Privado'
-              WHEN e.categoria = 3 THEN 'Direito do Trabalho'
-              WHEN e.categoria = 4 THEN 'Direito Criminal'
+              WHEN g.nome LIKE '%Público%' THEN 'Direito Público'
+              WHEN g.nome LIKE '%Privado%' THEN 'Direito Privado'
+              WHEN g.nome LIKE '%Trabalho%' OR g.nome LIKE '%Trabalhista%' THEN 'Direito do Trabalho'
+              WHEN g.nome LIKE '%Criminal%' OR g.nome LIKE '%Penal%' THEN 'Direito Criminal'
               ELSE 'Outros'
             END as name,
             COUNT(p.id) as value
           FROM processos p
           JOIN especie e ON p.especie_id = e.id
-          GROUP BY e.categoria
+          JOIN grupo_acao g ON e.grupo_acao_id = g.id
+          GROUP BY 
+            CASE 
+              WHEN g.nome LIKE '%Público%' THEN 'Direito Público'
+              WHEN g.nome LIKE '%Privado%' THEN 'Direito Privado'
+              WHEN g.nome LIKE '%Trabalho%' OR g.nome LIKE '%Trabalhista%' THEN 'Direito do Trabalho'
+              WHEN g.nome LIKE '%Criminal%' OR g.nome LIKE '%Penal%' THEN 'Direito Criminal'
+              ELSE 'Outros'
+            END
         `);
       
       // Calcular estatísticas financeiras conforme especificado
