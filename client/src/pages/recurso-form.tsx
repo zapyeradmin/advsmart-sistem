@@ -355,8 +355,12 @@ export default function RecursoForm() {
                     <FormItem>
                       <FormLabel>Categoria</FormLabel>
                       <Select
-                        onValueChange={(value) => field.onChange(value ? parseInt(value) : null)}
-                        value={field.value?.toString() || ""}
+                        onValueChange={(value) => {
+                          // Converter para número ou definir como null se for '0'
+                          const numValue = parseInt(value);
+                          field.onChange(numValue === 0 ? null : numValue);
+                        }}
+                        value={field.value?.toString() || "0"}
                       >
                         <FormControl>
                           <SelectTrigger>
@@ -364,7 +368,7 @@ export default function RecursoForm() {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="">Sem categoria</SelectItem>
+                          <SelectItem value="0">Sem categoria</SelectItem>
                           {categorias?.map((categoria: any) => (
                             <SelectItem key={categoria.id} value={categoria.id.toString()}>
                               {categoria.nome}
