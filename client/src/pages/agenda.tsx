@@ -138,7 +138,7 @@ function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], proces
   const getClienteNome = () => {
     if (compromisso.cliente_tipo === "PF" && compromisso.cliente_id) {
       const clientePF = clientesPF.find((c: any) => c.id === compromisso.cliente_id);
-      return clientePF ? `${clientePF.nome} ${clientePF.sobrenome}` : "Cliente não identificado";
+      return clientePF ? clientePF.nome_completo : "Cliente não identificado";
     }
     if (compromisso.cliente_tipo === "PJ" && compromisso.cliente_id) {
       const clientePJ = clientesPJ.find((c: any) => c.id === compromisso.cliente_id);
@@ -151,7 +151,14 @@ function CompromissoItem({ compromisso, clientesPF = [], clientesPJ = [], proces
   const getProcessoInfo = () => {
     if (compromisso.processo_id) {
       const processo = processos.find((p: any) => p.id === compromisso.processo_id);
-      return processo ? `Processo #${processo.id}` : "";
+      if (processo) {
+        if (processo.numero_cnj) {
+          return `${processo.tipo_processo} #${processo.id} - ${processo.numero_cnj}`;
+        } else {
+          return `${processo.tipo_processo} #${processo.id}`;
+        }
+      }
+      return "";
     }
     return "";
   };
