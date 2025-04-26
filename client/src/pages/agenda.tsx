@@ -757,6 +757,25 @@ export default function AgendaPage() {
           </div>
         </header>
         
+        {/* Dialog para criação de novo compromisso */}
+        <Dialog open={showCompromissoForm} onOpenChange={setShowCompromissoForm}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden">
+            <DialogHeader>
+              <DialogTitle>Novo Compromisso</DialogTitle>
+              <DialogDescription>
+                Adicione um novo compromisso à agenda. Preencha todos os campos obrigatórios.
+              </DialogDescription>
+            </DialogHeader>
+            <CompromissoForm 
+              onClose={() => setShowCompromissoForm(false)} 
+              dataInicial={date}
+              onSuccess={() => {
+                // Recarregar compromissos após criação bem-sucedida
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+        
         {/* Tabs e conteúdo */}
         <div className="mt-6">
           <Tabs defaultValue="calendario" onValueChange={setActiveTab}>
@@ -885,7 +904,11 @@ export default function AgendaPage() {
                         <p className="mt-2 text-muted-foreground">
                           Nenhum compromisso agendado para esta data
                         </p>
-                        <Button variant="outline" className="mt-4">
+                        <Button 
+                          variant="outline" 
+                          className="mt-4"
+                          onClick={() => setShowCompromissoForm(true)}
+                        >
                           <Plus className="mr-2 h-4 w-4" />
                           Adicionar Compromisso
                         </Button>
@@ -910,7 +933,12 @@ export default function AgendaPage() {
                         className="pl-10"
                       />
                     </div>
-                    <Button className="flex items-center gap-2">
+                    <Button 
+                      className="flex items-center gap-2"
+                      onClick={() => {
+                        setShowCompromissoForm(true);
+                      }}
+                    >
                       <Plus className="h-4 w-4" />
                       <span>Novo Prazo</span>
                     </Button>
@@ -976,7 +1004,12 @@ export default function AgendaPage() {
                         className="pl-10"
                       />
                     </div>
-                    <Button className="flex items-center gap-2">
+                    <Button 
+                      className="flex items-center gap-2"
+                      onClick={() => {
+                        setShowCompromissoForm(true);
+                      }}
+                    >
                       <Plus className="h-4 w-4" />
                       <span>Nova Audiência</span>
                     </Button>
@@ -1042,7 +1075,12 @@ export default function AgendaPage() {
                         className="pl-10"
                       />
                     </div>
-                    <Button className="flex items-center gap-2">
+                    <Button 
+                      className="flex items-center gap-2"
+                      onClick={() => {
+                        setShowCompromissoForm(true);
+                      }}
+                    >
                       <Plus className="h-4 w-4" />
                       <span>Nova Reunião</span>
                     </Button>
