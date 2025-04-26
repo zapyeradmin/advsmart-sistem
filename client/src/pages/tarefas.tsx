@@ -1645,18 +1645,15 @@ export default function TarefasPage() {
   const onSubmit = (data: any) => {
     createTarefaMutation.mutate({
       titulo: data.titulo,
-      data_inicio: data.data_inicio,
-      data_fim: data.data_fim,
-      tipo: "individual",
-      prioridade: data.prioridade,
+      data_inicio: format(data.data_inicio, 'yyyy-MM-dd'),
+      data_limite: format(data.data_fim, 'yyyy-MM-dd'),
+      tipo_tarefa: "individual",
+      status: data.prioridade, // Em nosso modelo, a prioridade é o status
       processo_id: data.processo_id,
-      status: "em_andamento",
-      usuario_id: user?.id,
-      usuario_atribuido_id: data.usuarios ? Number(data.usuarios) : user?.id,
+      criado_por: user?.id,
       descricoes: [
         {
-          conteudo: data.descricao,
-          data_criacao: new Date(),
+          descricao: data.descricao,
         }
       ],
       observacoes: data.observacoes,
