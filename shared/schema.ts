@@ -661,6 +661,135 @@ export const recursosRecomendadosRelations = relations(recursosRecomendados, ({ 
   }),
 }));
 
+// Tabelas para o Fluxograma Interativo de Recomendação de Recursos Legais
+export const fluxogramaRecursos = pgTable("fluxograma_recursos", {
+  id: serial("id").primaryKey(),
+  titulo: varchar("titulo", { length: 255 }).notNull(),
+  descricao: text("descricao"),
+  ativo: boolean("ativo").default(true).notNull(),
+  criado_por: integer("criado_por").references(() => users.id),
+  criado_em: timestamp("criado_em").defaultNow().notNull(),
+  atualizado_em: timestamp("atualizado_em"),
+});
+
+export const fluxogramaNos = pgTable("fluxograma_nos", {
+  id: serial("id").primaryKey(),
+  fluxograma_id: integer("fluxograma_id").notNull().references(() => fluxogramaRecursos.id, { onDelete: 'cascade' }),
+  titulo: varchar("titulo", { length: 255 }).notNull(),
+  descricao: text("descricao"),
+  tipo: varchar("tipo", { length: 50 }).notNull().default("pergunta"), // pergunta, resultado, inicio
+  posicao_x: integer("posicao_x").default(0),
+  posicao_y: integer("posicao_y").default(0),
+  recurso_id: integer("recurso_id").references(() => recursosLegais.id),
+  ordem: integer("ordem").default(0),
+  icone: varchar("icone", { length: 50 }),
+  cor: varchar("cor", { length: 20 }).default("#3498db"),
+  criado_em: timestamp("criado_em").defaultNow().notNull(),
+  atualizado_em: timestamp("atualizado_em"),
+});
+
+export const fluxogramaArestas = pgTable("fluxograma_arestas", {
+  id: serial("id").primaryKey(),
+  fluxograma_id: integer("fluxograma_id").notNull().references(() => fluxogramaRecursos.id, { onDelete: 'cascade' }),
+  no_origem_id: integer("no_origem_id").notNull().references(() => fluxogramaNos.id, { onDelete: 'cascade' }),
+  no_destino_id: integer("no_destino_id").notNull().references(() => fluxogramaNos.id, { onDelete: 'cascade' }),
+  texto: varchar("texto", { length: 255 }),
+  condicao: text("condicao"),
+  ordem: integer("ordem").default(0),
+  cor: varchar("cor", { length: 20 }).default("#2c3e50"),
+  criado_em: timestamp("criado_em").defaultNow().notNull(),
+  atualizado_em: timestamp("atualizado_em"),
+});
+
+export const fluxogramaRespostas = pgTable("fluxograma_respostas", {
+  id: serial("id").primaryKey(),
+  fluxograma_id: integer("fluxograma_id").notNull().references(() => fluxogramaRecursos.id, { onDelete: 'cascade' }),
+  usuario_id: integer("usuario_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  caminho: text("caminho").array(),
+  resultado_id: integer("resultado_id").references(() => fluxogramaNos.id),
+  criado_em: timestamp("criado_em").defaultNow().notNull(),
+});
+
+// Relações para as tabelas de fluxograma
+export const fluxogramaRecursosRelations = relations(fluxogramaRecursos, ({ one, many }) => ({
+  criador: one(users, {
+    fields: [fluxogramaRecursos.criado_por],
+    references: [users.id],
+  }),
+  nos: many(fluxogramaNos),
+  arestas: many(fluxogramaArestas),
+  respostas: many(fluxogramaRespostas),
+}));
+
+export const fluxogramaNosRelations = relations(fluxogramaNos, ({ one, many }) => ({
+  fluxograma: one(fluxogramaRecursos, {
+    fields: [fluxogramaNos.fluxograma_id],
+    references: [fluxogramaRecursos.id],
+  }),
+  recurso: one(recursosLegais, {
+    fields: [fluxogramaNos.recurso_id],
+    references: [recursosLegais.id],
+  }),
+  arestasOriginadas: many(fluxogramaArestas, { relationName: "no_origem" }),
+  arestasRecebidas: many(fluxogramaArestas, { relationName: "no_destino" }),
+}));
+
+export const fluxogramaArestasRelations = relations(fluxogramaArestas, ({ one }) => ({
+  fluxograma: one(fluxogramaRecursos, {
+    fields: [fluxogramaArestas.fluxograma_id],
+    references: [fluxogramaRecursos.id],
+  }),
+  noOrigem: one(fluxogramaNos, {
+    fields: [fluxogramaArestas.no_origem_id],
+    references: [fluxogramaNos.id],
+    relationName: "no_origem",
+  }),
+  noDestino: one(fluxogramaNos, {
+    fields: [fluxogramaArestas.no_destino_id],
+    references: [fluxogramaNos.id],
+    relationName: "no_destino",
+  }),
+}));
+
+export const fluxogramaRespostasRelations = relations(fluxogramaRespostas, ({ one }) => ({
+  fluxograma: one(fluxogramaRecursos, {
+    fields: [fluxogramaRespostas.fluxograma_id],
+    references: [fluxogramaRecursos.id],
+  }),
+  usuario: one(users, {
+    fields: [fluxogramaRespostas.usuario_id],
+    references: [users.id],
+  }),
+  resultado: one(fluxogramaNos, {
+    fields: [fluxogramaRespostas.resultado_id],
+    references: [fluxogramaNos.id],
+  }),
+}));
+
+// Schemas para inserção de fluxograma
+export const insertFluxogramaSchema = createInsertSchema(fluxogramaRecursos).omit({
+  id: true,
+  criado_em: true,
+  atualizado_em: true,
+});
+
+export const insertFluxogramaNoSchema = createInsertSchema(fluxogramaNos).omit({
+  id: true,
+  criado_em: true,
+  atualizado_em: true,
+});
+
+export const insertFluxogramaArestaSchema = createInsertSchema(fluxogramaArestas).omit({
+  id: true,
+  criado_em: true,
+  atualizado_em: true,
+});
+
+export const insertFluxogramaRespostaSchema = createInsertSchema(fluxogramaRespostas).omit({
+  id: true,
+  criado_em: true,
+});
+
 // Schemas para inserção de tarefas
 export const insertTarefaSchema = createInsertSchema(tarefas).omit({
   id: true,
@@ -688,6 +817,16 @@ export type ConversaIA = typeof conversasIA.$inferSelect;
 export type RecursoLegal = typeof recursosLegais.$inferSelect;
 export type CategoriaRecursoLegal = typeof categoriasRecursosLegais.$inferSelect;
 export type RecursoRecomendado = typeof recursosRecomendados.$inferSelect;
+
+// Types para o Fluxograma Interativo
+export type FluxogramaRecurso = typeof fluxogramaRecursos.$inferSelect;
+export type FluxogramaNos = typeof fluxogramaNos.$inferSelect;
+export type FluxogramaAresta = typeof fluxogramaArestas.$inferSelect;
+export type FluxogramaResposta = typeof fluxogramaRespostas.$inferSelect;
+export type InsertFluxograma = z.infer<typeof insertFluxogramaSchema>;
+export type InsertFluxogramaNo = z.infer<typeof insertFluxogramaNoSchema>;
+export type InsertFluxogramaAresta = z.infer<typeof insertFluxogramaArestaSchema>;
+export type InsertFluxogramaResposta = z.infer<typeof insertFluxogramaRespostaSchema>;
 
 // Types para as novas entidades
 export type InsertTarefa = z.infer<typeof insertTarefaSchema>;
