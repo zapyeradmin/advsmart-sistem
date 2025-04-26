@@ -11,9 +11,10 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
-import { Loader2, Search, Book, FileText, Gavel, BookOpen, Star } from "lucide-react";
+import { Loader2, Search, Book, FileText, Gavel, BookOpen, Star, Filter, PlusCircle, History, TrendingUp } from "lucide-react";
 import Layout from "../components/layout";
 import { Link, useRoute } from "wouter";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 export default function RecursosLegais() {
   const { user } = useAuth();
@@ -147,10 +148,13 @@ export default function RecursosLegais() {
     <Layout>
       <div className="container mx-auto py-4">
         <div className="grid grid-cols-1 gap-8">
-          <div className="bg-secondary/30 rounded-lg p-6 mb-4 border border-accent/20">
+          <div className="bg-gradient-to-r from-accent/5 to-secondary/50 rounded-lg p-6 mb-4 border border-accent/20 shadow-sm">
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
               <div>
-                <h1 className="text-3xl font-bold tracking-tight text-accent-foreground">Recursos Legais</h1>
+                <h1 className="text-3xl font-bold tracking-tight text-accent-foreground flex items-center">
+                  <BookOpen className="h-8 w-8 mr-3 text-accent" />
+                  Recursos Legais
+                </h1>
                 <p className="text-muted-foreground mt-2 max-w-2xl">
                   Explore, pesquise e acesse recursos jurídicos relevantes para seu trabalho. 
                   Nossa biblioteca digital contém legislação, jurisprudência, modelos e artigos 
@@ -161,6 +165,7 @@ export default function RecursosLegais() {
               {isAdmin && (
                 <Button className="mt-4 md:mt-0" variant="default" size="lg" asChild>
                   <Link to="/recursos-legais/novo">
+                    <PlusCircle className="h-5 w-5 mr-2" />
                     Adicionar Recurso
                   </Link>
                 </Button>
@@ -171,33 +176,49 @@ export default function RecursosLegais() {
           <div className="grid grid-cols-1 lg:grid-cols-7 gap-6">
             {/* Painel lateral com categorias e busca */}
             <div className="lg:col-span-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Pesquisar</CardTitle>
+              <Card className="shadow-sm">
+                <CardHeader className="bg-muted/30 rounded-t-lg border-b pb-3">
+                  <div className="flex items-center">
+                    <Search className="h-5 w-5 mr-2 text-accent-foreground" />
+                    <CardTitle>Pesquisar Recursos</CardTitle>
+                  </div>
                   <CardDescription>
                     Encontre recursos por termos específicos
                   </CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="pt-4 pb-3">
                   <form onSubmit={handleSubmitBusca} className="flex space-x-2">
                     <Input
                       placeholder="Ex: petição inicial, divórcio..."
                       value={termoBusca}
                       onChange={(e) => setTermoBusca(e.target.value)}
+                      className="focus-visible:ring-accent"
                     />
-                    <Button type="submit" variant="secondary" disabled={fetchingBusca}>
-                      {fetchingBusca ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Search className="h-4 w-4" />
-                      )}
-                    </Button>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button type="submit" variant="default" disabled={fetchingBusca}>
+                            {fetchingBusca ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Search className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Buscar recursos</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
                   </form>
                 </CardContent>
-                <CardHeader className="pt-2 pb-1">
-                  <CardTitle>Categorias</CardTitle>
-                </CardHeader>
-                <CardContent>
+                
+                <div className="px-6 py-2 bg-muted/30 border-t border-b flex items-center">
+                  <Filter className="h-4 w-4 mr-2 text-accent-foreground" />
+                  <h3 className="text-sm font-semibold">Filtrar por Categoria</h3>
+                </div>
+                
+                <CardContent className="pt-4 pb-3">
                   {loadingCategorias ? (
                     <div className="flex justify-center p-4">
                       <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -207,47 +228,78 @@ export default function RecursosLegais() {
                       Erro ao carregar categorias
                     </p>
                   ) : (
-                    <div className="grid grid-cols-2 gap-1">
+                    <div className="grid grid-cols-2 gap-2">
                       {categorias?.map((categoria: any) => (
                         <Link 
                           key={categoria.id} 
                           to={`/recursos-legais/categoria/${categoria.id}`}
-                          className="p-1.5 hover:bg-muted rounded-md transition-colors text-xs"
+                          className="p-2 hover:bg-accent/10 rounded-md transition-colors text-sm border border-border/50 flex items-center"
                         >
+                          <div className="w-2 h-2 rounded-full bg-accent mr-2"></div>
                           {categoria.nome}
                         </Link>
                       ))}
                     </div>
                   )}
                 </CardContent>
-                <CardHeader className="pt-2 pb-1">
-                  <CardTitle>Tipos</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-2 gap-1">
+                
+                <div className="px-6 py-2 bg-muted/30 border-t border-b flex items-center">
+                  <Star className="h-4 w-4 mr-2 text-accent-foreground" />
+                  <h3 className="text-sm font-semibold">Tipos de Recursos</h3>
+                </div>
+                
+                <CardContent className="pt-4 pb-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <Link 
                       to="/recursos-legais/tipo/legislacao"
-                      className="flex items-center p-1.5 hover:bg-muted rounded-md transition-colors text-xs"
+                      className="flex items-center p-2.5 hover:bg-accent/10 rounded-md transition-colors border border-border/50"
                     >
-                      <Gavel className="h-3 w-3 mr-1" /> Legislação
+                      <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center mr-3">
+                        <Gavel className="h-4 w-4 text-accent" />
+                      </div>
+                      <div>
+                        <div className="font-medium text-sm">Legislação</div>
+                        <div className="text-xs text-muted-foreground">Leis e normas</div>
+                      </div>
                     </Link>
+                    
                     <Link 
                       to="/recursos-legais/tipo/jurisprudencia"
-                      className="flex items-center p-1.5 hover:bg-muted rounded-md transition-colors text-xs"
+                      className="flex items-center p-2.5 hover:bg-accent/10 rounded-md transition-colors border border-border/50"
                     >
-                      <BookOpen className="h-3 w-3 mr-1" /> Jurisprudência
+                      <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center mr-3">
+                        <BookOpen className="h-4 w-4 text-accent" />
+                      </div>
+                      <div>
+                        <div className="font-medium text-sm">Jurisprudência</div>
+                        <div className="text-xs text-muted-foreground">Decisões e acórdãos</div>
+                      </div>
                     </Link>
+                    
                     <Link 
                       to="/recursos-legais/tipo/modelo"
-                      className="flex items-center p-1.5 hover:bg-muted rounded-md transition-colors text-xs"
+                      className="flex items-center p-2.5 hover:bg-accent/10 rounded-md transition-colors border border-border/50"
                     >
-                      <FileText className="h-3 w-3 mr-1" /> Modelos
+                      <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center mr-3">
+                        <FileText className="h-4 w-4 text-accent" />
+                      </div>
+                      <div>
+                        <div className="font-medium text-sm">Modelos</div>
+                        <div className="text-xs text-muted-foreground">Petições e contratos</div>
+                      </div>
                     </Link>
+                    
                     <Link 
                       to="/recursos-legais/tipo/artigo"
-                      className="flex items-center p-1.5 hover:bg-muted rounded-md transition-colors text-xs"
+                      className="flex items-center p-2.5 hover:bg-accent/10 rounded-md transition-colors border border-border/50"
                     >
-                      <Book className="h-3 w-3 mr-1" /> Artigos
+                      <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center mr-3">
+                        <Book className="h-4 w-4 text-accent" />
+                      </div>
+                      <div>
+                        <div className="font-medium text-sm">Artigos</div>
+                        <div className="text-xs text-muted-foreground">Textos e análises</div>
+                      </div>
                     </Link>
                   </div>
                 </CardContent>
@@ -291,71 +343,115 @@ export default function RecursosLegais() {
                       <ScrollArea className="h-[calc(100vh-350px)] pr-4">
                         <div className="space-y-4">
                           {recursosPorCategoria?.map((recurso: any) => (
-                            <Card key={recurso.id} className={recurso.destacado ? "border-2 border-primary shadow-md" : "hover:shadow-md transition-all"}>
-                              <CardHeader className="pb-2">
-                                <div className="flex justify-between items-start">
-                                  <CardTitle className="text-base font-medium">
-                                    <div className="flex items-center">
-                                      <span className="text-accent mr-2">{getIconeRecurso(recurso.tipo)}</span>
-                                      {recurso.titulo}
-                                    </div>
-                                  </CardTitle>
-                                  <Badge variant={recurso.destacado ? "default" : "outline"}>
-                                    {recurso.tipo}
-                                  </Badge>
-                                </div>
-                              </CardHeader>
-                              <CardContent className="pb-2">
-                                <p className="text-sm">
-                                  {recurso.descricao || "Sem descrição disponível"}
-                                </p>
-                                {recurso.tags && recurso.tags.length > 0 && (
-                                  <div className="flex flex-wrap gap-1 mt-2">
-                                    {recurso.tags.slice(0, 3).map((tag: string, i: number) => (
-                                      <Badge key={i} variant="secondary" className="text-xs">
-                                        {tag}
-                                      </Badge>
-                                    ))}
-                                    {recurso.tags.length > 3 && (
-                                      <Badge variant="secondary" className="text-xs">
-                                        +{recurso.tags.length - 3}
-                                      </Badge>
-                                    )}
+                            <Card 
+                              key={recurso.id} 
+                              className={recurso.destacado 
+                                ? "border-l-4 border-l-accent bg-muted/10 shadow-md hover:shadow-lg transition-all relative overflow-hidden" 
+                                : "hover:shadow-md hover:border-l-2 hover:border-l-accent/70 transition-all relative overflow-hidden"
+                              }
+                            >
+                              {recurso.destacado && (
+                                <div className="absolute top-0 right-0">
+                                  <div className="bg-accent text-accent-foreground text-xs py-1 px-3 rotate-45 translate-x-4 -translate-y-3 shadow-sm">
+                                    Destaque
                                   </div>
-                                )}
-                              </CardContent>
-                              <CardFooter className="pt-2 flex justify-between">
-                                <div className="text-xs text-muted-foreground">
-                                  {recurso.visualizacoes || 0} visualizações
                                 </div>
-                                <div>
-                                  {recurso.url ? (
-                                    <Button
-                                      variant="default"
-                                      size="sm"
-                                      asChild
-                                    >
-                                      <a 
-                                        href={recurso.url} 
-                                        target="_blank" 
-                                        rel="noopener noreferrer"
-                                      >
-                                        Acessar Link
-                                      </a>
-                                    </Button>
-                                  ) : (
-                                    <Button
-                                      variant="default"
-                                      size="sm"
-                                      asChild
-                                    >
-                                      <Link to={`/recursos-legais/${recurso.id}`}>
-                                        Ver Detalhes
-                                      </Link>
-                                    </Button>
-                                  )}
+                              )}
+                              
+                              <div className="grid md:grid-cols-[auto_1fr_auto] gap-4">
+                                <div className="hidden md:flex items-start pt-6 pl-6">
+                                  <div className={`w-12 h-12 rounded-full ${recurso.destacado ? 'bg-accent/20' : 'bg-muted'} flex items-center justify-center`}>
+                                    <div className="text-accent text-lg">
+                                      {getIconeRecurso(recurso.tipo)}
+                                    </div>
+                                  </div>
                                 </div>
-                              </CardFooter>
+                                
+                                <div className="flex-1">
+                                  <CardHeader className="pb-2">
+                                    <div className="flex justify-between items-start">
+                                      <CardTitle className="text-base font-medium">
+                                        <div className="flex items-center">
+                                          <span className="md:hidden text-accent mr-2">{getIconeRecurso(recurso.tipo)}</span>
+                                          {recurso.titulo}
+                                        </div>
+                                      </CardTitle>
+                                      <Badge variant={recurso.destacado ? "default" : "outline"} className="ml-2">
+                                        {recurso.tipo}
+                                      </Badge>
+                                    </div>
+                                  </CardHeader>
+                                  
+                                  <CardContent className="pb-2">
+                                    <p className="text-sm text-foreground/80">
+                                      {recurso.descricao || "Sem descrição disponível"}
+                                    </p>
+                                    
+                                    {recurso.tags && recurso.tags.length > 0 && (
+                                      <div className="flex flex-wrap gap-1 mt-3">
+                                        {recurso.tags.slice(0, 3).map((tag: string, i: number) => (
+                                          <Badge key={i} variant="secondary" className="text-xs font-normal">
+                                            {tag}
+                                          </Badge>
+                                        ))}
+                                        {recurso.tags.length > 3 && (
+                                          <Badge variant="secondary" className="text-xs font-normal">
+                                            +{recurso.tags.length - 3}
+                                          </Badge>
+                                        )}
+                                      </div>
+                                    )}
+                                  </CardContent>
+                                  
+                                  <CardFooter className="pt-2 flex justify-between items-center">
+                                    <div className="flex items-center text-xs text-muted-foreground">
+                                      <TrendingUp className="h-3 w-3 mr-1 opacity-70" />
+                                      {recurso.visualizacoes || 0} visualizações
+                                    </div>
+                                    
+                                    <div>
+                                      {recurso.url ? (
+                                        <TooltipProvider>
+                                          <Tooltip>
+                                            <TooltipTrigger asChild>
+                                              <Button
+                                                variant="default"
+                                                size="sm"
+                                                asChild
+                                                className="font-medium"
+                                              >
+                                                <a 
+                                                  href={recurso.url} 
+                                                  target="_blank" 
+                                                  rel="noopener noreferrer"
+                                                >
+                                                  <span className="flex items-center">
+                                                    Acessar Link <div className="i-lucide-external-link ml-1 h-3 w-3" />
+                                                  </span>
+                                                </a>
+                                              </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                              <p>Abrir em nova aba</p>
+                                            </TooltipContent>
+                                          </Tooltip>
+                                        </TooltipProvider>
+                                      ) : (
+                                        <Button
+                                          variant="default"
+                                          size="sm"
+                                          asChild
+                                          className="font-medium"
+                                        >
+                                          <Link to={`/recursos-legais/${recurso.id}`}>
+                                            Ver Detalhes
+                                          </Link>
+                                        </Button>
+                                      )}
+                                    </div>
+                                  </CardFooter>
+                                </div>
+                              </div>
                             </Card>
                           ))}
                         </div>
