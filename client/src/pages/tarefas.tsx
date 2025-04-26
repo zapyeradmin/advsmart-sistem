@@ -49,14 +49,6 @@ const TarefasEquipe = ({
     <div className="py-4">
       <div className="flex justify-between items-center pb-4">
         <h2 className="text-2xl font-bold">Tarefas em Equipe</h2>
-        <Dialog open={openDialogEquipe} onOpenChange={setOpenDialogEquipe}>
-          <DialogTrigger asChild>
-            <Button size="lg" className="gap-2">
-              <Plus className="h-5 w-5" />
-              Nova Tarefa em Equipe
-            </Button>
-          </DialogTrigger>
-        </Dialog>
       </div>
 
       {!tarefas || tarefas.length === 0 ? (
@@ -335,6 +327,7 @@ export default function TarefasPage() {
         descricao: z.string().min(5, "A descrição deve ter pelo menos 5 caracteres"),
         observacoes: z.string().optional(),
         processo_id: z.number().optional(),
+        usuario_id: z.string().optional(),
       })
     ),
     defaultValues: {
@@ -342,6 +335,7 @@ export default function TarefasPage() {
       prioridade: "moderado",
       descricao: "",
       observacoes: "",
+      usuario_id: user?.id?.toString(),
     },
   });
   
@@ -398,6 +392,11 @@ export default function TarefasPage() {
       status: data.prioridade, // Em nosso modelo, a prioridade é o status
       processo_id: data.processo_id,
       criado_por: user?.id,
+      atribuicoes: [
+        { 
+          usuario_id: Number(data.usuario_id) 
+        }
+      ],
       descricoes: [
         {
           descricao: data.descricao,
@@ -459,146 +458,184 @@ export default function TarefasPage() {
                 Gerenciamento de tarefas individuais e em equipe
               </p>
             </div>
-            <Dialog open={openDialog} onOpenChange={setOpenDialog}>
-              <DialogTrigger asChild>
-                <Button size="lg" className="bg-primary text-white rounded-md">
-                  + Nova Tarefa
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-4xl">
-                <DialogHeader>
-                  <DialogTitle>Nova Tarefa</DialogTitle>
-                  <DialogDescription>
-                    Preencha os campos abaixo para criar uma nova tarefa.
-                  </DialogDescription>
-                </DialogHeader>
-                
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-4">
-                        {/* Título da Tarefa */}
-                        <FormField
-                          control={form.control}
-                          name="titulo"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Título da Tarefa</FormLabel>
-                              <FormControl>
-                                <Input placeholder="Digite o título da tarefa" {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+            <div className="flex gap-3">
+              <Dialog open={openDialogEquipe} onOpenChange={setOpenDialogEquipe}>
+                <DialogTrigger asChild>
+                  <Button size="lg" className="bg-primary text-white rounded-md">
+                    + Nova Tarefa em Equipe
+                  </Button>
+                </DialogTrigger>
+              </Dialog>
+              <Dialog open={openDialog} onOpenChange={setOpenDialog}>
+                <DialogTrigger asChild>
+                  <Button size="lg" className="bg-primary text-white rounded-md">
+                    + Nova Tarefa
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-4xl">
+                  <DialogHeader>
+                    <DialogTitle>Nova Tarefa</DialogTitle>
+                    <DialogDescription>
+                      Preencha os campos abaixo para criar uma nova tarefa.
+                    </DialogDescription>
+                  </DialogHeader>
+                  
+                  <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-4">
+                          {/* Título da Tarefa */}
+                          <FormField
+                            control={form.control}
+                            name="titulo"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Título da Tarefa</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="Digite o título da tarefa" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          {/* Prioridade da Tarefa */}
+                          <FormField
+                            control={form.control}
+                            name="prioridade"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Prioridade</FormLabel>
+                                <FormControl>
+                                  <Select 
+                                    onValueChange={field.onChange}
+                                    value={field.value}
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Selecione a prioridade" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="urgente">Urgente</SelectItem>
+                                      <SelectItem value="moderado">Moderado</SelectItem>
+                                      <SelectItem value="leve">Leve</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          {/* Processo */}
+                          <FormField
+                            control={form.control}
+                            name="processo_id"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Processo</FormLabel>
+                                <FormControl>
+                                  <Select 
+                                    onValueChange={(value) => field.onChange(Number(value))}
+                                    value={field.value ? String(field.value) : undefined}
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Selecione o processo" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {processos?.map((processo) => (
+                                        <SelectItem key={processo.id} value={String(processo.id)}>
+                                          {processo.numero_processo || processo.numero_cnj || `Processo #${processo.id}`}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          {/* Usuário Responsável */}
+                          <FormField
+                            control={form.control}
+                            name="usuario_id"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Usuário Responsável</FormLabel>
+                                <FormControl>
+                                  <Select 
+                                    onValueChange={field.onChange}
+                                    value={field.value}
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Selecione um usuário" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {usuarios?.map((usuario) => (
+                                        <SelectItem key={usuario.id} value={String(usuario.id)}>
+                                          {usuario.nome_completo || usuario.username}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
                         
-                        {/* Prioridade da Tarefa */}
-                        <FormField
-                          control={form.control}
-                          name="prioridade"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Prioridade</FormLabel>
-                              <FormControl>
-                                <Select 
-                                  onValueChange={field.onChange}
-                                  value={field.value}
-                                >
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Selecione a prioridade" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="urgente">Urgente</SelectItem>
-                                    <SelectItem value="moderado">Moderado</SelectItem>
-                                    <SelectItem value="leve">Leve</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        {/* Processo */}
-                        <FormField
-                          control={form.control}
-                          name="processo_id"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Processo</FormLabel>
-                              <FormControl>
-                                <Select 
-                                  onValueChange={(value) => field.onChange(Number(value))}
-                                  value={field.value ? String(field.value) : undefined}
-                                >
-                                  <SelectTrigger>
-                                    <SelectValue placeholder="Selecione o processo" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {processos?.map((processo) => (
-                                      <SelectItem key={processo.id} value={String(processo.id)}>
-                                        {processo.numero_processo || processo.numero_cnj || `Processo #${processo.id}`}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+                        <div className="space-y-4">
+                          {/* Descrição da Tarefa */}
+                          <FormField
+                            control={form.control}
+                            name="descricao"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Descrição da Tarefa</FormLabel>
+                                <FormControl>
+                                  <Textarea 
+                                    placeholder="Descreva a tarefa em detalhes" 
+                                    className="min-h-[120px]" 
+                                    {...field} 
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          {/* Observações */}
+                          <FormField
+                            control={form.control}
+                            name="observacoes"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Observações</FormLabel>
+                                <FormControl>
+                                  <Textarea 
+                                    placeholder="Observações adicionais (opcional)" 
+                                    className="min-h-[80px]" 
+                                    {...field} 
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
                       </div>
                       
-                      <div className="space-y-4">
-                        {/* Descrição da Tarefa */}
-                        <FormField
-                          control={form.control}
-                          name="descricao"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Descrição da Tarefa</FormLabel>
-                              <FormControl>
-                                <Textarea 
-                                  placeholder="Descreva a tarefa em detalhes" 
-                                  className="min-h-[120px]" 
-                                  {...field} 
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        
-                        {/* Observações */}
-                        <FormField
-                          control={form.control}
-                          name="observacoes"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Observações</FormLabel>
-                              <FormControl>
-                                <Textarea 
-                                  placeholder="Observações adicionais (opcional)" 
-                                  className="min-h-[80px]" 
-                                  {...field} 
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                    </div>
-                    
-                    <DialogFooter>
-                      <Button type="submit" className="w-full md:w-auto">
-                        Criar Tarefa Individual
-                      </Button>
-                    </DialogFooter>
-                  </form>
-                </Form>
-              </DialogContent>
-            </Dialog>
+                      <DialogFooter>
+                        <Button type="submit" className="w-full md:w-auto">
+                          Criar Tarefa Individual
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  </Form>
+                </DialogContent>
+              </Dialog>
+            </div>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
@@ -693,7 +730,7 @@ export default function TarefasPage() {
                           </div>
                           
                           <div className="text-sm text-muted-foreground mb-2">
-                            <span className="font-medium">Data Limite:</span> {format(new Date(tarefa.data_limite), 'dd/MM/yyyy')}
+                            <span className="font-medium">Data Limite:</span> {format(new Date(tarefa.data_fim), 'dd/MM/yyyy')}
                           </div>
                           
                           <div className="mb-4">
@@ -737,7 +774,7 @@ export default function TarefasPage() {
                               variant="default" 
                               size="sm" 
                               className="w-full justify-start"
-                              onClick={() => finalizarTarefaMutation.mutate(tarefa.id)}
+                              onClick={() => finalizarTarefa(tarefa.id)}
                             >
                               <Check className="h-4 w-4 mr-2" /> Finalizar Tarefa
                             </Button>
