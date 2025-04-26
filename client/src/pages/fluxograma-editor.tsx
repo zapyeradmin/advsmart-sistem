@@ -15,6 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
 import { ChevronLeft, Loader2, Plus, Save, Link2, Trash2, LayoutGrid, Pencil, Check, ArrowLeft, AlertCircle, Network } from "lucide-react";
 import { FluxogramaRecurso, FluxogramaNos, FluxogramaAresta, RecursoLegal } from "@shared/schema";
 
@@ -591,11 +592,11 @@ export default function FluxogramaEditorPage() {
                           )}
                         </td>
                         <td className="p-3">
-                          {aresta.texto || (
+                          {aresta.label || (
                             <span className="text-muted-foreground italic">Sem texto</span>
                           )}
                         </td>
-                        <td className="p-3">{aresta.ordem || 0}</td>
+                        <td className="p-3">-</td>
                         <td className="p-3 text-right">
                           <div className="flex justify-end gap-2">
                             <Button
@@ -855,33 +856,6 @@ export default function FluxogramaEditorPage() {
                   onChange={(e) => setTextoAresta(e.target.value)}
                   className="col-span-3"
                   placeholder="Ex: Sim, Não, Continuar, etc."
-                />
-              </div>
-              
-              <div className="grid grid-cols-4 items-start gap-4">
-                <Label htmlFor="condicaoAresta" className="text-right pt-2">
-                  Condição
-                </Label>
-                <Textarea
-                  id="condicaoAresta"
-                  value={condicaoAresta}
-                  onChange={(e) => setCondicaoAresta(e.target.value)}
-                  className="col-span-3"
-                  rows={2}
-                  placeholder="Condição para esta conexão (opcional)"
-                />
-              </div>
-              
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="ordemAresta" className="text-right">
-                  Ordem
-                </Label>
-                <Input
-                  id="ordemAresta"
-                  type="number"
-                  value={ordemAresta}
-                  onChange={(e) => setOrdemAresta(parseInt(e.target.value) || 0)}
-                  className="col-span-3"
                 />
               </div>
               
