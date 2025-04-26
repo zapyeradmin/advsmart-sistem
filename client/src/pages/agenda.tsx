@@ -325,16 +325,18 @@ function CompromissoForm({
     enabled: true
   });
   
-  // Mostrar todos os processos quando um cliente for selecionado
-  // Como os processos não têm a associação com cliente_pf_id/cliente_pj_id, mostraremos todos
+  // Filtrar processos por cliente quando um cliente for selecionado
   const processosFiltrados = useMemo(() => {
-    if (!processos || !clienteIdSelecionado) return processos;
+    if (!processos) return [];
+    if (!clienteIdSelecionado || !clienteTipoSelecionado) return processos;
     
-    // Para esta versão, vamos mostrar todos os processos quando um cliente for selecionado
-    // No futuro, quando os processos tiverem as associações corretas, este filtro pode ser ajustado
-    return processos;
+    // Filtramos processos com base no cliente_id e cliente_tipo
+    return processos.filter((processo) => 
+      processo.cliente_id === clienteIdSelecionado && 
+      processo.cliente_tipo === clienteTipoSelecionado
+    );
     
-  }, [processos, clienteIdSelecionado]);
+  }, [processos, clienteIdSelecionado, clienteTipoSelecionado]);
 
   // Valores padrão para o formulário
   const defaultValues: Partial<CompromissoFormValues> = {
@@ -351,6 +353,7 @@ function CompromissoForm({
     defaultValues,
   });
   
+  // Usamos o clienteTipo apenas como controle da UI, já que o clienteTipoSelecionado é usado para filtrar processos
   const [clienteTipo, setClienteTipo] = useState<"PF" | "PJ" | undefined>();
   
   // Mutação para criar um novo compromisso
@@ -623,16 +626,18 @@ function CompromissoForm({
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder={
-                            clienteIdSelecionado 
-                              ? "Selecione o processo" 
-                              : "Selecione um cliente primeiro"
+                            !clienteIdSelecionado 
+                              ? "Selecione um cliente primeiro"
+                              : processosFiltrados && processosFiltrados.length > 0
+                              ? "Selecione o processo"
+                              : "Nenhum processo encontrado para este cliente"
                           } />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         {processosFiltrados?.map((processo) => (
                           <SelectItem key={processo.id} value={processo.id.toString()}>
-                            #{processo.id} - {processo.numero_processo || 'Sem número'} ({processo.tipo_processo})
+                            #{processo.id} - {processo.numero_cnj || 'Sem número'} ({processo.tipo_processo})
                           </SelectItem>
                         ))}
                       </SelectContent>
