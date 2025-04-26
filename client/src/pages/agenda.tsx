@@ -341,13 +341,18 @@ function CompromissoForm({
   // Mutação para criar um novo compromisso
   const criarCompromissoMutation = useMutation({
     mutationFn: async (data: CompromissoFormValues) => {
-      // Não vamos formatar a data para string, manter como objeto Date
-      // O Drizzle espera um objeto Date para colunas do tipo timestamp
+      // Precisamos garantir que a data seja enviada como objeto Date
+      // O JSON.stringify converte Date para string, vamos ajustar isso
+      // usando estruturas nativas para que o Zod possa validar como Date
+      
+      // Usar diretamente o objeto data sem formatação para string
       const compromissoData = {
         ...data,
-        // data mantém-se como objeto Date
         status: "pendente",
       };
+      
+      // Logging para debug
+      console.log("Enviando data:", data.data, "Tipo:", typeof data.data);
       
       const res = await apiRequest("POST", "/api/agenda/compromissos", compromissoData);
       return await res.json();
