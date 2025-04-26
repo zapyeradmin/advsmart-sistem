@@ -341,12 +341,11 @@ function CompromissoForm({
   // Mutação para criar um novo compromisso
   const criarCompromissoMutation = useMutation({
     mutationFn: async (data: CompromissoFormValues) => {
-      // Formatar os dados antes de enviar
-      const dataFormatada = format(data.data, "yyyy-MM-dd");
-      
+      // Não vamos formatar a data para string, manter como objeto Date
+      // O Drizzle espera um objeto Date para colunas do tipo timestamp
       const compromissoData = {
         ...data,
-        data: dataFormatada,
+        // data mantém-se como objeto Date
         status: "pendente",
       };
       

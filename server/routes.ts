@@ -2827,7 +2827,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Validação para compromissos da Agenda
   const compromissoSchema = z.object({
     titulo: z.string().min(3, "O título deve ter pelo menos 3 caracteres"),
-    data: z.string(), // Será convertido para timestamp no backend
+    data: z.date(), // Espera um objeto Date do frontend
     hora_inicio: z.string(), // Será convertido para time no backend
     hora_fim: z.string().optional(),
     tipo: z.enum(['audiencia', 'prazo', 'reuniao', 'evento']),
