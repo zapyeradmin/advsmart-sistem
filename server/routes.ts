@@ -3963,6 +3963,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   
+  // Rota para confirmar um compromisso
+  app.patch("/api/agenda/compromissos/:id/confirmar", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      
+      if (isNaN(id)) {
+        return res.status(400).json({ error: "ID inválido." });
+      }
+      
+      // Validar dados da confirmação
+      const confirmacaoSchema = z.object({
+        status: z.string().optional(),
+      });
+      
+      const confirmacaoData = confirmacaoSchema.safeParse(req.body);
+      
+      if (!confirmacaoData.success) {
+        return res.status(400).json({ 
+          error: "Dados inválidos para confirmação", 
+          details: confirmacaoData.error.errors 
+        });
+      }
+      
+      // Verificar se o compromisso existe
+      const existingCompromisso = await db.select()
+        .from(compromissos)
+        .where(eq(compromissos.id, id))
+        .limit(1);
+      
+      if (existingCompromisso.length === 0) {
+        return res.status(404).json({ error: "Compromisso não encontrado." });
+      }
+      
+      // Atualizar status para "concluido"
+      const [compromissoAtualizado] = await db.update(compromissos)
+        .set({
+          status: confirmacaoData.data.status || "concluido",
+          atualizado_em: new Date(),
+        })
+        .where(eq(compromissos.id, id))
+        .returning();
+      
+      res.status(200).json(compromissoAtualizado);
+    } catch (error) {
+      console.error("Erro ao confirmar compromisso:", error);
+      res.status(500).json({ error: "Erro ao confirmar compromisso." });
+    }
+  });
+  
   // Rota para cancelar um compromisso
   app.patch("/api/agenda/compromissos/:id/cancelar", async (req, res) => {
     try {
