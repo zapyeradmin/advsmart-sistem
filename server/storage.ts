@@ -420,9 +420,67 @@ export class DatabaseStorage implements IStorage {
   
   async getAllClientesPF(incluirArquivados: boolean = false): Promise<ClientePF[]> {
     if (incluirArquivados) {
-      return await db.select().from(clientesPF);
+      return await db.select({
+        id: clientesPF.id,
+        foto: clientesPF.foto,
+        cpf: clientesPF.cpf,
+        nome_completo: clientesPF.nome_completo,
+        origem_id: clientesPF.origem_id,
+        parceiro_id: clientesPF.parceiro_id,
+        renda: clientesPF.renda,
+        nome_mae: clientesPF.nome_mae,
+        naturalidade: clientesPF.naturalidade,
+        documentos: clientesPF.documentos,
+        anotacoes: clientesPF.anotacoes,
+        rg: clientesPF.rg,
+        data_nascimento: clientesPF.data_nascimento,
+        estado_civil_id: clientesPF.estado_civil_id,
+        profissao: clientesPF.profissao,
+        sexo_id: clientesPF.sexo_id,
+        nacionalidade: clientesPF.nacionalidade,
+        telefone_whatsapp: clientesPF.telefone_whatsapp,
+        email: clientesPF.email,
+        cep: clientesPF.cep,
+        pais: clientesPF.pais,
+        endereco: clientesPF.endereco,
+        complemento: clientesPF.complemento,
+        bairro: clientesPF.bairro,
+        cidade: clientesPF.cidade,
+        estado: clientesPF.estado,
+        arquivado: clientesPF.arquivado,
+        observacoes: clientesPF.observacoes
+      }).from(clientesPF);
     } else {
-      return await db.select().from(clientesPF).where(eq(clientesPF.arquivado, false));
+      return await db.select({
+        id: clientesPF.id,
+        foto: clientesPF.foto,
+        cpf: clientesPF.cpf,
+        nome_completo: clientesPF.nome_completo,
+        origem_id: clientesPF.origem_id,
+        parceiro_id: clientesPF.parceiro_id,
+        renda: clientesPF.renda,
+        nome_mae: clientesPF.nome_mae,
+        naturalidade: clientesPF.naturalidade,
+        documentos: clientesPF.documentos,
+        anotacoes: clientesPF.anotacoes,
+        rg: clientesPF.rg,
+        data_nascimento: clientesPF.data_nascimento,
+        estado_civil_id: clientesPF.estado_civil_id,
+        profissao: clientesPF.profissao,
+        sexo_id: clientesPF.sexo_id,
+        nacionalidade: clientesPF.nacionalidade,
+        telefone_whatsapp: clientesPF.telefone_whatsapp,
+        email: clientesPF.email,
+        cep: clientesPF.cep,
+        pais: clientesPF.pais,
+        endereco: clientesPF.endereco,
+        complemento: clientesPF.complemento,
+        bairro: clientesPF.bairro,
+        cidade: clientesPF.cidade,
+        estado: clientesPF.estado,
+        arquivado: clientesPF.arquivado,
+        observacoes: clientesPF.observacoes
+      }).from(clientesPF).where(eq(clientesPF.arquivado, false));
     }
   }
   
@@ -485,9 +543,67 @@ export class DatabaseStorage implements IStorage {
   
   async getAllClientesPJ(incluirArquivados: boolean = false): Promise<ClientePJ[]> {
     if (incluirArquivados) {
-      return await db.select().from(clientesPJ);
+      return await db.select({
+        id: clientesPJ.id,
+        foto: clientesPJ.foto,
+        cnpj: clientesPJ.cnpj,
+        razao_social: clientesPJ.razao_social,
+        nome_fantasia: clientesPJ.nome_fantasia,
+        nome_empresario: clientesPJ.nome_empresario,
+        cpf_empresario: clientesPJ.cpf_empresario,
+        ramo_atividade: clientesPJ.ramo_atividade,
+        origem_id: clientesPJ.origem_id,
+        parceiro_id: clientesPJ.parceiro_id,
+        faturamento: clientesPJ.faturamento,
+        data_constituicao: clientesPJ.data_constituicao,
+        data_fundacao: clientesPJ.data_fundacao,
+        documentos: clientesPJ.documentos,
+        anotacoes: clientesPJ.anotacoes,
+        inscricao_estadual: clientesPJ.inscricao_estadual,
+        inscricao_municipal: clientesPJ.inscricao_municipal,
+        telefone_whatsapp: clientesPJ.telefone_whatsapp,
+        email: clientesPJ.email,
+        cep: clientesPJ.cep,
+        pais: clientesPJ.pais,
+        endereco: clientesPJ.endereco,
+        complemento: clientesPJ.complemento,
+        bairro: clientesPJ.bairro,
+        cidade: clientesPJ.cidade,
+        estado: clientesPJ.estado,
+        arquivado: clientesPJ.arquivado,
+        observacoes: clientesPJ.observacoes
+      }).from(clientesPJ);
     } else {
-      return await db.select().from(clientesPJ).where(eq(clientesPJ.arquivado, false));
+      return await db.select({
+        id: clientesPJ.id,
+        foto: clientesPJ.foto,
+        cnpj: clientesPJ.cnpj,
+        razao_social: clientesPJ.razao_social,
+        nome_fantasia: clientesPJ.nome_fantasia,
+        nome_empresario: clientesPJ.nome_empresario,
+        cpf_empresario: clientesPJ.cpf_empresario,
+        ramo_atividade: clientesPJ.ramo_atividade,
+        origem_id: clientesPJ.origem_id,
+        parceiro_id: clientesPJ.parceiro_id,
+        faturamento: clientesPJ.faturamento,
+        data_constituicao: clientesPJ.data_constituicao,
+        data_fundacao: clientesPJ.data_fundacao,
+        documentos: clientesPJ.documentos,
+        anotacoes: clientesPJ.anotacoes,
+        inscricao_estadual: clientesPJ.inscricao_estadual,
+        inscricao_municipal: clientesPJ.inscricao_municipal,
+        telefone_whatsapp: clientesPJ.telefone_whatsapp,
+        email: clientesPJ.email,
+        cep: clientesPJ.cep,
+        pais: clientesPJ.pais,
+        endereco: clientesPJ.endereco,
+        complemento: clientesPJ.complemento,
+        bairro: clientesPJ.bairro,
+        cidade: clientesPJ.cidade,
+        estado: clientesPJ.estado,
+        arquivado: clientesPJ.arquivado,
+        observacoes: clientesPJ.observacoes
+      }).from(clientesPJ).where(eq(clientesPJ.arquivado, false));
     }
   }
   
