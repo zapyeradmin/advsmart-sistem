@@ -156,7 +156,7 @@ const TarefasEquipe = ({
 // Componente para tarefas atrasadas
 const TarefasAtrasadas = ({ tarefas = [], finalizarTarefa, user }) => {
   return (
-    <div className="pt-4">
+    <div className="p-4">
       {!tarefas || tarefas.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="rounded-full bg-muted p-3 mb-4">
@@ -259,7 +259,7 @@ const TarefasAtrasadas = ({ tarefas = [], finalizarTarefa, user }) => {
 // Componente para tarefas concluídas
 const TarefasConcluidas = ({ tarefas = [], user }) => {
   return (
-    <div className="pt-4">
+    <div className="p-4">
       {!tarefas || tarefas.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="rounded-full bg-muted p-3 mb-4">
