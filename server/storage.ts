@@ -144,6 +144,29 @@ export interface IStorage {
   gerarRecomendacoesPorConversa(conversaId: number, quantidade?: number): Promise<RecursoRecomendado[]>;
   gerarRecomendacoesPorProcesso(processoId: number, quantidade?: number): Promise<RecursoRecomendado[]>;
   
+  // Gerenciamento de Tarefas
+  // Tarefas
+  createTarefa(tarefa: InsertTarefa): Promise<Tarefa>;
+  getTarefa(id: number): Promise<Tarefa | undefined>;
+  updateTarefa(id: number, tarefa: Partial<Tarefa>): Promise<Tarefa | undefined>;
+  deleteTarefa(id: number): Promise<boolean>;
+  getTarefasByStatus(status: string): Promise<Tarefa[]>;
+  getTarefasByTipo(tipo: string): Promise<Tarefa[]>;
+  getTarefasByUsuario(usuarioId: number): Promise<Tarefa[]>;
+  getTarefasAtrasadas(): Promise<Tarefa[]>;
+  
+  // Descrições de Tarefas
+  addDescricaoTarefa(descricao: InsertDescricaoTarefa): Promise<DescricaoTarefa>;
+  getDescricoesByTarefa(tarefaId: number): Promise<DescricaoTarefa[]>;
+  updateDescricaoTarefa(id: number, descricao: Partial<DescricaoTarefa>): Promise<DescricaoTarefa | undefined>;
+  deleteDescricaoTarefa(id: number): Promise<boolean>;
+  
+  // Atribuições de Tarefas
+  atribuirTarefa(atribuicao: InsertAtribuicaoTarefa): Promise<AtribuicaoTarefa>;
+  getAtribuicoesByTarefa(tarefaId: number): Promise<AtribuicaoTarefa[]>;
+  getAtribuicoesByUsuario(usuarioId: number): Promise<AtribuicaoTarefa[]>;
+  finalizarTarefa(atribuicaoId: number): Promise<AtribuicaoTarefa | undefined>;
+  
   // Armazenamento de sessão
   sessionStore: any;
 }
@@ -1876,6 +1899,230 @@ export class DatabaseStorage implements IStorage {
       .map(([palavra]) => palavra);
     
     return palavrasChave;
+  }
+  
+  //==============================
+  // Implementação de métodos para Tarefas
+  //==============================
+  
+  // Tarefas
+  async createTarefa(tarefa: InsertTarefa): Promise<Tarefa> {
+    try {
+      const [novaTarefa] = await db.insert(tarefas).values(tarefa).returning();
+      return novaTarefa;
+    } catch (error) {
+      console.error("Erro ao criar tarefa:", error);
+      throw error;
+    }
+  }
+  
+  async getTarefa(id: number): Promise<Tarefa | undefined> {
+    try {
+      const [tarefa] = await db.select().from(tarefas).where(eq(tarefas.id, id));
+      return tarefa;
+    } catch (error) {
+      console.error("Erro ao buscar tarefa:", error);
+      return undefined;
+    }
+  }
+  
+  async updateTarefa(id: number, tarefaData: Partial<Tarefa>): Promise<Tarefa | undefined> {
+    try {
+      const [tarefaAtualizada] = await db
+        .update(tarefas)
+        .set({
+          ...tarefaData,
+          atualizado_em: new Date()
+        })
+        .where(eq(tarefas.id, id))
+        .returning();
+      return tarefaAtualizada;
+    } catch (error) {
+      console.error("Erro ao atualizar tarefa:", error);
+      return undefined;
+    }
+  }
+  
+  async deleteTarefa(id: number): Promise<boolean> {
+    try {
+      // Primeiro, exclui as descrições e atribuições associadas
+      await db.delete(descricoesTarefas).where(eq(descricoesTarefas.tarefa_id, id));
+      await db.delete(atribuicoesTarefas).where(eq(atribuicoesTarefas.tarefa_id, id));
+      
+      // Em seguida, exclui a tarefa
+      await db.delete(tarefas).where(eq(tarefas.id, id));
+      return true;
+    } catch (error) {
+      console.error("Erro ao excluir tarefa:", error);
+      return false;
+    }
+  }
+  
+  async getTarefasByStatus(status: string): Promise<Tarefa[]> {
+    try {
+      return await db.select().from(tarefas).where(eq(tarefas.status, status));
+    } catch (error) {
+      console.error("Erro ao buscar tarefas por status:", error);
+      return [];
+    }
+  }
+  
+  async getTarefasByTipo(tipo: string): Promise<Tarefa[]> {
+    try {
+      return await db.select().from(tarefas).where(eq(tarefas.tipo_tarefa, tipo));
+    } catch (error) {
+      console.error("Erro ao buscar tarefas por tipo:", error);
+      return [];
+    }
+  }
+  
+  async getTarefasByUsuario(usuarioId: number): Promise<Tarefa[]> {
+    try {
+      // Buscar tarefas onde o usuário é responsável (via tabela de atribuições)
+      const atribuicoes = await db
+        .select({ tarefa_id: atribuicoesTarefas.tarefa_id })
+        .from(atribuicoesTarefas)
+        .where(eq(atribuicoesTarefas.usuario_id, usuarioId));
+        
+      if (atribuicoes.length === 0) {
+        return [];
+      }
+      
+      const tarefaIds = atribuicoes.map(a => a.tarefa_id);
+      return await db
+        .select()
+        .from(tarefas)
+        .where(
+          or(
+            // Tarefas onde o usuário é responsável via atribuições
+            sql`${tarefas.id} IN (${tarefaIds.join(',')})`,
+            // Ou tarefas criadas pelo usuário
+            eq(tarefas.criado_por, usuarioId)
+          )
+        );
+    } catch (error) {
+      console.error("Erro ao buscar tarefas por usuário:", error);
+      return [];
+    }
+  }
+  
+  async getTarefasAtrasadas(): Promise<Tarefa[]> {
+    try {
+      const hoje = new Date();
+      hoje.setHours(0, 0, 0, 0); // Início do dia hoje
+      
+      // Buscar tarefas com data limite anterior a hoje
+      return await db
+        .select()
+        .from(tarefas)
+        .where(
+          sql`${tarefas.data_limite} < ${hoje.toISOString().split('T')[0]}`
+        )
+        .orderBy(tarefas.data_limite);
+    } catch (error) {
+      console.error("Erro ao buscar tarefas atrasadas:", error);
+      return [];
+    }
+  }
+  
+  // Descrições de Tarefas
+  async addDescricaoTarefa(descricao: InsertDescricaoTarefa): Promise<DescricaoTarefa> {
+    try {
+      const [novaDescricao] = await db.insert(descricoesTarefas).values(descricao).returning();
+      return novaDescricao;
+    } catch (error) {
+      console.error("Erro ao adicionar descrição a tarefa:", error);
+      throw error;
+    }
+  }
+  
+  async getDescricoesByTarefa(tarefaId: number): Promise<DescricaoTarefa[]> {
+    try {
+      return await db
+        .select()
+        .from(descricoesTarefas)
+        .where(eq(descricoesTarefas.tarefa_id, tarefaId));
+    } catch (error) {
+      console.error("Erro ao buscar descrições da tarefa:", error);
+      return [];
+    }
+  }
+  
+  async updateDescricaoTarefa(id: number, descricaoData: Partial<DescricaoTarefa>): Promise<DescricaoTarefa | undefined> {
+    try {
+      const [descricaoAtualizada] = await db
+        .update(descricoesTarefas)
+        .set(descricaoData)
+        .where(eq(descricoesTarefas.id, id))
+        .returning();
+      return descricaoAtualizada;
+    } catch (error) {
+      console.error("Erro ao atualizar descrição de tarefa:", error);
+      return undefined;
+    }
+  }
+  
+  async deleteDescricaoTarefa(id: number): Promise<boolean> {
+    try {
+      await db.delete(descricoesTarefas).where(eq(descricoesTarefas.id, id));
+      return true;
+    } catch (error) {
+      console.error("Erro ao excluir descrição de tarefa:", error);
+      return false;
+    }
+  }
+  
+  // Atribuições de Tarefas
+  async atribuirTarefa(atribuicao: InsertAtribuicaoTarefa): Promise<AtribuicaoTarefa> {
+    try {
+      const [novaAtribuicao] = await db.insert(atribuicoesTarefas).values(atribuicao).returning();
+      return novaAtribuicao;
+    } catch (error) {
+      console.error("Erro ao atribuir tarefa:", error);
+      throw error;
+    }
+  }
+  
+  async getAtribuicoesByTarefa(tarefaId: number): Promise<AtribuicaoTarefa[]> {
+    try {
+      return await db
+        .select()
+        .from(atribuicoesTarefas)
+        .where(eq(atribuicoesTarefas.tarefa_id, tarefaId));
+    } catch (error) {
+      console.error("Erro ao buscar atribuições da tarefa:", error);
+      return [];
+    }
+  }
+  
+  async getAtribuicoesByUsuario(usuarioId: number): Promise<AtribuicaoTarefa[]> {
+    try {
+      return await db
+        .select()
+        .from(atribuicoesTarefas)
+        .where(eq(atribuicoesTarefas.usuario_id, usuarioId));
+    } catch (error) {
+      console.error("Erro ao buscar atribuições do usuário:", error);
+      return [];
+    }
+  }
+  
+  async finalizarTarefa(atribuicaoId: number): Promise<AtribuicaoTarefa | undefined> {
+    try {
+      const [atribuicaoAtualizada] = await db
+        .update(atribuicoesTarefas)
+        .set({ 
+          finalizada: true,
+          data_finalizacao: new Date(),
+          atualizado_em: new Date()
+        })
+        .where(eq(atribuicoesTarefas.id, atribuicaoId))
+        .returning();
+      return atribuicaoAtualizada;
+    } catch (error) {
+      console.error("Erro ao finalizar tarefa:", error);
+      return undefined;
+    }
   }
 }
 

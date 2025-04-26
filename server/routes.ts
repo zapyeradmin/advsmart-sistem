@@ -6,7 +6,10 @@ import {
   clientesPF, clientesPJ, processos, andamentoProcesso, tipoAndamento,
   grupoAcao, especie, escritorio, destino, tipoAcao, 
   fase, etapa, tipoPagamento, formaPagamento, opcaoPagamento,
-  especieDetalhada, numeroParcelas, users, pagamentos
+  especieDetalhada, numeroParcelas, users, pagamentos,
+  tarefas, descricoesTarefas, atribuicoesTarefas,
+  statusTarefaEnum, tipoTarefaEnum, insertTarefaSchema, 
+  insertDescricaoTarefaSchema, insertAtribuicaoTarefaSchema
 } from "@shared/schema";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
