@@ -991,6 +991,9 @@ export class DatabaseStorage implements IStorage {
         const numParcelas = Number(faturamento.numero_parcelas);
         const valorParcela = Number((valorTotal / numParcelas).toFixed(2));
         
+        // Definir a situação como constante para garantir o tipo correto
+        const situacaoPagamento: "Em dia" | "Próxima do Pagamento" | "Vence Hoje" | "Em atraso" | "Super Atrasada" | "Quitada" = "Quitada";
+        
         // Criar um objeto para a inserção que corresponda exatamente ao schema de pagamentos
         const pagamentoDados = {
           processo_id: faturamento.processo_id,
@@ -998,7 +1001,7 @@ export class DatabaseStorage implements IStorage {
           valor_parcela: valorParcela.toString(), // Converter para string conforme esperado pelo schema
           data_vencimento: dataHoje, // Usar a data atual caso não tenha uma data de vencimento
           data_pagamento: dataHoje,
-          situacao: "Quitada",
+          situacao: situacaoPagamento,
           forma_pagamento_id: dados.formaPagamentoId ? Number(dados.formaPagamentoId) : null,
           destino_id: null,
           opcao_bancaria_recebimento_id: dados.opcaoBancariaId ? Number(dados.opcaoBancariaId) : null,
@@ -1021,7 +1024,7 @@ export class DatabaseStorage implements IStorage {
         .where(
           and(
             eq(pagamentos.processo_id, faturamento.processo_id),
-            eq(pagamentos.situacao, "Quitada")
+            eq(pagamentos.situacao, situacaoPagamento)
           )
         );
 
