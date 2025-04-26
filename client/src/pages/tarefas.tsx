@@ -37,18 +37,130 @@ import {
 import { tipoTarefaEnum, statusTarefaEnum } from "@shared/schema";
 
 // Componente para tarefas em equipe
-const TarefasEquipe = () => {
+const TarefasEquipe = ({ 
+  tarefas, 
+  processos, 
+  finalizarTarefa, 
+  openDialogEquipe, 
+  setOpenDialogEquipe, 
+  user 
+}) => {
   return (
     <div className="py-4">
-      <div className="flex flex-col items-center justify-center py-20 text-center">
-        <div className="rounded-full bg-muted p-3 mb-4">
-          <PlusCircle className="h-6 w-6 text-muted-foreground" />
-        </div>
-        <h3 className="text-lg font-medium mb-2">Nenhuma tarefa em equipe</h3>
-        <p className="text-muted-foreground max-w-md mb-6">
-          Você não tem tarefas compartilhadas com sua equipe.
-        </p>
+      <div className="flex justify-between items-center pb-4">
+        <h2 className="text-2xl font-bold">Tarefas em Equipe</h2>
+        <Dialog open={openDialogEquipe} onOpenChange={setOpenDialogEquipe}>
+          <DialogTrigger asChild>
+            <Button size="lg" className="gap-2">
+              <Plus className="h-5 w-5" />
+              Nova Tarefa em Equipe
+            </Button>
+          </DialogTrigger>
+        </Dialog>
       </div>
+
+      {!tarefas || tarefas.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <div className="rounded-full bg-muted p-3 mb-4">
+            <PlusCircle className="h-6 w-6 text-muted-foreground" />
+          </div>
+          <h3 className="text-lg font-medium mb-2">Nenhuma tarefa em equipe</h3>
+          <p className="text-muted-foreground max-w-md mb-6">
+            Você não tem tarefas compartilhadas com sua equipe. Clique no botão "Nova Tarefa em Equipe" para criar.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4 max-w-full">
+          {tarefas.map((tarefa) => (
+            <Card key={tarefa.id} className="w-full overflow-hidden">
+              <div className="flex flex-col md:flex-row">
+                <div className="md:w-3/4 p-4">
+                  <div className="flex items-center mb-2">
+                    <h3 className="text-xl font-semibold mr-3">{tarefa.titulo}</h3>
+                    <Badge 
+                      variant={
+                        tarefa.status === 'urgente' ? 'destructive' : 
+                        tarefa.status === 'moderado' ? 'default' : 
+                        'secondary'
+                      }
+                      className="ml-2"
+                    >
+                      {tarefa.status === 'urgente' ? 'Urgente' : 
+                       tarefa.status === 'moderado' ? 'Moderado' : 
+                       tarefa.status === 'leve' ? 'Leve' : 
+                       tarefa.status}
+                    </Badge>
+                  </div>
+                  
+                  <div className="text-sm text-muted-foreground mb-2">
+                    <span className="font-medium">Data Limite:</span> {format(new Date(tarefa.data_fim), 'dd/MM/yyyy')}
+                  </div>
+                  
+                  <div className="mb-4">
+                    <p className="text-base">
+                      {tarefa.descricoes && tarefa.descricoes.length > 0 ? 
+                        tarefa.descricoes[0].descricao : 
+                        "Sem descrição disponível"}
+                    </p>
+                  </div>
+                  
+                  {tarefa.observacoes && (
+                    <div className="bg-muted p-3 rounded-md mt-2">
+                      <p className="font-medium text-sm">Observações:</p>
+                      <p className="text-sm">{tarefa.observacoes}</p>
+                    </div>
+                  )}
+                  
+                  {tarefa.atribuicoes && tarefa.atribuicoes.length > 0 && (
+                    <div className="mt-3">
+                      <span className="text-sm font-medium">Atribuída a:</span>
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {tarefa.atribuicoes.map((atribuicao) => (
+                          <Badge key={atribuicao.id} variant="outline" className="text-xs">
+                            {atribuicao.usuario.nome_completo || atribuicao.usuario.username}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {tarefa.processo_id && (
+                    <div className="mt-2">
+                      <span className="text-sm font-medium">Processo:</span>
+                      <Badge variant="outline" className="ml-2">
+                        #{tarefa.processo_id}
+                      </Badge>
+                    </div>
+                  )}
+                </div>
+                
+                <div className="md:w-1/4 p-4 bg-muted/20 flex flex-col justify-center border-t md:border-t-0 md:border-l">
+                  <div className="space-y-2">
+                    <Button variant="outline" size="sm" className="w-full justify-start">
+                      <Eye className="h-4 w-4 mr-2" /> Visualizar
+                    </Button>
+                    
+                    {user?.papel === 'administrador' && (
+                      <Button variant="outline" size="sm" className="w-full justify-start">
+                        <Edit className="h-4 w-4 mr-2" /> Editar
+                      </Button>
+                    )}
+                    
+                    <Button 
+                      variant="default" 
+                      size="sm" 
+                      className="w-full justify-start"
+                      onClick={() => finalizarTarefa(tarefa.id)}
+                    >
+                      <Check className="h-4 w-4 mr-2" /> Finalizar Tarefa
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
@@ -91,6 +203,10 @@ export default function TarefasPage() {
   const { toast } = useToast();
   const { user } = useAuth();
   const [openDialog, setOpenDialog] = useState(false);
+  const [openDialogEquipe, setOpenDialogEquipe] = useState(false);
+  const [descricoesTarefa, setDescricoesTarefa] = useState<{ id: number; texto: string }[]>([
+    { id: 1, texto: "" }
+  ]);
   
   // Queries para buscar tarefas
   const { data: tarefasIndividuais } = useQuery({
@@ -174,6 +290,8 @@ export default function TarefasPage() {
       });
       queryClient.invalidateQueries({ queryKey: ["/api/tarefas"] });
       setOpenDialog(false);
+      setOpenDialogEquipe(false);
+      setDescricoesTarefa([{ id: 1, texto: "" }]);
     },
     onError: (error: any) => {
       toast({
@@ -208,7 +326,7 @@ export default function TarefasPage() {
     },
   });
   
-  // Formulário para criar tarefa
+  // Formulário para criar tarefa individual
   const form = useForm({
     resolver: zodResolver(
       z.object({
@@ -216,6 +334,7 @@ export default function TarefasPage() {
         prioridade: z.string(),
         descricao: z.string().min(5, "A descrição deve ter pelo menos 5 caracteres"),
         observacoes: z.string().optional(),
+        processo_id: z.number().optional(),
       })
     ),
     defaultValues: {
@@ -226,7 +345,50 @@ export default function TarefasPage() {
     },
   });
   
-  // Função para submeter o formulário
+  // Formulário para criar tarefa em equipe
+  const formEquipe = useForm({
+    resolver: zodResolver(
+      z.object({
+        titulo: z.string().min(3, "O título deve ter pelo menos 3 caracteres"),
+        prioridade: z.string(),
+        observacoes: z.string().optional(),
+        data_inicio: z.date({ required_error: "Data de início é obrigatória" }),
+        data_fim: z.date({ required_error: "Data limite é obrigatória" }),
+        processo_id: z.number().optional(),
+        usuarios: z.array(z.string()).min(1, "Selecione pelo menos um usuário"),
+      })
+    ),
+    defaultValues: {
+      titulo: "",
+      prioridade: "moderado",
+      observacoes: "",
+      usuarios: [],
+    },
+  });
+
+  // Função para adicionar nova descrição de tarefa
+  const adicionarDescricao = () => {
+    setDescricoesTarefa(prev => [
+      ...prev, 
+      { id: Math.max(...prev.map(p => p.id), 0) + 1, texto: "" }
+    ]);
+  };
+
+  // Função para remover descrição de tarefa
+  const removerDescricao = (id: number) => {
+    if (descricoesTarefa.length > 1) {
+      setDescricoesTarefa(prev => prev.filter(p => p.id !== id));
+    }
+  };
+
+  // Função para atualizar descrição de tarefa
+  const atualizarDescricao = (id: number, texto: string) => {
+    setDescricoesTarefa(prev => 
+      prev.map(p => p.id === id ? { ...p, texto } : p)
+    );
+  };
+  
+  // Função para submeter o formulário de tarefa individual
   const onSubmit = (data: any) => {
     createTarefaMutation.mutate({
       titulo: data.titulo,
@@ -241,6 +403,35 @@ export default function TarefasPage() {
           descricao: data.descricao,
         }
       ],
+      observacoes: data.observacoes,
+    });
+  };
+
+  // Função para submeter o formulário de tarefa em equipe
+  const onSubmitEquipe = (data: any) => {
+    const descricoes = descricoesTarefa
+      .filter(d => d.texto.trim() !== "")
+      .map(d => ({ descricao: d.texto }));
+    
+    if (descricoes.length === 0) {
+      toast({
+        title: "Erro ao criar tarefa",
+        description: "Adicione pelo menos uma descrição de tarefa",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    createTarefaMutation.mutate({
+      titulo: data.titulo,
+      data_inicio: data.data_inicio,
+      data_fim: data.data_fim,
+      tipo_tarefa: "equipe",
+      status: data.prioridade,
+      processo_id: data.processo_id,
+      criado_por: user?.id,
+      atribuicoes: data.usuarios.map((usuarioId: string) => ({ usuario_id: Number(usuarioId) })),
+      descricoes,
       observacoes: data.observacoes,
     });
   };
@@ -570,7 +761,296 @@ export default function TarefasPage() {
             </TabsContent>
             
             <TabsContent value="equipe">
-              <TarefasEquipe />
+              <TarefasEquipe 
+                tarefas={tarefasEquipe} 
+                processos={processos}
+                finalizarTarefa={(id) => finalizarTarefaMutation.mutate(id)}
+                openDialogEquipe={openDialogEquipe}
+                setOpenDialogEquipe={setOpenDialogEquipe}
+                user={user}
+              />
+              
+              <Dialog open={openDialogEquipe} onOpenChange={setOpenDialogEquipe}>
+                <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Nova Tarefa em Equipe</DialogTitle>
+                    <DialogDescription>
+                      Preencha os campos abaixo para criar uma nova tarefa em equipe.
+                    </DialogDescription>
+                  </DialogHeader>
+                  
+                  <Form {...formEquipe}>
+                    <form onSubmit={formEquipe.handleSubmit(onSubmitEquipe)} className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-4">
+                          {/* Título da Tarefa */}
+                          <FormField
+                            control={formEquipe.control}
+                            name="titulo"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Título da Tarefa</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="Digite o título da tarefa" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          {/* Lista de Usuários */}
+                          <FormField
+                            control={formEquipe.control}
+                            name="usuarios"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Atribuir Usuários</FormLabel>
+                                <FormDescription>
+                                  Selecione os usuários que trabalharão nesta tarefa
+                                </FormDescription>
+                                <div className="h-40 overflow-auto border rounded-md p-2">
+                                  {usuarios?.map((usuario) => (
+                                    <div key={usuario.id} className="flex items-center space-x-2 my-2">
+                                      <input
+                                        type="checkbox"
+                                        id={`user-${usuario.id}`}
+                                        value={usuario.id}
+                                        checked={field.value.includes(String(usuario.id))}
+                                        onChange={(e) => {
+                                          const value = String(usuario.id);
+                                          const newValues = e.target.checked 
+                                            ? [...field.value, value]
+                                            : field.value.filter((val) => val !== value);
+                                          field.onChange(newValues);
+                                        }}
+                                        className="h-4 w-4 rounded border-gray-300"
+                                      />
+                                      <label htmlFor={`user-${usuario.id}`} className="text-sm">
+                                        {usuario.nome_completo || usuario.username}
+                                      </label>
+                                    </div>
+                                  ))}
+                                </div>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          {/* Prioridade da Tarefa */}
+                          <FormField
+                            control={formEquipe.control}
+                            name="prioridade"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Prioridade</FormLabel>
+                                <FormControl>
+                                  <Select 
+                                    onValueChange={field.onChange}
+                                    value={field.value}
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Selecione a prioridade" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="super_urgente">Super Urgente</SelectItem>
+                                      <SelectItem value="urgente">Urgente</SelectItem>
+                                      <SelectItem value="moderado">Moderado</SelectItem>
+                                      <SelectItem value="leve">Leve</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          {/* Processo */}
+                          <FormField
+                            control={formEquipe.control}
+                            name="processo_id"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Processo</FormLabel>
+                                <FormControl>
+                                  <Select 
+                                    onValueChange={(value) => field.onChange(Number(value))}
+                                    value={field.value ? String(field.value) : undefined}
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Selecione o processo" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {processos?.map((processo) => (
+                                        <SelectItem key={processo.id} value={String(processo.id)}>
+                                          {processo.numero_processo || processo.numero_cnj || `Processo #${processo.id}`}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                        
+                        <div className="space-y-4">
+                          {/* Data de Início */}
+                          <FormField
+                            control={formEquipe.control}
+                            name="data_inicio"
+                            render={({ field }) => (
+                              <FormItem className="flex flex-col">
+                                <FormLabel>Data de Início</FormLabel>
+                                <Popover>
+                                  <PopoverTrigger asChild>
+                                    <FormControl>
+                                      <Button
+                                        variant={"outline"}
+                                        className={cn(
+                                          "w-full pl-3 text-left font-normal",
+                                          !field.value && "text-muted-foreground"
+                                        )}
+                                      >
+                                        {field.value ? (
+                                          format(field.value, "PPP", {
+                                            locale: ptBR,
+                                          })
+                                        ) : (
+                                          <span>Selecione a data de início</span>
+                                        )}
+                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                      </Button>
+                                    </FormControl>
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                      mode="single"
+                                      selected={field.value}
+                                      onSelect={field.onChange}
+                                      initialFocus
+                                      locale={ptBR}
+                                    />
+                                  </PopoverContent>
+                                </Popover>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          {/* Data Limite */}
+                          <FormField
+                            control={formEquipe.control}
+                            name="data_fim"
+                            render={({ field }) => (
+                              <FormItem className="flex flex-col">
+                                <FormLabel>Data Limite</FormLabel>
+                                <Popover>
+                                  <PopoverTrigger asChild>
+                                    <FormControl>
+                                      <Button
+                                        variant={"outline"}
+                                        className={cn(
+                                          "w-full pl-3 text-left font-normal",
+                                          !field.value && "text-muted-foreground"
+                                        )}
+                                      >
+                                        {field.value ? (
+                                          format(field.value, "PPP", {
+                                            locale: ptBR,
+                                          })
+                                        ) : (
+                                          <span>Selecione a data limite</span>
+                                        )}
+                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                      </Button>
+                                    </FormControl>
+                                  </PopoverTrigger>
+                                  <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar
+                                      mode="single"
+                                      selected={field.value}
+                                      onSelect={field.onChange}
+                                      initialFocus
+                                      locale={ptBR}
+                                    />
+                                  </PopoverContent>
+                                </Popover>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          
+                          {/* Observações */}
+                          <FormField
+                            control={formEquipe.control}
+                            name="observacoes"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Observações</FormLabel>
+                                <FormControl>
+                                  <Textarea 
+                                    placeholder="Observações adicionais (opcional)" 
+                                    className="min-h-[80px]" 
+                                    {...field} 
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                      </div>
+                      
+                      {/* Descrições da Tarefa */}
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <FormLabel>Descrições da Tarefa</FormLabel>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={adicionarDescricao}
+                            className="h-8 gap-1"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            Adicionar Descrição
+                          </Button>
+                        </div>
+                        
+                        <div className="space-y-3">
+                          {descricoesTarefa.map((desc) => (
+                            <div key={desc.id} className="flex gap-2">
+                              <Textarea
+                                placeholder={`Descrição ${desc.id}`}
+                                value={desc.texto}
+                                onChange={(e) => atualizarDescricao(desc.id, e.target.value)}
+                                className="flex-1"
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => removerDescricao(desc.id)}
+                                disabled={descricoesTarefa.length === 1}
+                                className="h-10 px-2"
+                              >
+                                <Trash className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      
+                      <DialogFooter>
+                        <Button type="submit" className="w-full md:w-auto">
+                          Criar Tarefa em Equipe
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  </Form>
+                </DialogContent>
+              </Dialog>
             </TabsContent>
             
             <TabsContent value="atrasadas">
