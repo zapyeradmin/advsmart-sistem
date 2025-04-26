@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useToast } from "@/hooks/use-toast";
 import { Sidebar } from "@/components/ui/sidebar";
+import { Checkbox } from "@/components/ui/checkbox";
 
 import {
   Calendar,
@@ -884,13 +885,13 @@ function CompromissoForm({
   });
   
   // Atualizar campos quando o tipo de compromisso muda
-  React.useEffect(() => {
+  useEffect(() => {
     setTipoSelecionado(form.getValues("tipo"));
   }, [form.watch("tipo")]);
   
   // Filtrar processos pelo cliente selecionado
-  const processosFiltrados = clienteSelecionado
-    ? processos?.filter(
+  const processosFiltrados = clienteSelecionado && processos
+    ? processos.filter(
         (p: any) => 
           (clienteTipo === "PF" && p.cliente_pf_id === clienteSelecionado) || 
           (clienteTipo === "PJ" && p.cliente_pj_id === clienteSelecionado)
@@ -898,20 +899,20 @@ function CompromissoForm({
     : [];
   
   // Resetar processo quando cliente muda
-  React.useEffect(() => {
+  useEffect(() => {
     if (clienteSelecionado) {
       form.setValue("processo_id", undefined);
     }
   }, [clienteSelecionado, form]);
   
   // Atualizar tipo de cliente quando selecionado
-  React.useEffect(() => {
+  useEffect(() => {
     setClienteTipo(form.getValues("cliente_tipo"));
     form.setValue("cliente_id", undefined);
   }, [form.watch("cliente_tipo")]);
   
   // Atualizar cliente selecionado quando muda
-  React.useEffect(() => {
+  useEffect(() => {
     setClienteSelecionado(form.getValues("cliente_id"));
   }, [form.watch("cliente_id")]);
   
