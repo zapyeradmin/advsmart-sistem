@@ -948,23 +948,24 @@ export default function TarefasPage() {
                   
                   <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {/* Título da Tarefa - Fica no topo, destacado */}
+                      <FormField
+                        control={form.control}
+                        name="titulo"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Título da Tarefa</FormLabel>
+                            <FormControl>
+                              <Input placeholder="Digite o título da tarefa" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {/* Primeira coluna */}
                         <div className="space-y-4">
-                          {/* Título da Tarefa */}
-                          <FormField
-                            control={form.control}
-                            name="titulo"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Título da Tarefa</FormLabel>
-                                <FormControl>
-                                  <Input placeholder="Digite o título da tarefa" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          
                           {/* Prioridade da Tarefa */}
                           <FormField
                             control={form.control}
@@ -985,35 +986,6 @@ export default function TarefasPage() {
                                       <SelectItem value="urgente">Urgente</SelectItem>
                                       <SelectItem value="moderado">Moderado</SelectItem>
                                       <SelectItem value="leve">Leve</SelectItem>
-                                    </SelectContent>
-                                  </Select>
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-                          
-                          {/* Processo */}
-                          <FormField
-                            control={form.control}
-                            name="processo_id"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Processo</FormLabel>
-                                <FormControl>
-                                  <Select 
-                                    onValueChange={(value) => field.onChange(Number(value))}
-                                    value={field.value ? String(field.value) : undefined}
-                                  >
-                                    <SelectTrigger>
-                                      <SelectValue placeholder="Selecione o processo" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {processos?.map((processo) => (
-                                        <SelectItem key={processo.id} value={String(processo.id)}>
-                                          {processo.numero_processo || processo.numero_cnj || `Processo #${processo.id}`}
-                                        </SelectItem>
-                                      ))}
                                     </SelectContent>
                                   </Select>
                                 </FormControl>
@@ -1050,7 +1022,10 @@ export default function TarefasPage() {
                               </FormItem>
                             )}
                           />
-                          
+                        </div>
+                        
+                        {/* Segunda coluna */}
+                        <div className="space-y-4">
                           {/* Data de Início */}
                           <FormField
                             control={form.control}
@@ -1138,29 +1113,57 @@ export default function TarefasPage() {
                           />
                         </div>
                         
+                        {/* Terceira coluna */}
                         <div className="space-y-4">
-                          {/* Descrição da Tarefa */}
+                          {/* Processo */}
                           <FormField
                             control={form.control}
-                            name="descricao"
+                            name="processo_id"
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel>Descrição da Tarefa</FormLabel>
+                                <FormLabel>Processo</FormLabel>
                                 <FormControl>
-                                  <Textarea 
-                                    placeholder="Descreva a tarefa em detalhes" 
-                                    className="min-h-[120px]" 
-                                    {...field} 
-                                  />
+                                  <Select 
+                                    onValueChange={(value) => field.onChange(Number(value))}
+                                    value={field.value ? String(field.value) : undefined}
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Selecione o processo" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {processos?.map((processo) => (
+                                        <SelectItem key={processo.id} value={String(processo.id)}>
+                                          {processo.numero_processo || processo.numero_cnj || `Processo #${processo.id}`}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
                                 </FormControl>
                                 <FormMessage />
                               </FormItem>
                             )}
                           />
-                          
-
                         </div>
                       </div>
+                      
+                      {/* Descrição da Tarefa - Fica embaixo, ocupando toda a largura */}
+                      <FormField
+                        control={form.control}
+                        name="descricao"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Descrição da Tarefa</FormLabel>
+                            <FormControl>
+                              <Textarea 
+                                placeholder="Descreva a tarefa em detalhes" 
+                                className="min-h-[120px]" 
+                                {...field} 
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                       
                       <DialogFooter>
                         <Button type="submit" className="w-full md:w-auto">
