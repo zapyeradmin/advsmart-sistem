@@ -502,7 +502,6 @@ export default function TarefasPage() {
         titulo: z.string().min(3, "O título deve ter pelo menos 3 caracteres"),
         prioridade: z.string(),
         descricao: z.string().min(5, "A descrição deve ter pelo menos 5 caracteres"),
-        observacoes: z.string().optional(),
         processo_id: z.number().optional(),
         usuario_id: z.string().optional(),
       })
@@ -511,7 +510,6 @@ export default function TarefasPage() {
       titulo: "",
       prioridade: "moderado",
       descricao: "",
-      observacoes: "",
       usuario_id: user?.id?.toString(),
     },
   });
@@ -579,7 +577,6 @@ export default function TarefasPage() {
           descricao: data.descricao,
         }
       ],
-      observacoes: data.observacoes,
     });
   };
 
@@ -1161,24 +1158,7 @@ export default function TarefasPage() {
                             )}
                           />
                           
-                          {/* Observações */}
-                          <FormField
-                            control={form.control}
-                            name="observacoes"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Observações</FormLabel>
-                                <FormControl>
-                                  <Textarea 
-                                    placeholder="Observações adicionais (opcional)" 
-                                    className="min-h-[80px]" 
-                                    {...field} 
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
+
                         </div>
                       </div>
                       
