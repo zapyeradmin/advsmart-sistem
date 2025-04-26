@@ -3812,28 +3812,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         `);
       
       // Calcular estatísticas para pagamentos
-      const pagamentosData = await db
-        .select()
-        .from(pagamentos);
+      // Buscar pagamentos atrasados
+      const pagamentosAtrasadosResult = await db.execute(sql`
+        SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total
+        FROM pagamentos
+        WHERE situacao IN ('Em atraso', 'Super Atrasada')
+      `);
+      
+      // Buscar pagamentos pendentes
+      const pagamentosPendentesResult = await db.execute(sql`
+        SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total
+        FROM pagamentos
+        WHERE situacao IN ('Em dia', 'Próxima do Pagamento', 'Vence Hoje')
+      `);
+      
+      // Extrair valores
+      const totalPagamentosAtrasados = pagamentosAtrasadosResult.rows[0]?.total ? 
+        Number(pagamentosAtrasadosResult.rows[0].total) : 0;
         
-      const pagamentosAtrasados = pagamentos.filter(p => 
-        p.situacao === "Em atraso" || p.situacao === "Super Atrasada"
-      );
-      
-      const pagamentosPendentes = pagamentos.filter(p => 
-        p.situacao === "Em dia" || p.situacao === "Próxima do Pagamento" || p.situacao === "Vence Hoje"
-      );
-      
-      // Soma dos valores
-      const totalPagamentosPendentes = pagamentosPendentes.reduce((acc, p) => {
-        const valor = parseFloat(p.valor_parcela.replace("R$", "").replace(".", "").replace(",", ".").trim());
-        return acc + (isNaN(valor) ? 0 : valor);
-      }, 0);
-      
-      const totalPagamentosAtrasados = pagamentosAtrasados.reduce((acc, p) => {
-        const valor = parseFloat(p.valor_parcela.replace("R$", "").replace(".", "").replace(",", ".").trim());
-        return acc + (isNaN(valor) ? 0 : valor);
-      }, 0);
+      const totalPagamentosPendentes = pagamentosPendentesResult.rows[0]?.total ? 
+        Number(pagamentosPendentesResult.rows[0].total) : 0;
       
       // Compromissos próximos
       const hoje = new Date();
