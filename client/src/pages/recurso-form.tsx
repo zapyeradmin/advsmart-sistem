@@ -518,36 +518,34 @@ export default function RecursoForm() {
                   </div>
                 </div>
 
-                <div className="flex justify-end pt-2 border-t mt-3">
-                  <div className="space-x-2">
-                    <Button 
-                      type="button" 
-                      variant="outline" 
-                      size="sm" 
-                      onClick={() => navigate("/recursos-legais")}
-                      className="text-xs h-8 px-3"
-                    >
-                      Cancelar
-                    </Button>
-                    <Button 
-                      type="submit" 
-                      className="flex items-center text-xs h-8 px-3"
-                      disabled={mutation.isPending}
-                      size="sm"
-                    >
-                      {mutation.isPending ? (
-                        <>
-                          <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                          Salvando...
-                        </>
-                      ) : (
-                        <>
-                          <Save className="h-3 w-3 mr-1" />
-                          {isEditing ? "Atualizar" : "Salvar"}
-                        </>
-                      )}
-                    </Button>
-                  </div>
+                <div className="flex justify-end pt-2 border-t mt-3 gap-3">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => navigate("/recursos-legais")}
+                    className="text-xs h-8 px-4"
+                  >
+                    Cancelar
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    className="flex items-center text-xs h-8 px-4"
+                    disabled={mutation.isPending}
+                    size="sm"
+                  >
+                    {mutation.isPending ? (
+                      <>
+                        <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                        Salvando...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-3 w-3 mr-1" />
+                        {isEditing ? "Atualizar" : "Salvar"}
+                      </>
+                    )}
+                  </Button>
                 </div>
               </form>
             </Form>
