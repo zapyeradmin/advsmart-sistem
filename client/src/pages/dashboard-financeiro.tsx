@@ -216,7 +216,7 @@ export default function DashboardFinanceiroPage() {
               <div>
                 <CardTitle className="text-lg font-sans font-bold flex items-center">
                   <CalendarClock className="h-5 w-5 mr-2 text-accent" />
-                  Compromissos Pendentes
+                  Compromissos Agendados
                 </CardTitle>
                 <p className="text-xs text-muted-foreground mt-1">
                   Prazos, Audiências, Reuniões e Eventos Gerais
@@ -291,7 +291,7 @@ export default function DashboardFinanceiroPage() {
               ) : (
                 <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
                   <Calendar className="h-16 w-16 mb-4 opacity-20" />
-                  <p>Nenhum compromisso pendente</p>
+                  <p>Nenhum compromisso agendado</p>
                   <p className="text-sm">Não há prazos, audiências, reuniões ou eventos agendados</p>
                 </div>
               )}
