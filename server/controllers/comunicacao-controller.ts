@@ -96,7 +96,8 @@ export class ComunicacaoController {
             .where(
               and(
                 eq(mensagens.canal_id, canal.id),
-                sql`NOT (${mensagens.lida_por}::jsonb @> '${JSON.stringify([req.user.id])}'::jsonb)`
+                // Verificar se o campo lido_por contém o ID do usuário 
+                sql`(${mensagens.lida_por} IS NULL OR NOT (${mensagens.lida_por}::jsonb ? '${req.user.id}'))`
               )
             );
 
@@ -322,16 +323,16 @@ export class ComunicacaoController {
       await db.update(mensagens)
         .set({
           lida_por: sql`CASE 
-            WHEN ${mensagens.lida_por} IS NULL THEN '${JSON.stringify([req.user.id])}'::jsonb
-            WHEN NOT (${mensagens.lida_por}::jsonb @> '${JSON.stringify([req.user.id])}'::jsonb) 
-            THEN ${mensagens.lida_por} || '${JSON.stringify([req.user.id])}'::jsonb
+            WHEN ${mensagens.lida_por} IS NULL THEN jsonb_build_array(${req.user.id})
+            WHEN NOT (${mensagens.lida_por}::jsonb ? '${req.user.id}') 
+            THEN ${mensagens.lida_por} || jsonb_build_array(${req.user.id})
             ELSE ${mensagens.lida_por}
           END`,
         })
         .where(
           and(
             eq(mensagens.canal_id, canalId),
-            sql`NOT (${mensagens.lida_por}::jsonb @> '${JSON.stringify([req.user.id])}'::jsonb) OR ${mensagens.lida_por} IS NULL`
+            sql`(${mensagens.lida_por} IS NULL OR NOT (${mensagens.lida_por}::jsonb ? '${req.user.id}'))`
           )
         );
 
@@ -406,7 +407,7 @@ export class ComunicacaoController {
         respondendo_a: respondendo_a || null,
         anexos: anexos ? JSON.stringify(anexos) : null,
         mentions: mentions ? JSON.stringify(mentions) : null,
-        lida_por: JSON.stringify([req.user.id]), // Já marca como lida pelo remetente
+        lida_por: `[${req.user.id}]`, // Já marca como lida pelo remetente
       };
 
       // Salvar a mensagem
