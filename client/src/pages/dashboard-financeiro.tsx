@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Sidebar } from "@/components/ui/sidebar";
 import { 
@@ -10,13 +10,10 @@ import {
   Clock, 
   CalendarCheck, 
   CalendarX,
-  Loader2,
-  Sparkles,
-  ArrowUpRight
+  Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FinancialDashboard } from "@/components/ui/financial-dashboard";
-import { NewFinancialDashboard } from "@/components/ui/new-financial-dashboard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,17 +26,6 @@ import * as XLSX from 'xlsx';
 export default function DashboardFinanceiroPage() {
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
-  const [showGlowEffect, setShowGlowEffect] = useState(false);
-  
-  useEffect(() => {
-    // Efeito de animação para destacar elementos importantes
-    const interval = setInterval(() => {
-      setShowGlowEffect(true);
-      setTimeout(() => setShowGlowEffect(false), 2000);
-    }, 8000);
-    
-    return () => clearInterval(interval);
-  }, []);
   
   const { data: kpisData, isLoading: loadingKPIs } = useQuery({
     queryKey: ['/api/financeiro/kpis'],
@@ -293,16 +279,13 @@ export default function DashboardFinanceiroPage() {
     <div className="flex h-screen overflow-hidden">
       <Sidebar />
       
-      <main className="flex-1 overflow-y-auto content-container bg-grid-pattern-light">
+      <main className="flex-1 overflow-y-auto pt-0 md:pt-0 pb-10 px-4 md:px-6">
         {/* Header */}
-        <header className="sticky top-0 z-20 backdrop-blur-md bg-background/80 pt-16 md:pt-6 pb-4 px-4 md:px-6 border-b border-border/10">
+        <header className="sticky top-0 z-20 backdrop-blur-md bg-background/95 pt-16 md:pt-6 pb-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl md:text-3xl font-sans font-bold flex items-center gap-2">
-                <div className={`relative ${showGlowEffect ? 'animate-pulse' : ''}`}>
-                  <BanknoteIcon className="h-7 w-7 text-primary" />
-                  <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full -z-10"></div>
-                </div>
+                <BanknoteIcon className="h-7 w-7 text-accent" />
                 Dashboard Financeiro 
               </h1>
               <p className="text-muted-foreground">
@@ -323,7 +306,7 @@ export default function DashboardFinanceiroPage() {
         </header>
         
         {/* Dashboard Content */}
-        <div className="mt-6 dashboard-scrollable overflow-y-auto">
+        <div className="mt-6">
           {loadingKPIs || loadingDistribuicao || loadingEficiencia ? (
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -338,7 +321,7 @@ export default function DashboardFinanceiroPage() {
               </div>
             </div>
           ) : (
-            <NewFinancialDashboard />
+            <FinancialDashboard />
           )}
         </div>
         
