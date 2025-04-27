@@ -26,7 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 // Dados de exemplo para os gráficos
 const receitasPorTipo = [
   { tipo: "Previdenciário", valor: 535000 },
-  { tipo: "Trabalhista", valor: 280000 },
+  { tipo: "Direito Previdenciário", valor: 280000 },
   { tipo: "Cível", valor: 175000 },
   { tipo: "Tributário", valor: 117000 }
 ];
@@ -192,7 +192,7 @@ export default function RelatoriosPage() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center">
                           <div className="w-3 h-3 rounded-full bg-emerald-500 mr-3"></div>
-                          <span>Trabalhista</span>
+                          <span>Direito Previdenciário</span>
                         </div>
                         <div className="flex items-center">
                           <span className="font-medium">R$ 280.000</span>
@@ -409,7 +409,7 @@ export default function RelatoriosPage() {
                       
                       <div className="space-y-2">
                         <div className="flex justify-between items-center text-sm">
-                          <span>Trabalhista</span>
+                          <span>Direito Previdenciário</span>
                           <span className="font-medium">41 (27%)</span>
                         </div>
                         <div className="h-2 rounded-full bg-secondary overflow-hidden">
@@ -475,7 +475,7 @@ export default function RelatoriosPage() {
                             <div className="h-6 w-6 rounded-full bg-accent/20 flex items-center justify-center text-accent">
                               <Briefcase className="h-3 w-3" />
                             </div>
-                            <span>Processos Trabalhistas</span>
+                            <span>Processos de Direito Previdenciário</span>
                           </h3>
                         </div>
                         <div className="text-sm text-muted-foreground">41 processos</div>

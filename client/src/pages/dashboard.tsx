@@ -567,7 +567,7 @@ export default function Dashboard() {
                       </td>
                       <td className="py-3 text-sm">
                         <div className="flex flex-col">
-                          <span>Trabalhista</span>
+                          <span>Direito Previdenciário</span>
                           <span className="text-muted-foreground text-xs">CNJ: 0000432-78.2023</span>
                         </div>
                       </td>
