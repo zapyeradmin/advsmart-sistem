@@ -244,11 +244,10 @@ export async function getKPIs() {
       WHERE data_vencimento < CURRENT_DATE AND data_pagamento IS NULL
     `);
     
-    // 4. Obter todas as parcelas não pagas (em andamento + vencidas)
-    const totalNaoPagoResult = await db.execute(sql`
-      SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total_nao_pago
+    // 4. Obter todas as parcelas registradas (pagas + não pagas)
+    const totalParcelasResult = await db.execute(sql`
+      SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total_parcelas
       FROM pagamentos
-      WHERE data_pagamento IS NULL
     `);
     
     // 5. Obter o valor de parcelas em andamento (não pagas e não vencidas)
@@ -261,19 +260,31 @@ export async function getKPIs() {
     const valorTotal = Number(totalValorResult.rows[0]?.valor_total) || 0;
     const totalRecebido = Number(totalRecebidoResult.rows[0]?.total_recebido) || 0;
     const totalAtrasado = Number(totalAtrasadosResult.rows[0]?.total_atrasado) || 0;
-    const totalNaoPago = Number(totalNaoPagoResult.rows[0]?.total_nao_pago) || 0;
+    const totalParcelas = Number(totalParcelasResult.rows[0]?.total_parcelas) || 0;
     const totalEmAndamento = Number(totalEmAndamentoResult.rows[0]?.total_em_andamento) || 0;
     
-    // A soma dos valores das parcelas geralmente não é exatamente igual ao valor total da causa
-    // devido a arredondamentos. Vamos usar o valor total das parcelas não pagas como pendente.
-    // Isso garante que: valor_total = total_recebido + valor_pendente
+    // Para corrigir a matemática, vamos fazer o pagamento pendente ser sempre:
+    // Pendente = Total Parcelas - Recebido
+    // Assim garantimos que Total Parcelas = Recebido + Pendente
+    const totalPendente = totalParcelas - totalRecebido;
+    
+    // Se estivermos exibindo o valor total das causas (47350), então devemos
+    // ajustar o valor pendente para que a matemática faça sentido:
+    // Valor Total Causas = Recebido + Pendente Ajustado
+    const valorPendenteAjustado = valorTotal - totalRecebido;
     
     return {
-      valor_total: valorTotal,
-      total_recebido: totalRecebido,
-      valor_pendente: valorTotal - totalRecebido, // Valor total menos o recebido
-      valor_atrasado: totalAtrasado,
-      valor_em_andamento: totalEmAndamento
+      // Valores originais
+      valor_total: valorTotal,            // 47350.00
+      total_recebido: totalRecebido,      // 11330.00
+      total_parcelas: totalParcelas,      // ~14155.00 (soma de todas as parcelas na tabela)
+      
+      // Para a exibição no dashboard financeiro, usamos o valor ajustado
+      // para manter a matemática coerente
+      valor_pendente: valorPendenteAjustado, // 36020.00 (47350 - 11330)
+      
+      valor_atrasado: totalAtrasado,      // 2108.33
+      valor_em_andamento: totalEmAndamento // 2108.32
     };
   } catch (error) {
     console.error("Erro ao obter KPIs financeiros:", error);
