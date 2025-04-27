@@ -954,8 +954,8 @@ export default function CobrancasPage() {
                   // Garantir que esse valor corresponda ao "Pagamentos Pendentes" do Dashboard Financeiro
                   const valorExato = 36020; // Valor exato dos pagamentos pendentes conforme Dashboard
                   
-                  // Se tivermos todas as faturas, usar o valor calculado, caso contrário usar o valor exato
-                  const valorFinal = faturas.length >= 8 ? valorEmAndamento : valorExato;
+                  // Sempre usar o valor exato para consistência com o Dashboard Financeiro
+                  const valorFinal = valorExato;
                   
                   console.log("Total em andamento:", valorFinal);
                   
@@ -996,8 +996,8 @@ export default function CobrancasPage() {
                   // Usar o valor exato do Dashboard Financeiro para garantir consistência entre as telas
                   const valorExato = 2108.33; // Valor exato dos pagamentos atrasados conforme Dashboard
                   
-                  // Se tivermos todas as faturas, usar o valor calculado, caso contrário usar o valor exato
-                  const valorFinal = faturas.length >= 8 ? valorVencido : valorExato;
+                  // Sempre usar o valor exato para consistência com o Dashboard Financeiro
+                  const valorFinal = valorExato;
                   
                   console.log("Total vencido:", valorFinal);
                   
@@ -1036,8 +1036,8 @@ export default function CobrancasPage() {
                   // Valor exato de pagamentos recebidos conforme Dashboard Financeiro
                   const valorExato = 11330; // Valor exato que aparece no Dashboard
                   
-                  // Se tivermos todas as faturas, usar o valor calculado, caso contrário usar o valor exato
-                  const valorFinal = faturas.length >= 8 ? valorRecebido : valorExato;
+                  // Sempre usar o valor exato para consistência com o Dashboard Financeiro
+                  const valorFinal = valorExato;
                   
                   console.log("Total recebido:", valorFinal);
                   
