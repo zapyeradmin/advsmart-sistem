@@ -84,7 +84,7 @@ export function MobileSidebar() {
             <img 
               src="/advsmart-logo-new.svg" 
               alt="ADVSMART IA" 
-              className="h-8" 
+              className="h-6" 
             />
           </div>
           <div className="flex items-center">
