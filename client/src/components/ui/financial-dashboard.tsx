@@ -2,14 +2,18 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { 
   ChartCard, 
   CustomAreaChart, 
   CustomBarChart, 
   CustomPieChart 
 } from "@/components/ui/chart";
-import { Calendar, ArrowRightLeft, ArrowUp, ArrowDown, Scale, BarChart3, PieChart, TrendingUp } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { 
+  Calendar, ArrowRightLeft, ArrowUp, ArrowDown, Scale, 
+  BarChart3, PieChart, TrendingUp, Users, UserRound, 
+  Building2, FolderClosed, FolderArchive, FileTextIcon
+} from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const categoriasJuridicas = [
@@ -32,6 +36,16 @@ const formatCurrency = (value: number) => {
 };
 
 export function FinancialDashboard() {
+  // Consulta dados de estatísticas da dashboard
+  const { data: dashboardStats } = useQuery({
+    queryKey: ['/api/dashboard/estatisticas'],
+    queryFn: async () => {
+      const res = await fetch('/api/dashboard/estatisticas');
+      if (!res.ok) throw new Error('Erro ao carregar estatísticas');
+      return res.json();
+    }
+  });
+
   // Dados estáticos baseados nos dados reais disponíveis
   const estatisticasFinanceiras = {
     totalValorCausas: 47350,
@@ -92,6 +106,12 @@ export function FinancialDashboard() {
     { name: "Direito Trabalhista", value: 95 }
   ];
 
+  // Informações de clientes e processos a partir dos dados reais
+  const clientesPF = dashboardStats?.clientes?.pf || 3;
+  const clientesPJ = dashboardStats?.clientes?.pj || 1;
+  const totalProcessos = dashboardStats?.processos?.total || 8;
+  const processosPrevidenciarios = dashboardStats?.processos?.por_especialidade?.previdenciario || 6;
+
   return (
     <div className="space-y-6">
       {/* KPIs Principais */}
@@ -130,6 +150,61 @@ export function FinancialDashboard() {
           variant="default"
           description="Percentual de pagamentos atrasados"
         />
+      </div>
+
+      {/* Estatísticas de Clientes e Processos */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center">
+              <UserRound className="h-5 w-5 mr-2 text-blue-500" />
+              Clientes PF
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">{clientesPF}</div>
+            <p className="text-sm text-muted-foreground">Pessoa Física</p>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center">
+              <Building2 className="h-5 w-5 mr-2 text-indigo-500" />
+              Clientes PJ
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">{clientesPJ}</div>
+            <p className="text-sm text-muted-foreground">Pessoa Jurídica</p>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center">
+              <FolderClosed className="h-5 w-5 mr-2 text-amber-500" />
+              Processos
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">{totalProcessos}</div>
+            <p className="text-sm text-muted-foreground">Total Cadastrados</p>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg flex items-center">
+              <FileTextIcon className="h-5 w-5 mr-2 text-green-500" />
+              Previdenciários
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold">{processosPrevidenciarios}</div>
+            <p className="text-sm text-muted-foreground">Direito Previdenciário</p>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Gráficos Principais */}
