@@ -1770,7 +1770,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Endpoint para buscar pagamentos próximos do vencimento
+  // Endpoint para buscar pagamentos próximos do vencimento (7 dias)
   app.get("/api/pagamentos/proximos-vencimento", async (_req, res) => {
     try {
       // Obter a data atual
@@ -1825,6 +1825,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Erro ao buscar pagamentos próximos do vencimento:", error);
       res.status(500).json({ error: "Erro ao buscar pagamentos próximos do vencimento." });
+    }
+  });
+  
+  // Endpoint para buscar pagamentos vencidos ou com até 30 dias para vencer
+  app.get("/api/pagamentos/vencidos-ou-30dias", async (_req, res) => {
+    try {
+      // Obter a data atual
+      const hoje = new Date();
+      
+      // Data limite para vencimentos futuros (hoje + 30 dias)
+      const dataLimiteFutura = new Date(hoje);
+      dataLimiteFutura.setDate(hoje.getDate() + 30);
+      
+      // Formatar datas para SQL
+      const hojeStr = hoje.toISOString().split('T')[0];
+      const dataLimiteFuturaStr = dataLimiteFutura.toISOString().split('T')[0];
+      
+      // Buscar pagamentos vencidos ou com vencimento até 30 dias
+      const pagamentosQuery = await db.execute(sql`
+        SELECT 
+          p.id,
+          p.processo_id,
+          p.numero_parcela,
+          p.valor_parcela,
+          p.data_vencimento,
+          p.situacao,
+          proc.numero_processo,
+          proc.titulo_processo,
+          e.nome as especie_nome,
+          c_pf.nome_completo as cliente_pf_nome,
+          c_pj.razao_social as cliente_pj_nome,
+          CASE 
+            WHEN p.data_vencimento < ${hojeStr} THEN 'vencida'
+            ELSE 'a_vencer'
+          END as status_vencimento
+        FROM pagamentos p
+        JOIN processos proc ON p.processo_id = proc.id
+        JOIN especie e ON proc.especie_id = e.id
+        LEFT JOIN clientes_pf c_pf ON proc.cliente_tipo = 'PF' AND proc.cliente_id = c_pf.id
+        LEFT JOIN clientes_pj c_pj ON proc.cliente_tipo = 'PJ' AND proc.cliente_id = c_pj.id
+        WHERE 
+          (p.data_vencimento < ${hojeStr} AND p.data_pagamento IS NULL) -- Vencidas (não pagas)
+          OR 
+          (p.data_vencimento BETWEEN ${hojeStr} AND ${dataLimiteFuturaStr}) -- A vencer em até 30 dias
+        ORDER BY 
+          p.data_vencimento ASC
+        LIMIT 15
+      `);
+      
+      const resultado = pagamentosQuery.rows.map(row => ({
+        id: row.id,
+        processo_id: row.processo_id,
+        numero_parcela: row.numero_parcela,
+        valor_parcela: Number(row.valor_parcela),
+        data_vencimento: row.data_vencimento,
+        situacao: row.situacao,
+        numero_processo: row.numero_processo,
+        titulo_processo: row.titulo_processo,
+        especie_nome: row.especie_nome,
+        cliente_nome: row.cliente_pf_nome || row.cliente_pj_nome || 'Cliente',
+        status_vencimento: row.status_vencimento // 'vencida' ou 'a_vencer'
+      }));
+      
+      res.status(200).json(resultado);
+    } catch (error) {
+      console.error("Erro ao buscar pagamentos vencidos ou com até 30 dias para vencer:", error);
+      res.status(500).json({ error: "Erro ao buscar pagamentos vencidos ou com até 30 dias para vencer." });
     }
   });
 

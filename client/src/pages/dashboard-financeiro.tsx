@@ -87,12 +87,22 @@ export default function DashboardFinanceiroPage() {
     queryKey: ["/api/clientes/pj"],
   });
 
-  // Buscar cobranças próximas do vencimento
+  // Buscar cobranças próximas do vencimento (7 dias)
   const { data: proximasPagamentos, isLoading: isLoadingPagamentos } = useQuery({
     queryKey: ["/api/pagamentos/proximos-vencimento"],
     queryFn: async () => {
       const res = await fetch('/api/pagamentos/proximos-vencimento');
       if (!res.ok) throw new Error('Erro ao carregar pagamentos próximos do vencimento');
+      return res.json();
+    }
+  });
+  
+  // Buscar cobranças vencidas ou com até 30 dias para vencer
+  const { data: pagamentosVencidosOu30Dias, isLoading: isLoadingVencidosOu30Dias } = useQuery({
+    queryKey: ["/api/pagamentos/vencidos-ou-30dias"],
+    queryFn: async () => {
+      const res = await fetch('/api/pagamentos/vencidos-ou-30dias');
+      if (!res.ok) throw new Error('Erro ao carregar pagamentos vencidos ou com até 30 dias para vencer');
       return res.json();
     }
   });
@@ -327,6 +337,97 @@ export default function DashboardFinanceiroPage() {
                   <BanknoteIcon className="h-16 w-16 mb-4 opacity-20" />
                   <p>Nenhuma cobrança próxima</p>
                   <p className="text-sm">Não há cobranças com vencimento próximo</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+        
+        {/* Seção de Cobranças Vencidas ou com até 30 dias para vencer */}
+        <div className="mt-8">
+          <Card className="bg-secondary/50 shadow-lg">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-lg font-sans font-bold flex items-center">
+                <BanknoteIcon className="h-5 w-5 mr-2 text-red-500" />
+                Cobranças Vencidas ou com Vencimento em até 30 dias
+              </CardTitle>
+              <Link to="/cobrancas">
+                <Button variant="link" className="text-accent h-8 p-0">
+                  Ver todas
+                </Button>
+              </Link>
+            </CardHeader>
+            <CardContent className="pt-4">
+              {isLoadingVencidosOu30Dias ? (
+                <div className="flex justify-center items-center h-64">
+                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                </div>
+              ) : pagamentosVencidosOu30Dias && pagamentosVencidosOu30Dias.length > 0 ? (
+                <div className="space-y-0">
+                  <div className="grid grid-cols-8 text-xs font-semibold text-muted-foreground mb-2 px-3">
+                    <div className="col-span-2">Processo</div>
+                    <div>Cliente</div>
+                    <div>Parcela</div>
+                    <div>Valor</div>
+                    <div>Vencimento</div>
+                    <div>Situação</div>
+                    <div>Status</div>
+                  </div>
+                  <div className="space-y-1 max-h-[500px] overflow-y-auto">
+                    {pagamentosVencidosOu30Dias.map((pagamento) => {
+                      // Determinar a cor do status
+                      let statusColor = "text-blue-500 bg-blue-500/10";
+                      if (pagamento.situacao === "Em atraso" || pagamento.situacao === "Super Atrasada" || pagamento.status_vencimento === "vencida") {
+                        statusColor = "text-red-500 bg-red-500/10";
+                      } else if (pagamento.situacao === "Vence Hoje") {
+                        statusColor = "text-amber-500 bg-amber-500/10";
+                      } else if (pagamento.situacao === "Em dia") {
+                        statusColor = "text-emerald-500 bg-emerald-500/10";
+                      }
+                      
+                      // Calcular dias até o vencimento ou dias de atraso
+                      const hoje = new Date();
+                      const dataVencimento = new Date(pagamento.data_vencimento);
+                      const diffDias = Math.floor((dataVencimento.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24));
+                      
+                      let statusText = "";
+                      if (diffDias < 0) {
+                        statusText = `${Math.abs(diffDias)} dias de atraso`;
+                      } else if (diffDias === 0) {
+                        statusText = "Vence hoje";
+                      } else {
+                        statusText = `Vence em ${diffDias} dias`;
+                      }
+                      
+                      return (
+                        <div key={pagamento.id} 
+                             className={`grid grid-cols-8 items-center p-3 hover:bg-background/40 rounded-lg transition-colors text-sm ${pagamento.status_vencimento === 'vencida' ? 'bg-red-500/5' : ''}`}>
+                          <div className="col-span-2 font-medium truncate">
+                            <div className="truncate">{pagamento.titulo_processo || pagamento.numero_processo}</div>
+                            <div className="text-xs text-muted-foreground">{pagamento.especie_nome}</div>
+                          </div>
+                          <div className="truncate">{pagamento.cliente_nome}</div>
+                          <div>{pagamento.numero_parcela}ª</div>
+                          <div className="font-medium">{formatarValor(pagamento.valor_parcela)}</div>
+                          <div>{formatarData(pagamento.data_vencimento)}</div>
+                          <div>
+                            <Badge variant="outline" className={`${statusColor}`}>
+                              {pagamento.situacao}
+                            </Badge>
+                          </div>
+                          <div className="text-xs">
+                            {statusText}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
+                  <BanknoteIcon className="h-16 w-16 mb-4 opacity-20" />
+                  <p>Nenhuma cobrança vencida ou com vencimento próximo</p>
+                  <p className="text-sm">Não há cobranças vencidas ou com vencimento nos próximos 30 dias</p>
                 </div>
               )}
             </CardContent>
