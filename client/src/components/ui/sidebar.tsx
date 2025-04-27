@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "./button";
 import { Input } from "./input";
 import { ScrollArea } from "./scroll-area";
+import advsmartLogo from "@/assets/advsmart-logo.png";
 import { 
   LayoutDashboard, 
   Users, 
@@ -80,9 +81,11 @@ export function MobileSidebar() {
             >
               <Menu className="h-5 w-5" />
             </Button>
-            <div>
-              <h1 className="font-sans font-bold">ADVSMART IA</h1>
-            </div>
+            <img 
+              src={advsmartLogo} 
+              alt="ADVSMART IA" 
+              className="h-8" 
+            />
           </div>
           <div className="flex items-center">
             <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center text-accent">
@@ -108,14 +111,13 @@ export function MobileSidebar() {
         isOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         <div className="flex items-center justify-between p-4 border-b border-background/30">
-          <div className="flex items-center space-x-3">
-            <div className="text-accent">
-              <Briefcase className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="font-sans font-bold text-lg">ADVSMART IA</h1>
-              <p className="text-xs text-muted-foreground">Sistema de Gestão</p>
-            </div>
+          <div className="flex items-center">
+            <img 
+              src={advsmartLogo} 
+              alt="ADVSMART IA" 
+              className="h-10" 
+            />
+            <p className="ml-2 text-xs text-muted-foreground">Sistema de Gestão</p>
           </div>
           <Button 
             variant="ghost" 
@@ -310,15 +312,12 @@ export function Sidebar() {
       
       <aside className="hidden md:flex md:w-64 lg:w-72 flex-col bg-secondary shadow-xl z-10 h-screen">
         <div className="flex items-center p-4 border-b border-background/30">
-          <div className="flex items-center space-x-3">
-            <div className="text-accent">
-              <Briefcase className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="font-sans font-bold text-lg">ADVSMART IA</h1>
-              <p className="text-xs text-muted-foreground">Sistema de Gestão</p>
-            </div>
-          </div>
+          <img 
+            src={advsmartLogo} 
+            alt="ADVSMART IA" 
+            className="h-10" 
+          />
+          <p className="ml-2 text-xs text-muted-foreground">Sistema de Gestão</p>
         </div>
         
         {/* Barra de busca removida */}
