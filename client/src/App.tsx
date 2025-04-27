@@ -31,6 +31,7 @@ import { ThemeProvider } from "next-themes";
 import { SidebarProvider } from "@/hooks/use-sidebar";
 
 import RelatoriosFinanceirosPage from "./pages/relatorios-financeiros";
+import DashboardFinanceiroPage from "./pages/dashboard-financeiro";
 
 function Router() {
   return (
@@ -50,6 +51,7 @@ function Router() {
       <ProtectedRoute path="/cobrancas" component={CobrancasPage} />
       <ProtectedRoute path="/relatorios" component={RelatoriosPage} />
       <ProtectedRoute path="/relatorios-financeiros" component={RelatoriosFinanceirosPage} />
+      <ProtectedRoute path="/dashboard-financeiro" component={DashboardFinanceiroPage} />
 
       <ProtectedRoute path="/agenda" component={AgendaPage} />
       <ProtectedRoute path="/documentos" component={DocumentosPage} />

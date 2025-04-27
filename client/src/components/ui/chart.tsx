@@ -213,10 +213,17 @@ interface BarConfig {
   radius?: number | [number, number, number, number];
 }
 
+interface CategoryConfig {
+  dataKey: string;
+  name: string;
+  color: string;
+}
+
 interface CustomBarChartProps {
   data: any[];
   xAxisDataKey: string;
-  bars: BarConfig[];
+  bars?: BarConfig[];
+  categories?: CategoryConfig[];
   height?: number;
   showGrid?: boolean;
   showTooltip?: boolean;
@@ -225,7 +232,8 @@ interface CustomBarChartProps {
 export function CustomBarChart({ 
   data, 
   xAxisDataKey, 
-  bars, 
+  bars,
+  categories,
   height = 300,
   showGrid = true,
   showTooltip = true
@@ -256,12 +264,23 @@ export function CustomBarChart({
         />
         {showTooltip && <Tooltip content={<CustomTooltip />} />}
         
-        {bars.map((bar, index) => (
+        {/* Suporte para ambos os formatos: bars ou categories */}
+        {bars && bars.map((bar, index) => (
           <Bar
             key={index}
             dataKey={bar.dataKey}
             fill={bar.fill}
             radius={bar.radius || [4, 4, 0, 0]}
+          />
+        ))}
+        
+        {categories && categories.map((category, index) => (
+          <Bar
+            key={index}
+            dataKey={category.dataKey}
+            name={category.name}
+            fill={category.color}
+            radius={[4, 4, 0, 0]}
           />
         ))}
       </RechartsBarChart>
