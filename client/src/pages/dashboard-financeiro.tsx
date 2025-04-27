@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Link } from "wouter";
+import * as XLSX from 'xlsx';
 
 export default function DashboardFinanceiroPage() {
   const { user } = useAuth();
@@ -157,6 +158,123 @@ export default function DashboardFinanceiroPage() {
     comp.status === "pendente" && new Date(comp.data) >= new Date()
   ).sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime()) || [];
   
+  // Função para exportar relatório financeiro em Excel
+  const exportarRelatorioExcel = () => {
+    // Verificar se os dados necessários estão disponíveis
+    if (!kpisData || !distribuicaoData || !pagamentosVencidosOu30Dias) {
+      alert('Aguarde o carregamento completo dos dados para exportar o relatório.');
+      return;
+    }
+    
+    try {
+      // Criar planilha com múltiplas abas (worksheets)
+      const workbook = XLSX.utils.book_new();
+      
+      // Aba 1: Resumo Financeiro
+      const resumoFinanceiro = [
+        ['RESUMO FINANCEIRO - ADVSMART IA', '', '', ''],
+        ['Data de Geração', formatarData(new Date()), '', ''],
+        ['', '', '', ''],
+        ['Indicador', 'Valor', 'Percentual', 'Observação'],
+        ['Valor Total de Processos', formatarValor(kpisData.valor_total), '100%', 'Valor total de todos os processos'],
+        ['Total Recebido', formatarValor(kpisData.total_recebido), `${Math.round((kpisData.total_recebido / kpisData.valor_total) * 100)}%`, 'Valor já recebido'],
+        ['Pagamentos Pendentes', formatarValor(kpisData.total_pendente), `${Math.round((kpisData.total_pendente / kpisData.valor_total) * 100)}%`, 'Valor a receber'],
+        ['Pagamentos Atrasados', formatarValor(kpisData.total_atrasado), `${Math.round((kpisData.total_atrasado / kpisData.valor_total) * 100)}%`, 'Parcelas em atraso'],
+        ['', '', '', ''],
+      ];
+      
+      // Aba 2: Distribuição por Especialidade
+      const distribuicaoPorEspecialidade = [
+        ['DISTRIBUIÇÃO POR ESPECIALIDADE - ADVSMART IA', '', ''],
+        ['Data de Geração', formatarData(new Date()), ''],
+        ['', '', ''],
+        ['Especialidade', 'Valor Total', 'Percentual'],
+      ];
+      
+      distribuicaoData.forEach(item => {
+        distribuicaoPorEspecialidade.push([
+          item.nome, 
+          formatarValor(item.valor), 
+          `${Math.round((item.valor / kpisData.valor_total) * 100)}%`
+        ]);
+      });
+      
+      // Aba 3: Cobranças Vencidas e Próximas
+      const cobrancasVencidasEProximas = [
+        ['COBRANÇAS VENCIDAS E PRÓXIMAS - ADVSMART IA', '', '', '', '', '', '', ''],
+        ['Data de Geração', formatarData(new Date()), '', '', '', '', '', ''],
+        ['', '', '', '', '', '', '', ''],
+        ['Processo', 'Especialidade', 'Cliente', 'Parcela', 'Valor', 'Vencimento', 'Situação', 'Status'],
+      ];
+      
+      pagamentosVencidosOu30Dias.forEach(pagamento => {
+        const hoje = new Date();
+        const dataVencimento = new Date(pagamento.data_vencimento);
+        const diffDias = Math.floor((dataVencimento.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24));
+        
+        let statusText = "";
+        if (diffDias < 0) {
+          statusText = `${Math.abs(diffDias)} dias de atraso`;
+        } else if (diffDias === 0) {
+          statusText = "Vence hoje";
+        } else {
+          statusText = `Vence em ${diffDias} dias`;
+        }
+        
+        cobrancasVencidasEProximas.push([
+          pagamento.titulo_processo || pagamento.numero_processo,
+          pagamento.especie_nome,
+          pagamento.cliente_nome,
+          `${pagamento.numero_parcela}ª`,
+          formatarValor(pagamento.valor_parcela),
+          formatarData(pagamento.data_vencimento),
+          pagamento.situacao,
+          statusText
+        ]);
+      });
+      
+      // Aba 4: Métricas de Eficiência
+      const metricasEficiencia = [
+        ['MÉTRICAS DE EFICIÊNCIA POR ESPECIALIDADE - ADVSMART IA', '', '', ''],
+        ['Data de Geração', formatarData(new Date()), '', ''],
+        ['', '', '', ''],
+        ['Especialidade', 'Eficiência', 'Tempo Médio (dias)', 'Taxa de Sucesso'],
+      ];
+      
+      if (eficienciaData) {
+        eficienciaData.forEach(item => {
+          metricasEficiencia.push([
+            item.nome,
+            `${item.eficiencia}%`,
+            String(item.tempo_medio_dias),
+            `${item.taxa_sucesso}%`
+          ]);
+        });
+      }
+      
+      // Adicionar planilhas ao workbook
+      const resumoSheet = XLSX.utils.aoa_to_sheet(resumoFinanceiro);
+      XLSX.utils.book_append_sheet(workbook, resumoSheet, 'Resumo Financeiro');
+      
+      const distribuicaoSheet = XLSX.utils.aoa_to_sheet(distribuicaoPorEspecialidade);
+      XLSX.utils.book_append_sheet(workbook, distribuicaoSheet, 'Distribuição');
+      
+      const cobrancasSheet = XLSX.utils.aoa_to_sheet(cobrancasVencidasEProximas);
+      XLSX.utils.book_append_sheet(workbook, cobrancasSheet, 'Cobranças');
+      
+      const eficienciaSheet = XLSX.utils.aoa_to_sheet(metricasEficiencia);
+      XLSX.utils.book_append_sheet(workbook, eficienciaSheet, 'Eficiência');
+      
+      // Gerar arquivo Excel e fazer download
+      const dataAtual = format(new Date(), "dd-MM-yyyy", { locale: ptBR });
+      XLSX.writeFile(workbook, `Relatório_Financeiro_ADVSMART_${dataAtual}.xlsx`);
+      
+    } catch (error) {
+      console.error('Erro ao exportar relatório Excel:', error);
+      alert('Ocorreu um erro ao exportar o relatório. Por favor, tente novamente.');
+    }
+  };
+  
   return (
     <div className="flex h-screen overflow-hidden">
       <Sidebar />
@@ -175,7 +293,11 @@ export default function DashboardFinanceiroPage() {
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <Button variant="outline" className="flex items-center gap-2">
+              <Button 
+                variant="outline" 
+                className="flex items-center gap-2"
+                onClick={exportarRelatorioExcel}
+              >
                 <Download className="h-4 w-4" />
                 <span>Exportar Relatório</span>
               </Button>
