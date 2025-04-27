@@ -191,6 +191,16 @@ export default function CobrancasPage() {
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
 
+  // Buscar dados financeiros (KPIs) com atualização automática
+  const {
+    data: kpisFinanceiros,
+    isLoading: kpisLoading,
+  } = useQuery({
+    queryKey: ["/api/financeiro/kpis"],
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
+  });
+
   // Buscar tipos de pagamento com atualização automática
   const {
     data: tiposPagamento = [],
