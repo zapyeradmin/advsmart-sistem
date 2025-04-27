@@ -3985,48 +3985,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .innerJoin(especie, eq(processos.especie_id, especie.id))
         .where(sql`LOWER(${especie.nome}) LIKE '%previd%' OR LOWER(${especie.nome}) LIKE '%inss%'`);
       
-      // Calcular estatísticas financeiras conforme especificado
+      // Calcular estatísticas financeiras usando a função getKPIs do financeiro-controller
       
-      // 1. Obter o valor total de todas as causas (processos)
-      const totalCausasResult = await db.execute(sql`
-        SELECT SUM(valor_total_causa) as total_valor_causas
-        FROM processos
-        WHERE valor_total_causa IS NOT NULL
-      `);
-      
-      // 2. Obter o total pago em parcelas
-      const totalPagoResult = await db.execute(sql`
-        SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total_pago
-        FROM pagamentos
-        WHERE data_pagamento IS NOT NULL AND situacao = 'Quitada'
-      `);
-      
-      // 3. Obter o total de pagamentos atrasados
-      const totalAtrasadosResult = await db.execute(sql`
-        SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total_atrasado
-        FROM pagamentos
-        WHERE data_vencimento < CURRENT_DATE AND data_pagamento IS NULL
-      `);
-      
-      // 4. Obter o total de pagamentos pendentes (pagamentos não vencidos)
-      const totalPendentesResult = await db.execute(sql`
-        SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total_pendente
-        FROM pagamentos
-        WHERE data_pagamento IS NULL AND data_vencimento >= CURRENT_DATE
-      `);
+      // Importar a função getKPIs dinamicamente
+      const { getKPIs } = await import('./controllers/financeiro-controller');
+      const kpisResult = await getKPIs();
       
       // Extrair os valores
-      const totalValorCausas = totalCausasResult.rows[0]?.total_valor_causas ? 
-        Number(totalCausasResult.rows[0].total_valor_causas) : 0;
-        
-      const totalPago = totalPagoResult.rows[0]?.total_pago ? 
-        Number(totalPagoResult.rows[0].total_pago) : 0;
-        
-      const totalPagamentosAtrasados = totalAtrasadosResult.rows[0]?.total_atrasado ? 
-        Number(totalAtrasadosResult.rows[0].total_atrasado) : 0;
+      const totalValorCausas = kpisResult.valor_total;
+      const totalPago = kpisResult.total_recebido;
+      const totalPagamentosAtrasados = kpisResult.valor_atrasado;
       
-      const totalPagamentosPendentes = totalPendentesResult.rows[0]?.total_pendente ?
-        Number(totalPendentesResult.rows[0].total_pendente) : 0;
+      // Para o valor "pagamentos pendentes", usaremos o valor_pendente da função getKPIs,
+      // que corresponde a valor_total - total_recebido (36.020)
+      const totalPagamentosPendentes = kpisResult.valor_pendente;
       
       console.log("Estatísticas financeiras:", {
         totalValorCausas,
