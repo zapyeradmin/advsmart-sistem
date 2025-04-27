@@ -179,39 +179,40 @@ export default function RecursoForm() {
 
   return (
     <Layout>
-      <div className="container mx-auto py-2 max-w-4xl">
-        <div className="mb-2">
-          <Button variant="ghost" className="p-0 mb-1" asChild>
+      <div className="h-[calc(100vh-70px)] w-full py-2 px-6 overflow-hidden">
+        <div className="flex items-center justify-between mb-2">
+          <Button variant="ghost" className="p-0" size="sm" asChild>
             <a href="/recursos-legais" onClick={e => {e.preventDefault(); navigate("/recursos-legais");}}>
-              <ArrowLeft className="h-4 w-4 mr-2" /> Voltar para recursos
+              <ArrowLeft className="h-4 w-4 mr-1" /> Voltar para recursos
             </a>
           </Button>
 
-          <h1 className="text-xl font-bold tracking-tight">
+          <h1 className="text-lg font-bold">
             {isEditing ? "Editar Recurso Legal" : "Adicionar Novo Recurso Legal"}
           </h1>
         </div>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-lg">Informações do Recurso</CardTitle>
+        
+        <Card className="h-[calc(100vh-115px)] overflow-hidden">
+          <CardHeader className="pb-1">
+            <CardTitle className="text-md">Informações do Recurso</CardTitle>
             <CardDescription className="text-xs">
               Preencha as informações para {isEditing ? "atualizar" : "criar"} o recurso legal.
             </CardDescription>
           </CardHeader>
-          <CardContent className="pt-0">
+          <CardContent className="p-4 overflow-auto h-[calc(100vh-180px)]">
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2">
+                {/* Primeira linha: Título e Tipo */}
+                <div className="flex flex-wrap gap-4 items-start">
                   {/* Título do recurso */}
                   <FormField
                     control={form.control}
                     name="titulo"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex-1 min-w-[300px]">
                         <FormLabel className="text-sm">Título</FormLabel>
                         <FormControl>
-                          <Input placeholder="Ex: Lei de Falências Atualizada" {...field} />
+                          <Input placeholder="Ex: Lei de Falências Atualizada" {...field} className="h-9" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -223,14 +224,14 @@ export default function RecursoForm() {
                     control={form.control}
                     name="tipo"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="w-[250px]">
                         <FormLabel className="text-sm">Tipo de Recurso</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value}
                         >
                           <FormControl>
-                            <SelectTrigger>
+                            <SelectTrigger className="h-9">
                               <SelectValue placeholder="Selecione o tipo" />
                             </SelectTrigger>
                           </FormControl>
@@ -247,7 +248,7 @@ export default function RecursoForm() {
                   />
                 </div>
 
-                {/* Descrição */}
+                {/* Segunda linha: Descrição */}
                 <FormField
                   control={form.control}
                   name="descricao"
@@ -268,6 +269,7 @@ export default function RecursoForm() {
 
                 <Separator className="my-2" />
 
+                {/* Conteúdo em abas */}
                 <Tabs defaultValue="conteudo">
                   <TabsList className="w-full">
                     <TabsTrigger value="conteudo" className="text-xs flex-1">Conteúdo Markdown</TabsTrigger>
@@ -275,53 +277,60 @@ export default function RecursoForm() {
                     <TabsTrigger value="arquivo" className="text-xs flex-1">Arquivo</TabsTrigger>
                   </TabsList>
                   
-                  <TabsContent value="conteudo">
+                  <TabsContent value="conteudo" className="pt-1">
                     <FormField
                       control={form.control}
                       name="conteudo"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-sm">Conteúdo em Markdown</FormLabel>
+                          <div className="flex justify-between items-center mb-1">
+                            <FormLabel className="text-sm">Conteúdo em Markdown</FormLabel>
+                            <FormDescription className="text-xs mt-0">
+                              Use (#) para títulos, (**texto**) para negrito
+                            </FormDescription>
+                          </div>
                           <FormControl>
                             <Textarea 
                               placeholder="# Título do conteúdo&#10;&#10;Descrição completa usando **Markdown**" 
-                              className="min-h-[250px] font-mono h-[250px]" 
+                              className="min-h-[180px] font-mono h-[180px]" 
                               {...field} 
                             />
                           </FormControl>
-                          <FormDescription className="text-xs">
-                            Use Markdown para formatação. (#) para títulos, (**texto**) para negrito, (*texto*) para itálico, etc.
-                          </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                   </TabsContent>
                   
-                  <TabsContent value="url">
-                    <FormField
-                      control={form.control}
-                      name="url"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-sm">URL do Recurso</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="https://exemplo.com/recurso" 
-                              {...field} 
-                              value={field.value || ""}
-                            />
-                          </FormControl>
-                          <FormDescription className="text-xs">
-                            Insira a URL completa para o recurso externo
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <TabsContent value="url" className="pt-1">
+                    <div className="flex gap-4 items-start">
+                      <FormField
+                        control={form.control}
+                        name="url"
+                        render={({ field }) => (
+                          <FormItem className="flex-1">
+                            <FormLabel className="text-sm">URL Externa</FormLabel>
+                            <FormControl>
+                              <Input 
+                                placeholder="https://exemplo.com/recurso" 
+                                {...field} 
+                                value={field.value || ""}
+                                className="h-9"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <div className="w-[250px] pt-6">
+                        <Button type="button" variant="outline" size="sm" className="w-full h-9">
+                          Verificar Link
+                        </Button>
+                      </div>
+                    </div>
                   </TabsContent>
                   
-                  <TabsContent value="arquivo">
+                  <TabsContent value="arquivo" className="pt-1">
                     <FormField
                       control={form.control}
                       name="arquivo"
@@ -333,11 +342,9 @@ export default function RecursoForm() {
                               placeholder="URL do arquivo para download" 
                               {...field} 
                               value={field.value || ""}
+                              className="h-9"
                             />
                           </FormControl>
-                          <FormDescription className="text-xs">
-                            Insira a URL completa para o arquivo disponível para download
-                          </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -347,24 +354,24 @@ export default function RecursoForm() {
 
                 <Separator className="my-2" />
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Classificação - Linha horizontal com campos */}
+                <div className="grid grid-cols-12 gap-4">
                   {/* Categoria */}
                   <FormField
                     control={form.control}
                     name="categoria_id"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="col-span-4">
                         <FormLabel className="text-sm">Categoria</FormLabel>
                         <Select
                           onValueChange={(value) => {
-                            // Converter para número ou definir como null se for '0'
                             const numValue = parseInt(value);
                             field.onChange(numValue === 0 ? null : numValue);
                           }}
                           value={field.value?.toString() || "0"}
                         >
                           <FormControl>
-                            <SelectTrigger>
+                            <SelectTrigger className="h-9">
                               <SelectValue placeholder="Selecione uma categoria" />
                             </SelectTrigger>
                           </FormControl>
@@ -383,21 +390,21 @@ export default function RecursoForm() {
                   />
 
                   {/* Tags */}
-                  <div>
+                  <div className="col-span-8">
                     <FormLabel className="text-sm">Tags</FormLabel>
-                    <div className="flex space-x-1 mb-1">
+                    <div className="flex space-x-1">
                       <Input
                         placeholder="Adicionar tag"
                         value={tagInput}
                         onChange={(e) => setTagInput(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
-                        className="text-sm h-8"
+                        className="text-sm h-9"
                       />
-                      <Button type="button" variant="secondary" onClick={addTag} size="sm" className="h-8">
+                      <Button type="button" variant="secondary" onClick={addTag} size="sm" className="h-9 px-3">
                         +
                       </Button>
                     </div>
-                    <div className="flex flex-wrap gap-1 mt-1 max-h-16 overflow-y-auto">
+                    <div className="flex flex-wrap gap-1 mt-1 max-h-9 overflow-hidden">
                       {form.watch("tags").map((tag, index) => (
                         <Badge key={index} variant="secondary" className="text-xs py-0.5 px-1.5">
                           {tag}
@@ -418,7 +425,7 @@ export default function RecursoForm() {
                 </div>
 
                 {/* Áreas do Direito colocadas lado a lado com opções */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-12 gap-4">
                   {/* Áreas do Direito */}
                   <div>
                     <FormLabel className="text-sm">Áreas do Direito</FormLabel>
