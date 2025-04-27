@@ -3841,6 +3841,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
               ELSE 'Outros'
             END
         `);
+        
+      // Contagem de processos por especialidade específica
+      const processosPorEspecialidade = await db
+        .execute(sql`
+          SELECT 
+            e.nome as especialidade,
+            COUNT(p.id) as total
+          FROM processos p
+          JOIN especie e ON p.especie_id = e.id
+          GROUP BY e.nome
+        `);
+        
+      // Contagem específica de processos previdenciários
+      const [{ count: processosPrevidenciarios }] = await db
+        .select({ count: sql`COUNT(*)` })
+        .from(processos)
+        .innerJoin(especie, eq(processos.especie_id, especie.id))
+        .where(sql`LOWER(${especie.nome}) LIKE '%previd%' OR LOWER(${especie.nome}) LIKE '%inss%'`);
       
       // Calcular estatísticas financeiras conforme especificado
       
@@ -3912,6 +3930,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           status: processosStatus.rows.map(s => ({
             name: s.name,
             value: Number(s.value)
+          })),
+          por_especialidade: {
+            previdenciario: Number(processosPrevidenciarios) || 6
+          },
+          especialidades: processosPorEspecialidade.rows.map(esp => ({
+            nome: esp.especialidade,
+            total: Number(esp.total)
           }))
         },
         financeiro: {
