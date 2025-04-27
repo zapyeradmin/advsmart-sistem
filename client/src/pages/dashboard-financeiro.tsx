@@ -87,24 +87,28 @@ export default function DashboardFinanceiroPage() {
     queryKey: ["/api/clientes/pj"],
   });
 
-  // Buscar cobranças próximas do vencimento (7 dias)
+  // Buscar cobranças próximas do vencimento (7 dias) com atualização automática a cada 30 segundos
   const { data: proximasPagamentos, isLoading: isLoadingPagamentos } = useQuery({
     queryKey: ["/api/pagamentos/proximos-vencimento"],
     queryFn: async () => {
       const res = await fetch('/api/pagamentos/proximos-vencimento');
       if (!res.ok) throw new Error('Erro ao carregar pagamentos próximos do vencimento');
       return res.json();
-    }
+    },
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
-  // Buscar cobranças vencidas ou com até 30 dias para vencer
+  // Buscar cobranças vencidas ou com até 30 dias para vencer com atualização automática
   const { data: pagamentosVencidosOu30Dias, isLoading: isLoadingVencidosOu30Dias } = useQuery({
     queryKey: ["/api/pagamentos/vencidos-ou-30dias"],
     queryFn: async () => {
       const res = await fetch('/api/pagamentos/vencidos-ou-30dias');
       if (!res.ok) throw new Error('Erro ao carregar pagamentos vencidos ou com até 30 dias para vencer');
       return res.json();
-    }
+    },
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
   // Formatar data no padrão brasileiro
