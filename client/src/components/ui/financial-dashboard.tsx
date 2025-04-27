@@ -115,21 +115,17 @@ export function FinancialDashboard() {
     { area: "Direito Previdenciário", taxa_sucesso: 95, media_duracao: 90, custo_beneficio: 9.2 }
   ];
 
-  // Dados de projeção financeira
-  const projecaoFinanceira = [
-    { mes: "Jan", previsto: 7500, realizado: 6800 },
-    { mes: "Fev", previsto: 7800, realizado: 7200 },
-    { mes: "Mar", previsto: 8100, realizado: 7900 },
-    { mes: "Abr", previsto: 8400, realizado: 8300 },
-    { mes: "Mai", previsto: 8700, realizado: 8600 },
-    { mes: "Jun", previsto: 9000, realizado: 8800 },
-    { mes: "Jul", previsto: 9300, realizado: 9100 },
-    { mes: "Ago", previsto: 9600, realizado: 9300 },
-    { mes: "Set", previsto: 9900, realizado: 0 },
-    { mes: "Out", previsto: 10200, realizado: 0 },
-    { mes: "Nov", previsto: 10500, realizado: 0 },
-    { mes: "Dez", previsto: 10800, realizado: 0 }
-  ];
+  // Consulta dados de projeção financeira anual da API
+  const { data: projecaoFinanceiraData = [] } = useQuery({
+    queryKey: ['/api/financeiro/projecao-anual'],
+    queryFn: async () => {
+      const res = await fetch('/api/financeiro/projecao-anual');
+      if (!res.ok) throw new Error('Erro ao carregar projeção financeira anual');
+      return res.json();
+    },
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
+  });
 
   // Dados para distribuição de valor por espécies do direito (Dados Reais da API)
   const dadosDistribuicaoEspecies = useMemo(() => {
@@ -321,33 +317,44 @@ export function FinancialDashboard() {
           description="Valores previstos vs. realizados"
           className="lg:col-span-2"
         >
-          <CustomAreaChart 
-            data={projecaoFinanceira} 
-            xAxisDataKey="mes"
-            areas={[
-              { dataKey: "previsto", fill: "rgba(14, 165, 233, 0.2)", stroke: "#0ea5e9" },
-              { dataKey: "realizado", fill: "rgba(139, 92, 246, 0.2)", stroke: "#8b5cf6" }
-            ]}
-            height={280}
-          />
-          <div className="mt-4 flex items-center justify-between">
-            <div className="flex items-center gap-6">
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-blue-500"></div>
-                <span className="text-sm">Valor Previsto</span>
+          {projecaoFinanceiraData.length > 0 ? (
+            <>
+              <CustomAreaChart 
+                data={projecaoFinanceiraData} 
+                xAxisDataKey="mes"
+                areas={[
+                  { dataKey: "previsto", fill: "rgba(14, 165, 233, 0.2)", stroke: "#0ea5e9" },
+                  { dataKey: "realizado", fill: "rgba(139, 92, 246, 0.2)", stroke: "#8b5cf6" }
+                ]}
+                height={280}
+              />
+              <div className="mt-4 flex items-center justify-between">
+                <div className="flex items-center gap-6">
+                  <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full bg-blue-500"></div>
+                    <span className="text-sm">Valor Previsto</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full bg-purple-500"></div>
+                    <span className="text-sm">Valor Realizado</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-medium">Projeção Total:</span>
+                  <span className="text-lg font-bold">
+                    {formatCurrency(projecaoFinanceiraData.reduce((acc: number, item: any) => acc + item.previsto, 0))}
+                  </span>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-purple-500"></div>
-                <span className="text-sm">Valor Realizado</span>
+            </>
+          ) : (
+            <div className="flex items-center justify-center h-[280px]">
+              <div className="flex flex-col items-center gap-2">
+                <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full"></div>
+                <span className="text-muted-foreground">Carregando dados de projeção...</span>
               </div>
             </div>
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-medium">Projeção Total:</span>
-              <span className="text-lg font-bold">
-                {formatCurrency(projecaoFinanceira.reduce((acc, item) => acc + item.previsto, 0))}
-              </span>
-            </div>
-          </div>
+          )}
         </ChartCard>
       </div>
 
