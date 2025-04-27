@@ -22,10 +22,11 @@ const categoriasJuridicas = [
   { dataKey: "direito_previdenciario", name: "Direito Previdenciário", color: "#10b981" }
 ];
 
-const tiposProcesso = [
-  { dataKey: "consultoria", name: "Consultoria", color: "#f59e0b" },
-  { dataKey: "litigioso", name: "Litigioso", color: "#6366f1" },
-  { dataKey: "administrativo", name: "Administrativo", color: "#ec4899" }
+const especiesDireito = [
+  { dataKey: "direito_previdenciario", name: "Direito Previdenciário", color: "#10b981" },
+  { dataKey: "direito_familia", name: "Direito de Família", color: "#8b5cf6" },
+  { dataKey: "direito_administrativo", name: "Direito Administrativo", color: "#0ea5e9" },
+  { dataKey: "reclamacao_trabalhista", name: "Reclamação Trabalhista", color: "#f59e0b" }
 ];
 
 const formatCurrency = (value: number) => {
@@ -130,12 +131,29 @@ export function FinancialDashboard() {
     { mes: "Dez", previsto: 10800, realizado: 0 }
   ];
 
-  // Dados para distribuição de valor por tipo de processo
-  const dadosDistribuicaoPorTipo = [
-    { name: "Consultoria", consultoria: 8250, litigioso: 0, administrativo: 0 },
-    { name: "Litigioso", consultoria: 0, litigioso: 31850, administrativo: 0 },
-    { name: "Administrativo", consultoria: 0, litigioso: 0, administrativo: 7250 }
-  ];
+  // Dados para distribuição de valor por espécies do direito (Real)
+  const dadosDistribuicaoEspecies = useMemo(() => {
+    if (!distribuicaoEspeciesData.length) return [];
+    
+    // Criar um objeto único com nome da espécie como key
+    const dadosFormatados = distribuicaoEspeciesData.map(item => {
+      const slug = item.nome
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^\w\s]/g, '')
+        .replace(/\s+/g, '_');
+      
+      return {
+        name: item.nome,
+        [slug]: item.valor_total,
+        valor_total: item.valor_total,
+        num_processos: item.num_processos
+      };
+    });
+    
+    return dadosFormatados;
+  }, [distribuicaoEspeciesData]);
 
   // Processar dados de análise de custo-benefício
   const custoBeneficioData = useMemo(() => {
@@ -360,9 +378,9 @@ export function FinancialDashboard() {
               description="Valor por categoria jurídica"
             >
               <CustomBarChart 
-                data={dadosDistribuicaoPorTipo}
+                data={dadosDistribuicaoEspecies}
                 xAxisDataKey="name"
-                categories={tiposProcesso}
+                categories={especiesDireito}
                 height={300}
               />
             </ChartCard>
