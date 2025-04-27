@@ -21,7 +21,11 @@ import {
   ChevronRight,
   Calendar,
   PieChart,
-  Loader2
+  Loader2,
+  UserRound,
+  Building2,
+  FolderClosed,
+  ScrollText
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -190,6 +194,61 @@ export default function Dashboard() {
           )}
         </div>
         
+        {/* Estatísticas detalhadas de Clientes e Processos */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
+          <Card className="bg-secondary/40">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-md flex items-center">
+                <UserRound className="h-5 w-5 mr-2 text-indigo-500" />
+                Clientes PF
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold">{estatisticas?.clientes?.pf || 0}</div>
+              <p className="text-sm text-muted-foreground">Pessoa Física</p>
+            </CardContent>
+          </Card>
+          
+          <Card className="bg-secondary/40">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-md flex items-center">
+                <Building2 className="h-5 w-5 mr-2 text-blue-500" />
+                Clientes PJ
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold">{estatisticas?.clientes?.pj || 0}</div>
+              <p className="text-sm text-muted-foreground">Pessoa Jurídica</p>
+            </CardContent>
+          </Card>
+          
+          <Card className="bg-secondary/40">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-md flex items-center">
+                <FolderClosed className="h-5 w-5 mr-2 text-amber-500" />
+                Processos
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold">{estatisticas?.processos?.total || 0}</div>
+              <p className="text-sm text-muted-foreground">Total Cadastrados</p>
+            </CardContent>
+          </Card>
+          
+          <Card className="bg-secondary/40">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-md flex items-center">
+                <ScrollText className="h-5 w-5 mr-2 text-emerald-500" />
+                Previdenciários
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold">{estatisticas?.processos?.por_especialidade?.previdenciario || 0}</div>
+              <p className="text-sm text-muted-foreground">Direito Previdenciário</p>
+            </CardContent>
+          </Card>
+        </div>
+
         {/* Financial & Process Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
           <ChartCard 
