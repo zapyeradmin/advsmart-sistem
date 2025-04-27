@@ -131,28 +131,16 @@ export function FinancialDashboard() {
     { mes: "Dez", previsto: 10800, realizado: 0 }
   ];
 
-  // Dados para distribuição de valor por espécies do direito (Real)
+  // Dados para distribuição de valor por espécies do direito (Dados Reais da API)
   const dadosDistribuicaoEspecies = useMemo(() => {
-    if (!distribuicaoEspeciesData.length) return [];
+    if (!distribuicaoEspeciesData?.length) return [];
     
-    // Criar um objeto único com nome da espécie como key
-    const dadosFormatados = distribuicaoEspeciesData.map(item => {
-      const slug = item.nome
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^\w\s]/g, '')
-        .replace(/\s+/g, '_');
-      
-      return {
-        name: item.nome,
-        [slug]: item.valor_total,
-        valor_total: item.valor_total,
-        num_processos: item.num_processos
-      };
-    });
-    
-    return dadosFormatados;
+    // Usar diretamente os dados da API para exibição
+    return distribuicaoEspeciesData.map((item: any) => ({
+      name: item.nome,
+      valor_total: item.valor_total,
+      num_processos: item.num_processos
+    }));
   }, [distribuicaoEspeciesData]);
 
   // Processar dados de análise de custo-benefício
@@ -377,12 +365,42 @@ export function FinancialDashboard() {
               title="Distribuição por Espécies do Direito" 
               description="Valor por categoria jurídica"
             >
-              <CustomBarChart 
-                data={dadosDistribuicaoEspecies}
-                xAxisDataKey="name"
-                categories={especiesDireito}
-                height={300}
-              />
+              <div className="grid grid-cols-1 gap-4 p-4">
+                {dadosDistribuicaoEspecies.map((item, index) => (
+                  <div key={index} className="flex flex-col space-y-2">
+                    <div className="flex items-center gap-2">
+                      <div 
+                        className="w-3 h-3 rounded-full"
+                        style={{
+                          backgroundColor: 
+                            item.name === "Direito Previdenciário" ? "#10b981" :
+                            item.name === "Direito de Família" ? "#8b5cf6" :
+                            item.name === "Direito Administrativo" ? "#0ea5e9" : "#f59e0b"
+                        }}
+                      />
+                      <span className="font-medium">{item.name}</span>
+                    </div>
+                    <div className="relative w-full h-16 bg-gray-100 dark:bg-gray-800 rounded-md overflow-hidden">
+                      <div 
+                        className="absolute top-0 left-0 h-full rounded-md"
+                        style={{
+                          width: `${(item.valor_total / 47350) * 100}%`,
+                          backgroundColor: 
+                            item.name === "Direito Previdenciário" ? "#10b981" :
+                            item.name === "Direito de Família" ? "#8b5cf6" :
+                            item.name === "Direito Administrativo" ? "#0ea5e9" : "#f59e0b"
+                        }}
+                      />
+                      <div className="absolute top-0 right-0 h-full flex items-center p-4">
+                        <div className="flex flex-col items-end">
+                          <span className="font-bold text-sm">{formatCurrency(item.valor_total)}</span>
+                          <span className="text-xs text-muted-foreground">{item.num_processos} processo{item.num_processos !== 1 ? 's' : ''}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </ChartCard>
           </div>
         </TabsContent>
