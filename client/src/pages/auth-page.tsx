@@ -8,8 +8,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Briefcase, Lock, User, CheckCircle, AlertTriangle, Shield, Brain, Scale, Loader2 } from "lucide-react";
+import { Briefcase, Lock, User, CheckCircle, AlertTriangle, Shield, Brain, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import advsmartLogo from "@/assets/advsmart-logo.png";
 
 const loginFormSchema = z.object({
   username: z.string().min(1, "Usuário é obrigatório"),
@@ -68,11 +69,12 @@ export default function AuthPage() {
             <div className="absolute top-0 left-0 w-full h-full bg-noise-pattern opacity-5"></div>
             
             <div className="relative h-full flex flex-col justify-between z-10">
-              <div className="flex space-x-2 items-center mt-2">
-                <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
-                  <Scale className="h-5 w-5 text-white" />
-                </div>
-                <span className="text-lg font-bold tracking-wide">ADVSMART IA</span>
+              <div className="flex items-center mt-2">
+                <img 
+                  src={advsmartLogo} 
+                  alt="ADVSMART IA" 
+                  className="h-14" 
+                />
               </div>
               
               <div className="py-12">
@@ -125,9 +127,11 @@ export default function AuthPage() {
                   <p className="text-muted-foreground mt-1">Acesse sua conta para continuar</p>
                 </div>
                 <div className="lg:hidden flex-shrink-0">
-                  <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center text-accent">
-                    <Briefcase className="h-6 w-6" />
-                  </div>
+                  <img 
+                    src={advsmartLogo} 
+                    alt="ADVSMART IA" 
+                    className="h-12" 
+                  />
                 </div>
               </div>
               
