@@ -8,10 +8,11 @@ interface StatCardProps {
   icon: React.ReactNode;
   trend?: {
     value: number;
-    direction: "up" | "down";
+    direction: "up" | "down" | "neutral";
   };
   variant?: "default" | "success" | "warning" | "danger";
   description?: string;
+  footer?: React.ReactNode;
 }
 
 export function StatCard({ 
@@ -20,7 +21,8 @@ export function StatCard({
   icon, 
   trend, 
   variant = "default",
-  description
+  description,
+  footer
 }: StatCardProps) {
   const variantStyles = {
     default: {
@@ -75,7 +77,7 @@ export function StatCard({
           </div>
         </div>
         
-        {trend && (
+        {trend && trend.direction !== "neutral" && (
           <div className="mt-4">
             <div className={cn(
               "flex items-center py-1 px-2 rounded-md text-sm font-medium w-fit",
@@ -96,6 +98,12 @@ export function StatCard({
                 {trend.direction === "up" ? "+" : "-"}{trend.value}%
               </span>
             </div>
+          </div>
+        )}
+        
+        {footer && (
+          <div className="mt-4 pt-3 border-t border-border">
+            {footer}
           </div>
         )}
       </CardContent>

@@ -13,6 +13,13 @@ import {
   compromissos, insertCompromissoSchema, tipoCompromissoEnum,
   prioridadeEnum, statusCompromissoEnum
 } from "@shared/schema";
+import { 
+  getDistribuicaoEspecies, 
+  getKPIsFinanceiros, 
+  getEficienciaPorEspecialidade,
+  getMetricasComparativas,
+  getAnaliseCustoBeneficio
+} from "./controllers/financeiro-controller";
 import { z } from "zod";
 import { eq, sql } from "drizzle-orm";
 import { db } from "./db";
@@ -3783,6 +3790,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ error: "Erro ao listar status." });
     }
   });
+  
+  // Rotas para o módulo de análise financeira avançada
+  app.get("/api/financeiro/distribuicao-especies", getDistribuicaoEspecies);
+  app.get("/api/financeiro/kpis", getKPIsFinanceiros);
+  app.get("/api/financeiro/eficiencia-especialidade", getEficienciaPorEspecialidade);
+  app.get("/api/financeiro/metricas-comparativas", getMetricasComparativas);
+  app.get("/api/financeiro/analise-custo-beneficio", getAnaliseCustoBeneficio);
   
   // Rota para obter estatísticas do dashboard
   app.get("/api/dashboard/estatisticas", async (_req, res) => {
