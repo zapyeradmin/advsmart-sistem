@@ -93,6 +93,24 @@
   background: hsl(var(--muted));
 }
 
+/* Custom scrollbar para a área de conteúdo */
+.content-container::-webkit-scrollbar {
+  width: 8px;
+}
+
+.content-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.content-container::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted) / 0.3);
+  border-radius: 10px;
+}
+
+.content-container::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted) / 0.5);
+}
+
 /* Padrões decorativos para a página de login */
 .bg-grid-pattern {
   background-image: 
@@ -253,6 +271,7 @@
   border-radius: 0.75rem;
   background: linear-gradient(145deg, hsl(var(--background)), hsl(var(--background) / 0.9));
   overflow: hidden;
+  padding-right: 0.5rem; /* Adiciona espaçamento adequado entre o conteúdo e a barra de rolagem */
 }
 
 .content-container::before {
