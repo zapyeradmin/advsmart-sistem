@@ -4008,11 +4008,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         WHERE data_vencimento < CURRENT_DATE AND data_pagamento IS NULL
       `);
       
-      // 4. Obter o total de pagamentos pendentes (todos não pagos, incluindo atrasados)
+      // 4. Obter o total de pagamentos pendentes (pagamentos não vencidos)
       const totalPendentesResult = await db.execute(sql`
         SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total_pendente
         FROM pagamentos
-        WHERE data_pagamento IS NULL
+        WHERE data_pagamento IS NULL AND data_vencimento >= CURRENT_DATE
       `);
       
       // Extrair os valores
