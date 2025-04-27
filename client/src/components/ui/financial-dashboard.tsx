@@ -19,7 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 const categoriasJuridicas = [
   { dataKey: "direito_publico", name: "Direito Público", color: "#0ea5e9" },
   { dataKey: "direito_privado", name: "Direito Privado", color: "#8b5cf6" },
-  { dataKey: "direito_trabalhista", name: "Direito Trabalhista", color: "#10b981" }
+  { dataKey: "direito_previdenciario", name: "Direito Previdenciário", color: "#10b981" }
 ];
 
 const tiposProcesso = [
@@ -59,14 +59,14 @@ export function FinancialDashboard() {
   const distribuicaoEspecialidade = [
     { nome: "Direito Público", valor: 38150, percentual: 80.5 },
     { nome: "Direito Privado", valor: 6900, percentual: 14.6 },
-    { nome: "Direito Trabalhista", valor: 2300, percentual: 4.9 }
+    { nome: "Direito Previdenciário", valor: 2300, percentual: 4.9 }
   ];
 
   // Dados de eficiência processual por área
   const eficienciaProcessual = [
     { area: "Direito Público", taxa_sucesso: 92, media_duracao: 180, custo_beneficio: 8.3 },
     { area: "Direito Privado", taxa_sucesso: 87, media_duracao: 120, custo_beneficio: 7.1 },
-    { area: "Direito Trabalhista", taxa_sucesso: 95, media_duracao: 90, custo_beneficio: 9.2 }
+    { area: "Direito Previdenciário", taxa_sucesso: 95, media_duracao: 90, custo_beneficio: 9.2 }
   ];
 
   // Dados de projeção financeira
@@ -96,14 +96,14 @@ export function FinancialDashboard() {
   const custoBeneficioData = [
     { name: "Direito Público", valor: 38150, custo: 14500, rentabilidade: 2.6 },
     { name: "Direito Privado", valor: 6900, custo: 3200, rentabilidade: 2.2 },
-    { name: "Direito Trabalhista", valor: 2300, custo: 850, rentabilidade: 2.7 }
+    { name: "Direito Previdenciário", valor: 2300, custo: 850, rentabilidade: 2.7 }
   ];
 
   // Dados para taxa de sucesso por área
   const taxaSucessoData = [
     { name: "Direito Público", value: 92 },
     { name: "Direito Privado", value: 87 },
-    { name: "Direito Trabalhista", value: 95 }
+    { name: "Direito Previdenciário", value: 95 }
   ];
 
   // Informações de clientes e processos a partir dos dados reais
