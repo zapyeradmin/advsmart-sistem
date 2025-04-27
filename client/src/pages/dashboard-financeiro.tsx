@@ -273,79 +273,8 @@ export default function DashboardFinanceiroPage() {
             </CardContent>
           </Card>
           
-          {/* Coluna 2: Cobranças Próximas do Vencimento */}
+          {/* Coluna 2: Cobranças Vencidas ou com Vencimento em até 30 dias */}
           <Card className="lg:col-span-2 bg-secondary/50 shadow-lg">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-lg font-sans font-bold flex items-center">
-                <BanknoteIcon className="h-5 w-5 mr-2 text-emerald-500" />
-                Cobranças Próximas do Vencimento
-              </CardTitle>
-              <Link to="/cobrancas">
-                <Button variant="link" className="text-accent h-8 p-0">
-                  Ver todas
-                </Button>
-              </Link>
-            </CardHeader>
-            <CardContent className="pt-4">
-              {isLoadingPagamentos ? (
-                <div className="flex justify-center items-center h-64">
-                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                </div>
-              ) : proximasPagamentos && proximasPagamentos.length > 0 ? (
-                <div className="space-y-0">
-                  <div className="grid grid-cols-7 text-xs font-semibold text-muted-foreground mb-2 px-3">
-                    <div className="col-span-2">Processo</div>
-                    <div>Cliente</div>
-                    <div>Parcela</div>
-                    <div>Valor</div>
-                    <div>Vencimento</div>
-                    <div>Situação</div>
-                  </div>
-                  <div className="space-y-1">
-                    {proximasPagamentos.map((pagamento) => {
-                      // Determinar a cor do status
-                      let statusColor = "text-emerald-500 bg-emerald-500/10";
-                      if (pagamento.situacao === "Vence Hoje") {
-                        statusColor = "text-amber-500 bg-amber-500/10";
-                      } else if (pagamento.situacao === "Próxima do Pagamento") {
-                        statusColor = "text-blue-500 bg-blue-500/10";
-                      }
-                      
-                      return (
-                        <div key={pagamento.id} 
-                             className="grid grid-cols-7 items-center p-3 hover:bg-background/40 rounded-lg transition-colors text-sm">
-                          <div className="col-span-2 font-medium truncate">
-                            <div className="truncate">{pagamento.titulo_processo || pagamento.numero_processo}</div>
-                            <div className="text-xs text-muted-foreground">{pagamento.especie_nome}</div>
-                          </div>
-                          <div className="truncate">{pagamento.cliente_nome}</div>
-                          <div>{pagamento.numero_parcela}ª</div>
-                          <div className="font-medium">{formatarValor(pagamento.valor_parcela)}</div>
-                          <div>{formatarData(pagamento.data_vencimento)}</div>
-                          <div>
-                            <Badge variant="outline" className={`${statusColor}`}>
-                              {pagamento.situacao}
-                            </Badge>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
-                  <BanknoteIcon className="h-16 w-16 mb-4 opacity-20" />
-                  <p>Nenhuma cobrança próxima</p>
-                  <p className="text-sm">Não há cobranças com vencimento próximo</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-        
-        {/* Seção de Cobranças Vencidas ou com até 30 dias para vencer */}
-        <div className="mt-8">
-          <Card className="bg-secondary/50 shadow-lg">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-lg font-sans font-bold flex items-center">
                 <BanknoteIcon className="h-5 w-5 mr-2 text-red-500" />
