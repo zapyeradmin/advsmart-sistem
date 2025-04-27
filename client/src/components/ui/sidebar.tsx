@@ -111,13 +111,12 @@ export function MobileSidebar() {
         isOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         <div className="flex items-center justify-between p-4 border-b border-background/30">
-          <div className="flex items-center">
+          <div className="flex justify-center w-full mr-4">
             <img 
               src="/advsmart-logo-new.png" 
               alt="ADVSMART IA" 
-              className="h-10" 
+              className="h-[45px]" 
             />
-            <p className="ml-2 text-xs text-muted-foreground">Sistema de Gestão</p>
           </div>
           <Button 
             variant="ghost" 
@@ -311,13 +310,12 @@ export function Sidebar() {
       <MobileSidebar />
       
       <aside className="hidden md:flex md:w-64 lg:w-72 flex-col bg-secondary shadow-xl z-10 h-screen">
-        <div className="flex items-center p-4 border-b border-background/30">
+        <div className="flex justify-center p-4 border-b border-background/30">
           <img 
             src="/advsmart-logo-new.png" 
             alt="ADVSMART IA" 
-            className="h-10" 
+            className="h-[45px]" 
           />
-          <p className="ml-2 text-xs text-muted-foreground">Sistema de Gestão</p>
         </div>
         
         {/* Barra de busca removida */}
