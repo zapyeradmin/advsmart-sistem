@@ -303,15 +303,26 @@ export class ComunicacaoController {
 
       // Buscar os usuários dessas mensagens
       const usuarioIds = [...new Set(mensagensResult.map(m => m.usuario_id))];
-      const usuarios = await db.select()
-        .from(users)
-        .where(sql`${users.id} IN (${usuarioIds.join(',')})`);
       
-      // Mapear usuários por ID para facilitar o acesso
-      const usuariosPorId = usuarios.reduce((acc, u) => {
-        acc[u.id] = u;
-        return acc;
-      }, {} as Record<number, typeof users.$inferSelect>);
+      // Se há usuários nas mensagens, buscar seus detalhes
+      let usuariosPorId: Record<number, typeof users.$inferSelect> = {};
+      
+      if (usuarioIds.length > 0) {
+        // Buscar cada usuário individualmente para evitar problemas de conversão
+        const usuariosPromises = usuarioIds.map(id => 
+          db.query.users.findFirst({
+            where: eq(users.id, id)
+          })
+        );
+        
+        const usuarios = await Promise.all(usuariosPromises);
+        
+        // Mapear usuários por ID para facilitar o acesso
+        usuariosPorId = usuarios.reduce((acc, u) => {
+          if (u) acc[u.id] = u;
+          return acc;
+        }, {} as Record<number, typeof users.$inferSelect>);
+      }
 
       // Adicionar informações do usuário a cada mensagem
       const mensagensCompletas = mensagensResult.map(msg => ({
