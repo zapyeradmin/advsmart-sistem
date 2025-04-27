@@ -323,7 +323,7 @@ export default function DashboardFinanceiroPage() {
         </header>
         
         {/* Dashboard Content */}
-        <div className="mt-6">
+        <div className="mt-6 dashboard-scrollable overflow-y-auto">
           {loadingKPIs || loadingDistribuicao || loadingEficiencia ? (
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

@@ -356,7 +356,7 @@ export function NewFinancialDashboard() {
   );
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className="p-4 md:p-6 space-y-6 dashboard-scrollable max-h-[calc(100vh-120px)] overflow-y-auto">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
