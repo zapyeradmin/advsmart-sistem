@@ -43,7 +43,9 @@ export function FinancialDashboard() {
       const res = await fetch('/api/dashboard/estatisticas');
       if (!res.ok) throw new Error('Erro ao carregar estatísticas');
       return res.json();
-    }
+    },
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
 
   // Dados estáticos baseados nos dados reais disponíveis
