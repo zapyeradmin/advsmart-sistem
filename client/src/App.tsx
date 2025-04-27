@@ -24,6 +24,7 @@ import AssistenteIAPage from "@/pages/assistente-ia";
 import RecursosLegaisPage from "@/pages/recursos-legais";
 import RecursoDetalhesPage from "@/pages/recurso-detalhes";
 import RecursoFormPage from "@/pages/recurso-form";
+import ComunicacaoInternaPage from "@/pages/comunicacao-interna";
 
 
 import { ProtectedRoute } from "./lib/protected-route";
@@ -63,6 +64,8 @@ function Router() {
       <ProtectedRoute path="/recursos-legais/tipo/:tipo" component={RecursosLegaisPage} />
       <ProtectedRoute path="/recursos-legais/:id/editar" component={RecursoFormPage} />
       <ProtectedRoute path="/recursos-legais/:id" component={RecursoDetalhesPage} />
+      <ProtectedRoute path="/comunicacao" component={ComunicacaoInternaPage} />
+      <ProtectedRoute path="/comunicacao/:id" component={ComunicacaoInternaPage} />
 
       <Route component={NotFound} />
     </Switch>
