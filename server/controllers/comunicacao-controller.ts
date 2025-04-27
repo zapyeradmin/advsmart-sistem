@@ -96,8 +96,8 @@ export class ComunicacaoController {
             .where(
               and(
                 eq(mensagens.canal_id, canal.id),
-                // Verificar se o campo lido_por contém o ID do usuário 
-                sql`(${mensagens.lida_por} IS NULL OR NOT (${mensagens.lida_por}::jsonb ? '${req.user.id}'))`
+                // Verificar se o campo lido_por contém o ID do usuário sem usar placeholder
+                sql`(${mensagens.lida_por} IS NULL OR NOT (${mensagens.lida_por}::jsonb ? ${req.user.id}))`
               )
             );
 
@@ -324,7 +324,7 @@ export class ComunicacaoController {
         .set({
           lida_por: sql`CASE 
             WHEN ${mensagens.lida_por} IS NULL THEN jsonb_build_array(${req.user.id})
-            WHEN NOT (${mensagens.lida_por}::jsonb ? '${req.user.id}') 
+            WHEN NOT (${mensagens.lida_por}::jsonb ? ${req.user.id}) 
             THEN ${mensagens.lida_por} || jsonb_build_array(${req.user.id})
             ELSE ${mensagens.lida_por}
           END`,
@@ -332,7 +332,7 @@ export class ComunicacaoController {
         .where(
           and(
             eq(mensagens.canal_id, canalId),
-            sql`(${mensagens.lida_por} IS NULL OR NOT (${mensagens.lida_por}::jsonb ? '${req.user.id}'))`
+            sql`(${mensagens.lida_por} IS NULL OR NOT (${mensagens.lida_por}::jsonb ? ${req.user.id}))`
           )
         );
 
