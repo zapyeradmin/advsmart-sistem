@@ -336,7 +336,7 @@ export class ComunicacaoController {
           lida_por: sql`CASE 
             WHEN ${mensagens.lida_por} IS NULL THEN jsonb_build_array(${req.user.id})
             WHEN NOT (${mensagens.lida_por}::jsonb ? ${req.user.id}) 
-            THEN ${mensagens.lida_por} || jsonb_build_array(${req.user.id})
+            THEN jsonb_concat(${mensagens.lida_por}::jsonb, jsonb_build_array(${req.user.id}))
             ELSE ${mensagens.lida_por}
           END`,
         })
