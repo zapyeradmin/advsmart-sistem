@@ -21,28 +21,66 @@ export class ComunicacaoController {
       }
 
       // Buscar canais onde o usuário é membro ou os canais gerais
-      const result = await db.query.canaisComunicacao.findMany({
-        with: {
-          membros: {
-            where: eq(canaisComunicacaoMembros.usuario_id, req.user.id),
-          },
-          criadoPor: true,
-        },
-        where: (canal) => 
-          sql`${canal.ativo} = true AND (
-            ${canal.tipo} = 'geral' OR 
-            EXISTS (
-              SELECT 1 FROM ${canaisComunicacaoMembros} 
-              WHERE ${canaisComunicacaoMembros.canal_id} = ${canal.id} 
-              AND ${canaisComunicacaoMembros.usuario_id} = ${req.user.id}
-            )
-          )`,
-        orderBy: [asc(canaisComunicacao.nome)],
-      });
+      const result = await db.select()
+        .from(canaisComunicacao)
+        .leftJoin(
+          canaisComunicacaoMembros,
+          and(
+            eq(canaisComunicacaoMembros.canal_id, canaisComunicacao.id),
+            eq(canaisComunicacaoMembros.usuario_id, req.user.id)
+          )
+        )
+        .leftJoin(
+          users,
+          eq(canaisComunicacao.criado_por, users.id)
+        )
+        .where(
+          and(
+            eq(canaisComunicacao.ativo, true),
+            sql`(
+              ${canaisComunicacao.tipo} = 'geral' OR
+              ${canaisComunicacaoMembros.usuario_id} = ${req.user.id}
+            )`
+          )
+        )
+        .orderBy(asc(canaisComunicacao.nome));
 
-      // Adicionar contagem de mensagens não lidas para cada canal
+      // Consolidar os resultados do join em objetos de canal único
+      const canaisMap = new Map();
+      
+      for (const row of result) {
+        // Extrair o canal do resultado do join
+        // Considerando a estrutura do join que retorna objetos aninhados
+        const canal = {
+          id: row.canais_comunicacao?.id,
+          nome: row.canais_comunicacao?.nome,
+          descricao: row.canais_comunicacao?.descricao,
+          tipo: row.canais_comunicacao?.tipo,
+          criado_por: row.canais_comunicacao?.criado_por,
+          criado_em: row.canais_comunicacao?.criado_em,
+          atualizado_em: row.canais_comunicacao?.atualizado_em,
+          discord_channel_id: row.canais_comunicacao?.discord_channel_id,
+          ativo: row.canais_comunicacao?.ativo,
+          criadoPor: row.users || null,
+          membros: []
+        };
+        
+        // Adicionar membro se existir no join
+        if (row.canais_comunicacao_membros) {
+          canal.membros = [row.canais_comunicacao_membros];
+        }
+        
+        if (!canaisMap.has(canal.id)) {
+          canaisMap.set(canal.id, canal);
+        }
+      }
+      
+      // Converter para array
+      const canais = Array.from(canaisMap.values());
+      
+      // Adicionar informações adicionais para cada canal
       const canaisComInfo = await Promise.all(
-        result.map(async (canal) => {
+        canais.map(async (canal) => {
           // Buscar última mensagem
           const [ultimaMensagem] = await db
             .select()
