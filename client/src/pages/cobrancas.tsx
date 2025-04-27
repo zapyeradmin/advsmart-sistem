@@ -187,38 +187,48 @@ export default function CobrancasPage() {
     isLoading: processosLoading,
   } = useQuery<Processo[]>({
     queryKey: ["/api/processos"],
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
 
-  // Buscar tipos de pagamento
+  // Buscar tipos de pagamento com atualização automática
   const {
     data: tiposPagamento = [],
     isLoading: tiposPagamentoLoading,
   } = useQuery<TipoPagamento[]>({
     queryKey: ["/api/referencias/tipos-pagamento"],
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
 
-  // Buscar formas de pagamento
+  // Buscar formas de pagamento com atualização automática
   const {
     data: formasPagamento = [],
     isLoading: formasPagamentoLoading,
   } = useQuery<FormaPagamento[]>({
     queryKey: ["/api/referencias/formas-pagamento"],
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
 
-  // Buscar opções de pagamento
+  // Buscar opções de pagamento com atualização automática
   const {
     data: opcoesPagamento = [],
     isLoading: opcoesPagamentoLoading,
   } = useQuery<OpcaoPagamento[]>({
     queryKey: ["/api/referencias/opcoes-pagamento"],
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
 
-  // Buscar opções bancárias
+  // Buscar opções bancárias com atualização automática
   const {
     data: opcoesBancariasRecebimento = [],
     isLoading: opcoesBancariasRecebimentoLoading,
   } = useQuery<OpcaoBancaria[]>({
     queryKey: ["/api/referencias/opcoes-bancarias-recebimento"],
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
 
   // Formulário para confirmar pagamento
