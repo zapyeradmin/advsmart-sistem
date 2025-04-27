@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Sidebar } from "@/components/ui/sidebar";
 import { 
@@ -10,7 +10,9 @@ import {
   Clock, 
   CalendarCheck, 
   CalendarX,
-  Loader2
+  Loader2,
+  Sparkles,
+  ArrowUpRight
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FinancialDashboard } from "@/components/ui/financial-dashboard";
