@@ -19,7 +19,7 @@ export default function RecursosLegais() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [termoBusca, setTermoBusca] = useState("");
-  const [activeTab, setActiveTab] = useState("destaque");
+  const [activeTab, setActiveTab] = useState("recomendacoes");
   const isAdmin = user?.papel === "administrador";
   
   // Capturar parâmetros de rota
@@ -36,7 +36,7 @@ export default function RecursosLegais() {
     } else if (tipoFiltro) {
       setActiveTab("tipo");
     } else {
-      setActiveTab("destaque");
+      setActiveTab("recomendacoes");
     }
   }, [categoriaId, tipoFiltro]);
 
@@ -100,15 +100,15 @@ export default function RecursosLegais() {
     enabled: !!tipoFiltro
   });
 
-  // Buscar recursos em destaque
+  // Buscar recursos (todos)
   const {
-    data: recursosDestacados,
-    isLoading: loadingDestacados,
-    error: errorDestacados
+    data: recursos,
+    isLoading: loadingRecursos,
+    error: errorRecursos
   } = useQuery({
     queryKey: ["/api/recursos-legais"],
     queryFn: async () => {
-      const response = await apiRequest("GET", "/api/recursos-legais?limit=10");
+      const response = await apiRequest("GET", "/api/recursos-legais");
       return response.json();
     }
   });
@@ -145,78 +145,60 @@ export default function RecursosLegais() {
 
   return (
     <Layout>
-      <div className="h-full w-full px-6 py-6">
-        <div className="grid grid-cols-1 gap-6">
-          <div className="bg-gradient-to-r from-accent/5 to-secondary/50 rounded-lg p-6 mb-4 border border-accent/20 shadow-sm">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
-              <div>
-                <h1 className="text-3xl font-bold tracking-tight text-accent-foreground flex items-center">
-                  <BookOpen className="h-8 w-8 mr-3 text-accent" />
-                  Recursos Legais
-                </h1>
-                <p className="text-muted-foreground mt-2 max-w-2xl">
-                  Explore, pesquise e acesse recursos jurídicos relevantes para seu trabalho. 
-                  Nossa biblioteca digital contém legislação, jurisprudência, modelos e artigos 
-                  selecionados para auxiliar na sua prática jurídica.
-                </p>
+      <div className="h-[calc(100vh-70px)] w-full py-3 px-6 overflow-hidden">
+        <div className="flex justify-between items-center mb-3">
+          <h1 className="text-xl font-bold flex items-center">
+            <BookOpen className="h-5 w-5 mr-2 text-accent" />
+            Recursos Legais
+          </h1>
+          
+          {isAdmin && (
+            <Button variant="default" size="sm" asChild>
+              <Link to="/recursos-legais/novo">
+                <PlusCircle className="h-4 w-4 mr-2" />
+                Adicionar Recurso
+              </Link>
+            </Button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 h-[calc(100vh-110px)]">
+          {/* Painel lateral com categorias e busca */}
+          <div className="lg:col-span-1">
+            <Card className="shadow-sm h-full overflow-hidden">
+              <CardHeader className="bg-muted/30 rounded-t-lg border-b pb-3">
+                <div className="flex items-center">
+                  <Search className="h-5 w-5 mr-2 text-accent-foreground" />
+                  <CardTitle>Pesquisar Recursos</CardTitle>
+                </div>
+                <CardDescription>
+                  Encontre recursos por termos específicos
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-4 pb-3">
+                <form onSubmit={handleSubmitBusca} className="flex space-x-2">
+                  <Input
+                    placeholder="Ex: petição inicial, divórcio..."
+                    value={termoBusca}
+                    onChange={(e) => setTermoBusca(e.target.value)}
+                    className="focus-visible:ring-accent"
+                  />
+                  <Button type="submit" variant="default" disabled={fetchingBusca}>
+                    {fetchingBusca ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Search className="h-4 w-4" />
+                    )}
+                  </Button>
+                </form>
+              </CardContent>
+              
+              <div className="px-6 py-2 bg-muted/30 border-t border-b flex items-center">
+                <Filter className="h-4 w-4 mr-2 text-accent-foreground" />
+                <h3 className="text-sm font-semibold">Filtrar por Categoria</h3>
               </div>
               
-              {isAdmin && (
-                <Button className="mt-4 md:mt-0" variant="default" size="lg" asChild>
-                  <Link to="/recursos-legais/novo">
-                    <PlusCircle className="h-5 w-5 mr-2" />
-                    Adicionar Recurso
-                  </Link>
-                </Button>
-              )}
-            </div>
-          </div>
-          
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Painel lateral com categorias e busca */}
-            <div className="lg:col-span-1">
-              <Card className="shadow-sm max-h-[600px] overflow-auto">
-                <CardHeader className="bg-muted/30 rounded-t-lg border-b pb-3">
-                  <div className="flex items-center">
-                    <Search className="h-5 w-5 mr-2 text-accent-foreground" />
-                    <CardTitle>Pesquisar Recursos</CardTitle>
-                  </div>
-                  <CardDescription>
-                    Encontre recursos por termos específicos
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="pt-4 pb-3">
-                  <form onSubmit={handleSubmitBusca} className="flex space-x-2">
-                    <Input
-                      placeholder="Ex: petição inicial, divórcio..."
-                      value={termoBusca}
-                      onChange={(e) => setTermoBusca(e.target.value)}
-                      className="focus-visible:ring-accent"
-                    />
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button type="submit" variant="default" disabled={fetchingBusca}>
-                            {fetchingBusca ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <Search className="h-4 w-4" />
-                            )}
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>Buscar recursos</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </form>
-                </CardContent>
-                
-                <div className="px-6 py-2 bg-muted/30 border-t border-b flex items-center">
-                  <Filter className="h-4 w-4 mr-2 text-accent-foreground" />
-                  <h3 className="text-sm font-semibold">Filtrar por Categoria</h3>
-                </div>
-                
+              <ScrollArea className="max-h-[25vh]">
                 <CardContent className="pt-4 pb-3">
                   {loadingCategorias ? (
                     <div className="flex justify-center p-4">
@@ -241,742 +223,344 @@ export default function RecursosLegais() {
                     </div>
                   )}
                 </CardContent>
-                
-                <div className="px-6 py-2 bg-muted/30 border-t border-b flex items-center">
-                  <Star className="h-4 w-4 mr-2 text-accent-foreground" />
-                  <h3 className="text-sm font-semibold">Tipos de Recursos</h3>
-                </div>
-                
+              </ScrollArea>
+              
+              <div className="px-6 py-2 bg-muted/30 border-t border-b flex items-center">
+                <Star className="h-4 w-4 mr-2 text-accent-foreground" />
+                <h3 className="text-sm font-semibold">Tipos de Recursos</h3>
+              </div>
+              
+              <ScrollArea className="max-h-[25vh]">
                 <CardContent className="pt-4 pb-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <Link 
                       to="/recursos-legais/tipo/legislacao"
-                      className="flex items-center p-2.5 hover:bg-accent/10 rounded-md transition-colors border border-border/50"
+                      className="flex items-center p-2 hover:bg-accent/10 rounded-md transition-colors border border-border/50"
                     >
-                      <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center mr-3">
-                        <Gavel className="h-4 w-4 text-accent" />
+                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center mr-2">
+                        <Gavel className="h-3.5 w-3.5 text-accent" />
                       </div>
-                      <div>
-                        <div className="font-medium text-sm">Legislação</div>
-                        <div className="text-xs text-muted-foreground">Leis e normas</div>
-                      </div>
+                      <div className="font-medium text-xs">Legislação</div>
                     </Link>
                     
                     <Link 
                       to="/recursos-legais/tipo/jurisprudencia"
-                      className="flex items-center p-2.5 hover:bg-accent/10 rounded-md transition-colors border border-border/50"
+                      className="flex items-center p-2 hover:bg-accent/10 rounded-md transition-colors border border-border/50"
                     >
-                      <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center mr-3">
-                        <BookOpen className="h-4 w-4 text-accent" />
+                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center mr-2">
+                        <BookOpen className="h-3.5 w-3.5 text-accent" />
                       </div>
-                      <div>
-                        <div className="font-medium text-sm">Jurisprudência</div>
-                        <div className="text-xs text-muted-foreground">Decisões e acórdãos</div>
-                      </div>
+                      <div className="font-medium text-xs">Jurisprudência</div>
                     </Link>
                     
                     <Link 
                       to="/recursos-legais/tipo/modelo"
-                      className="flex items-center p-2.5 hover:bg-accent/10 rounded-md transition-colors border border-border/50"
+                      className="flex items-center p-2 hover:bg-accent/10 rounded-md transition-colors border border-border/50"
                     >
-                      <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center mr-3">
-                        <FileText className="h-4 w-4 text-accent" />
+                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center mr-2">
+                        <FileText className="h-3.5 w-3.5 text-accent" />
                       </div>
-                      <div>
-                        <div className="font-medium text-sm">Modelos</div>
-                        <div className="text-xs text-muted-foreground">Documentos e petições</div>
-                      </div>
+                      <div className="font-medium text-xs">Modelos</div>
                     </Link>
                     
                     <Link 
                       to="/recursos-legais/tipo/artigo"
-                      className="flex items-center p-2.5 hover:bg-accent/10 rounded-md transition-colors border border-border/50"
+                      className="flex items-center p-2 hover:bg-accent/10 rounded-md transition-colors border border-border/50"
                     >
-                      <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center mr-3">
-                        <Book className="h-4 w-4 text-accent" />
+                      <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center mr-2">
+                        <Book className="h-3.5 w-3.5 text-accent" />
                       </div>
-                      <div>
-                        <div className="font-medium text-sm">Artigos</div>
-                        <div className="text-xs text-muted-foreground">Textos e análises</div>
-                      </div>
+                      <div className="font-medium text-xs">Artigos</div>
                     </Link>
                   </div>
                 </CardContent>
-              </Card>
-            </div>
-            
-            {/* Conteúdo principal */}
-            <div className="lg:col-span-2">
-              {categoriaId ? (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>
-                      {loadingCategoriaMostrada ? (
-                        <div className="flex items-center space-x-2">
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          <span>Carregando categoria...</span>
-                        </div>
-                      ) : (
-                        categorias?.find((c: any) => c.id === categoriaId)?.nome || "Categoria"
-                      )}
-                    </CardTitle>
-                    <CardDescription>
-                      Recursos da categoria selecionada
-                    </CardDescription>
-                    <Button variant="ghost" size="sm" asChild className="mt-2">
-                      <Link to="/recursos-legais">Voltar para todos os recursos</Link>
-                    </Button>
-                  </CardHeader>
-                  <CardContent>
-                    {loadingCategoriaMostrada ? (
-                      <div className="flex justify-center py-10">
-                        <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                      </div>
-                    ) : errorCategoriaMostrada ? (
-                      <div className="p-4 text-center">
-                        <p className="text-destructive">
-                          Erro ao carregar recursos da categoria
-                        </p>
-                      </div>
-                    ) : recursosPorCategoria?.length === 0 ? (
-                      <div className="p-4 text-center">
-                        <p className="text-muted-foreground">
-                          Nenhum recurso encontrado nesta categoria
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="pr-4">
-                        <div className="space-y-4">
-                          {recursosPorCategoria?.map((recurso: any) => (
-                            <Card 
-                              key={recurso.id} 
-                              className={recurso.destacado 
-                                ? "border-l-4 border-l-accent bg-muted/10 shadow-md hover:shadow-lg transition-all relative overflow-hidden" 
-                                : "hover:shadow-md hover:border-l-2 hover:border-l-accent/70 transition-all relative overflow-hidden"
-                              }
-                            >
-                              {recurso.destacado && (
-                                <div className="absolute top-0 right-0">
-                                  <div className="bg-accent text-accent-foreground text-xs py-1 px-3 rotate-45 translate-x-4 -translate-y-3 shadow-sm">
-                                    Destaque
-                                  </div>
-                                </div>
-                              )}
-                              
-                              <div className="grid md:grid-cols-[auto_1fr_auto] gap-4">
-                                <div className="hidden md:flex items-start pt-6 pl-6">
-                                  <div className={`w-12 h-12 rounded-full ${recurso.destacado ? 'bg-accent/20' : 'bg-muted'} flex items-center justify-center`}>
-                                    <div className="text-accent text-lg">
-                                      {getIconeRecurso(recurso.tipo)}
-                                    </div>
-                                  </div>
-                                </div>
-                                
-                                <div className="flex-1">
-                                  <CardHeader className="pb-2">
-                                    <div className="flex justify-between items-start">
-                                      <CardTitle className="text-base font-medium">
-                                        <div className="flex items-center">
-                                          <span className="md:hidden text-accent mr-2">{getIconeRecurso(recurso.tipo)}</span>
-                                          {recurso.titulo}
-                                        </div>
-                                      </CardTitle>
-                                      <Badge variant={recurso.destacado ? "default" : "outline"} className="ml-2">
-                                        {recurso.tipo}
-                                      </Badge>
-                                    </div>
-                                  </CardHeader>
-                                  
-                                  <CardContent className="pb-2">
-                                    <p className="text-sm text-foreground/80">
-                                      {recurso.descricao || "Sem descrição disponível"}
-                                    </p>
-                                    
-                                    {recurso.tags && recurso.tags.length > 0 && (
-                                      <div className="flex flex-wrap gap-1 mt-3">
-                                        {recurso.tags.slice(0, 3).map((tag: string, i: number) => (
-                                          <Badge key={i} variant="secondary" className="text-xs font-normal">
-                                            {tag}
-                                          </Badge>
-                                        ))}
-                                        {recurso.tags.length > 3 && (
-                                          <Badge variant="secondary" className="text-xs font-normal">
-                                            +{recurso.tags.length - 3}
-                                          </Badge>
-                                        )}
-                                      </div>
-                                    )}
-                                  </CardContent>
-                                  
-                                  <CardFooter className="pt-2 flex justify-between items-center">
-                                    <div className="flex items-center text-xs text-muted-foreground">
-                                      <TrendingUp className="h-3 w-3 mr-1 opacity-70" />
-                                      {recurso.visualizacoes || 0} visualizações
-                                    </div>
-                                    
-                                    <div>
-                                      {recurso.url ? (
-                                        <TooltipProvider>
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <Button
-                                                variant="default"
-                                                size="sm"
-                                                asChild
-                                                className="font-medium"
-                                              >
-                                                <a 
-                                                  href={recurso.url} 
-                                                  target="_blank" 
-                                                  rel="noopener noreferrer"
-                                                >
-                                                  <span className="flex items-center">
-                                                    Acessar Link <div className="i-lucide-external-link ml-1 h-3 w-3" />
-                                                  </span>
-                                                </a>
-                                              </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              <p>Abrir em nova aba</p>
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        </TooltipProvider>
-                                      ) : (
-                                        <Button
-                                          variant="default"
-                                          size="sm"
-                                          asChild
-                                          className="font-medium"
-                                        >
-                                          <Link to={`/recursos-legais/${recurso.id}`}>
-                                            Ver Detalhes
-                                          </Link>
-                                        </Button>
-                                      )}
-                                    </div>
-                                  </CardFooter>
-                                </div>
-                              </div>
-                            </Card>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              ) : tipoFiltro ? (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>
-                      {tipoFiltro === "legislacao" ? "Legislação" :
-                       tipoFiltro === "jurisprudencia" ? "Jurisprudência" :
-                       tipoFiltro === "modelo" ? "Modelos" :
-                       tipoFiltro === "artigo" ? "Artigos" : "Recursos"}
-                    </CardTitle>
-                    <CardDescription>
-                      Recursos do tipo selecionado
-                    </CardDescription>
-                    <Button variant="ghost" size="sm" asChild className="mt-2">
-                      <Link to="/recursos-legais">Voltar para todos os recursos</Link>
-                    </Button>
-                  </CardHeader>
-                  <CardContent>
-                    {loadingTipoMostrado ? (
-                      <div className="flex justify-center py-10">
-                        <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                      </div>
-                    ) : errorTipoMostrado ? (
-                      <div className="p-4 text-center">
-                        <p className="text-destructive">
-                          Erro ao carregar recursos do tipo
-                        </p>
-                      </div>
-                    ) : recursosPorTipo?.length === 0 ? (
-                      <div className="p-4 text-center">
-                        <p className="text-muted-foreground">
-                          Nenhum recurso encontrado com este tipo
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="pr-4">
-                        <div className="space-y-4">
-                          {recursosPorTipo?.map((recurso: any) => (
-                            <Card 
-                              key={recurso.id} 
-                              className={recurso.destacado 
-                                ? "border-l-4 border-l-accent bg-muted/10 shadow-md hover:shadow-lg transition-all relative overflow-hidden" 
-                                : "hover:shadow-md hover:border-l-2 hover:border-l-accent/70 transition-all relative overflow-hidden"
-                              }
-                            >
-                              {recurso.destacado && (
-                                <div className="absolute top-0 right-0">
-                                  <div className="bg-accent text-accent-foreground text-xs py-1 px-3 rotate-45 translate-x-4 -translate-y-3 shadow-sm">
-                                    Destaque
-                                  </div>
-                                </div>
-                              )}
-                              
-                              <div className="grid md:grid-cols-[auto_1fr_auto] gap-4">
-                                <div className="hidden md:flex items-start pt-6 pl-6">
-                                  <div className={`w-12 h-12 rounded-full ${recurso.destacado ? 'bg-accent/20' : 'bg-muted'} flex items-center justify-center`}>
-                                    <div className="text-accent text-lg">
-                                      {getIconeRecurso(recurso.tipo)}
-                                    </div>
-                                  </div>
-                                </div>
-                                
-                                <div className="flex-1">
-                                  <CardHeader className="pb-2">
-                                    <div className="flex justify-between items-start">
-                                      <CardTitle className="text-base font-medium">
-                                        <div className="flex items-center">
-                                          <span className="md:hidden text-accent mr-2">{getIconeRecurso(recurso.tipo)}</span>
-                                          {recurso.titulo}
-                                        </div>
-                                      </CardTitle>
-                                      <Badge variant={recurso.destacado ? "default" : "outline"} className="ml-2">
-                                        {recurso.tipo}
-                                      </Badge>
-                                    </div>
-                                  </CardHeader>
-                                  
-                                  <CardContent className="pb-2">
-                                    <p className="text-sm text-foreground/80">
-                                      {recurso.descricao || "Sem descrição disponível"}
-                                    </p>
-                                    
-                                    {recurso.tags && recurso.tags.length > 0 && (
-                                      <div className="flex flex-wrap gap-1 mt-3">
-                                        {recurso.tags.slice(0, 3).map((tag: string, i: number) => (
-                                          <Badge key={i} variant="secondary" className="text-xs font-normal">
-                                            {tag}
-                                          </Badge>
-                                        ))}
-                                        {recurso.tags.length > 3 && (
-                                          <Badge variant="secondary" className="text-xs font-normal">
-                                            +{recurso.tags.length - 3}
-                                          </Badge>
-                                        )}
-                                      </div>
-                                    )}
-                                  </CardContent>
-                                  
-                                  <CardFooter className="pt-2 flex justify-between items-center">
-                                    <div className="flex items-center text-xs text-muted-foreground">
-                                      <TrendingUp className="h-3 w-3 mr-1 opacity-70" />
-                                      {recurso.visualizacoes || 0} visualizações
-                                    </div>
-                                    
-                                    <div>
-                                      {recurso.url ? (
-                                        <TooltipProvider>
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <Button
-                                                variant="default"
-                                                size="sm"
-                                                asChild
-                                                className="font-medium"
-                                              >
-                                                <a 
-                                                  href={recurso.url} 
-                                                  target="_blank" 
-                                                  rel="noopener noreferrer"
-                                                >
-                                                  <span className="flex items-center">
-                                                    Acessar Link <div className="i-lucide-external-link ml-1 h-3 w-3" />
-                                                  </span>
-                                                </a>
-                                              </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              <p>Abrir em nova aba</p>
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        </TooltipProvider>
-                                      ) : (
-                                        <Button
-                                          variant="default"
-                                          size="sm"
-                                          asChild
-                                          className="font-medium"
-                                        >
-                                          <Link to={`/recursos-legais/${recurso.id}`}>
-                                            Ver Detalhes
-                                          </Link>
-                                        </Button>
-                                      )}
-                                    </div>
-                                  </CardFooter>
-                                </div>
-                              </div>
-                            </Card>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              ) : (
-                <div className="mb-6">
-                  <div className="flex flex-wrap items-center justify-between mb-6 bg-card border rounded-lg p-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className={`px-4 py-2 rounded-md font-medium text-sm cursor-pointer flex items-center transition-all
-                        ${activeTab === "recomendacoes" 
-                          ? "bg-accent text-accent-foreground shadow-sm" 
-                          : "hover:bg-muted"}`}
-                        onClick={() => setActiveTab("recomendacoes")}>
-                        <Star className={`h-3 w-3 mr-1 ${activeTab === "recomendacoes" ? "text-accent-foreground" : "text-accent"}`} />
-                        Recomendações
-                      </div>
-                      <div className={`px-3 py-1 rounded-md font-medium text-sm cursor-pointer flex items-center transition-all
-                        ${activeTab === "destaque" 
-                          ? "bg-accent text-accent-foreground shadow-sm" 
-                          : "hover:bg-muted"}`}
-                        onClick={() => setActiveTab("destaque")}>
-                        <TrendingUp className={`h-3 w-3 mr-1 ${activeTab === "destaque" ? "text-accent-foreground" : "text-accent"}`} />
-                        Em Destaque
-                      </div>
-                      <div className={`px-3 py-1 rounded-md font-medium text-sm cursor-pointer flex items-center transition-all
-                        ${activeTab === "busca" 
-                          ? "bg-accent text-accent-foreground shadow-sm" 
-                          : "hover:bg-muted"}`}
-                        onClick={() => resultadosBusca && resultadosBusca.length > 0 && setActiveTab("busca")}>
-                        <Search className={`h-3 w-3 mr-1 ${activeTab === "busca" ? "text-accent-foreground" : "text-accent"}`} />
-                        Resultados da Busca
-                        {resultadosBusca && resultadosBusca.length > 0 && (
-                          <span className="ml-2 bg-accent-foreground text-accent rounded-full px-2 py-0.5 text-xs">
-                            {resultadosBusca.length}
-                          </span>
-                        )}
-                      </div>
-                    </div>
+              </ScrollArea>
+            </Card>
+          </div>
+          
+          {/* Conteúdo principal */}
+          <div className="lg:col-span-2 max-h-full overflow-hidden">
+            <Card className="shadow-sm h-full overflow-hidden">
+              <CardHeader className="pb-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className={`px-3 py-1 rounded-md font-medium text-sm cursor-pointer flex items-center transition-all
+                    ${activeTab === "recomendacoes" 
+                      ? "bg-accent text-accent-foreground shadow-sm" 
+                      : "hover:bg-muted"}`}
+                    onClick={() => setActiveTab("recomendacoes")}>
+                    <Star className={`h-3 w-3 mr-1 ${activeTab === "recomendacoes" ? "text-accent-foreground" : "text-accent"}`} />
+                    Recomendações
                   </div>
-
-                  <div className="rounded-lg border bg-card overflow-hidden">
-                    {activeTab === "recomendacoes" && (
-                      <div className="p-4">
-                        <DashboardRecomendacoes />
-                      </div>
-                    )}
-
-                    {activeTab === "destaque" && (
-                      <div className="p-4">
-                        <div className="flex justify-between items-center mb-4">
-                          <div>
-                            <h3 className="text-lg font-semibold">Recursos em Destaque</h3>
-                            <p className="text-sm text-muted-foreground">
-                              Recursos legais populares e relevantes para você
-                            </p>
-                          </div>
-                        </div>
-                        
-                        {loadingDestacados ? (
-                          <div className="flex justify-center py-10">
-                            <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                          </div>
-                        ) : errorDestacados ? (
-                          <div className="p-4 text-center">
-                            <p className="text-destructive">
-                              Erro ao carregar recursos em destaque
-                            </p>
-                          </div>
-                        ) : recursosDestacados?.length === 0 ? (
-                          <div className="p-4 text-center">
-                            <p className="text-muted-foreground">
-                              Nenhum recurso em destaque disponível
-                            </p>
-                          </div>
-                        ) : (
-                          <div className="pr-4">
-                            <div className="space-y-4">
-                              {recursosDestacados?.map((recurso: any) => (
-                                <Card 
-                                  key={recurso.id} 
-                                  className={recurso.destacado 
-                                    ? "border-l-4 border-l-accent bg-muted/10 shadow-md hover:shadow-lg transition-all relative overflow-hidden" 
-                                    : "hover:shadow-md hover:border-l-2 hover:border-l-accent/70 transition-all relative overflow-hidden"
-                                  }
-                                >
-                                  {recurso.destacado && (
-                                    <div className="absolute top-0 right-0">
-                                      <div className="bg-accent text-accent-foreground text-xs py-1 px-3 rotate-45 translate-x-4 -translate-y-3 shadow-sm">
-                                        Destaque
-                                      </div>
-                                    </div>
-                                  )}
-                                  
-                                  <div className="grid md:grid-cols-[auto_1fr_auto] gap-4">
-                                    <div className="hidden md:flex items-start pt-6 pl-6">
-                                      <div className={`w-12 h-12 rounded-full ${recurso.destacado ? 'bg-accent/20' : 'bg-muted'} flex items-center justify-center`}>
-                                        <div className="text-accent text-lg">
-                                          {getIconeRecurso(recurso.tipo)}
-                                        </div>
-                                      </div>
-                                    </div>
-                                    
-                                    <div className="flex-1">
-                                      <CardHeader className="pb-2">
-                                        <div className="flex justify-between items-start">
-                                          <CardTitle className="text-base font-medium">
-                                            <div className="flex items-center">
-                                              <span className="md:hidden text-accent mr-2">{getIconeRecurso(recurso.tipo)}</span>
-                                              {recurso.titulo}
-                                            </div>
-                                          </CardTitle>
-                                          <Badge variant={recurso.destacado ? "default" : "outline"} className="ml-2">
-                                            {recurso.tipo}
-                                          </Badge>
-                                        </div>
-                                      </CardHeader>
-                                      
-                                      <CardContent className="pb-2">
-                                        <p className="text-sm text-foreground/80">
-                                          {recurso.descricao || "Sem descrição disponível"}
-                                        </p>
-                                        
-                                        {recurso.tags && recurso.tags.length > 0 && (
-                                          <div className="flex flex-wrap gap-1 mt-3">
-                                            {recurso.tags.slice(0, 3).map((tag: string, i: number) => (
-                                              <Badge key={i} variant="secondary" className="text-xs font-normal">
-                                                {tag}
-                                              </Badge>
-                                            ))}
-                                            {recurso.tags.length > 3 && (
-                                              <Badge variant="secondary" className="text-xs font-normal">
-                                                +{recurso.tags.length - 3}
-                                              </Badge>
-                                            )}
-                                          </div>
-                                        )}
-                                      </CardContent>
-                                      
-                                      <CardFooter className="pt-2 flex justify-between items-center">
-                                        <div className="flex items-center text-xs text-muted-foreground">
-                                          <TrendingUp className="h-3 w-3 mr-1 opacity-70" />
-                                          {recurso.visualizacoes || 0} visualizações
-                                        </div>
-                                        
-                                        <div>
-                                          {recurso.url ? (
-                                            <TooltipProvider>
-                                              <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                  <Button
-                                                    variant="default"
-                                                    size="sm"
-                                                    asChild
-                                                    className="font-medium"
-                                                  >
-                                                    <a 
-                                                      href={recurso.url} 
-                                                      target="_blank" 
-                                                      rel="noopener noreferrer"
-                                                    >
-                                                      <span className="flex items-center">
-                                                        Acessar Link <div className="i-lucide-external-link ml-1 h-3 w-3" />
-                                                      </span>
-                                                    </a>
-                                                  </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                  <p>Abrir em nova aba</p>
-                                                </TooltipContent>
-                                              </Tooltip>
-                                            </TooltipProvider>
-                                          ) : (
-                                            <Button
-                                              variant="default"
-                                              size="sm"
-                                              asChild
-                                              className="font-medium"
-                                            >
-                                              <Link to={`/recursos-legais/${recurso.id}`}>
-                                                Ver Detalhes
-                                              </Link>
-                                            </Button>
-                                          )}
-                                        </div>
-                                      </CardFooter>
-                                    </div>
-                                  </div>
-                                </Card>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {activeTab === "busca" && (
-                      <div className="p-4">
-                        {loadingBusca ? (
-                          <div className="flex justify-center py-10">
-                            <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                          </div>
-                        ) : errorBusca ? (
-                          <div className="p-4 text-center">
-                            <p className="text-destructive">
-                              Erro ao realizar busca
-                            </p>
-                          </div>
-                        ) : !resultadosBusca ? (
-                          <div className="p-4 text-center">
-                            <p className="text-muted-foreground">
-                              Digite um termo e clique no botão de busca
-                            </p>
-                          </div>
-                        ) : resultadosBusca.length === 0 ? (
-                          <div className="flex flex-col items-center justify-center py-10 px-4">
-                            <Search className="h-16 w-16 text-muted-foreground/30 mb-4" />
-                            <p className="text-lg font-medium mb-1">Nenhum resultado encontrado</p>
-                            <p className="text-muted-foreground text-center">
-                              Não encontramos recursos para "<span className="font-medium">{termoBusca}</span>". Tente outros termos.
-                            </p>
-                          </div>
-                        ) : (
-                          <div className="space-y-4">
-                            <div className="bg-muted/60 p-3 rounded-md flex items-center justify-between">
-                              <h3 className="text-sm text-muted-foreground">
-                                <span className="font-medium">{resultadosBusca.length}</span> resultados para: 
-                                <span className="ml-1 font-medium text-foreground">"{termoBusca}"</span>
-                              </h3>
-                              
-                              <Button variant="ghost" size="sm" onClick={() => setTermoBusca("")}>
-                                Nova pesquisa
-                              </Button>
-                            </div>
-                            
-                            <div className="pr-4">
-                              <div className="space-y-4">
-                                {resultadosBusca?.map((recurso: any) => (
-                                  <Card 
-                                    key={recurso.id} 
-                                    className={recurso.destacado 
-                                      ? "border-l-4 border-l-accent bg-muted/10 shadow-md hover:shadow-lg transition-all relative overflow-hidden" 
-                                      : "hover:shadow-md hover:border-l-2 hover:border-l-accent/70 transition-all relative overflow-hidden"
-                                    }
-                                  >
-                                    <div className="grid md:grid-cols-[auto_1fr_auto] gap-4">
-                                      <div className="hidden md:flex items-start pt-6 pl-6">
-                                        <div className={`w-12 h-12 rounded-full ${recurso.destacado ? 'bg-accent/20' : 'bg-muted'} flex items-center justify-center`}>
-                                          <div className="text-accent text-lg">
-                                            {getIconeRecurso(recurso.tipo)}
-                                          </div>
-                                        </div>
-                                      </div>
-                                      
-                                      <div className="flex-1">
-                                        <CardHeader className="pb-2">
-                                          <div className="flex justify-between items-start">
-                                            <CardTitle className="text-base font-medium">
-                                              <div className="flex items-center">
-                                                <span className="md:hidden text-accent mr-2">{getIconeRecurso(recurso.tipo)}</span>
-                                                {recurso.titulo}
-                                              </div>
-                                            </CardTitle>
-                                            <Badge variant={recurso.destacado ? "default" : "outline"} className="ml-2">
-                                              {recurso.tipo}
-                                            </Badge>
-                                          </div>
-                                        </CardHeader>
-                                        
-                                        <CardContent className="pb-2">
-                                          <p className="text-sm text-foreground/80">
-                                            {recurso.descricao || "Sem descrição disponível"}
-                                          </p>
-                                          
-                                          {recurso.termo_busca && (
-                                            <div className="mt-3 p-2 bg-muted rounded-md">
-                                              <p className="text-xs text-muted-foreground">
-                                                <span className="font-medium">Encontrado em:</span> "{recurso.termo_busca}"
-                                              </p>
-                                            </div>
-                                          )}
-                                          
-                                          {recurso.tags && recurso.tags.length > 0 && (
-                                            <div className="flex flex-wrap gap-1 mt-3">
-                                              {recurso.tags.slice(0, 3).map((tag: string, i: number) => (
-                                                <Badge key={i} variant="secondary" className="text-xs font-normal">
-                                                  {tag}
-                                                </Badge>
-                                              ))}
-                                              {recurso.tags.length > 3 && (
-                                                <Badge variant="secondary" className="text-xs font-normal">
-                                                  +{recurso.tags.length - 3}
-                                                </Badge>
-                                              )}
-                                            </div>
-                                          )}
-                                        </CardContent>
-                                        
-                                        <CardFooter className="pt-2 flex justify-between items-center">
-                                          <div className="flex flex-col sm:flex-row sm:items-center text-xs text-muted-foreground gap-1 sm:gap-3">
-                                            <div className="flex items-center">
-                                              <Star className="h-3 w-3 mr-1 text-amber-500 fill-amber-500" />
-                                              Relevância: {Math.round(recurso.relevancia * 100)}%
-                                            </div>
-                                            <div className="flex items-center">
-                                              <TrendingUp className="h-3 w-3 mr-1 opacity-70" />
-                                              {recurso.visualizacoes || 0} visualizações
-                                            </div>
-                                          </div>
-                                          
-                                          <div>
-                                            {recurso.url ? (
-                                              <TooltipProvider>
-                                                <Tooltip>
-                                                  <TooltipTrigger asChild>
-                                                    <Button
-                                                      variant="default"
-                                                      size="sm"
-                                                      asChild
-                                                      className="font-medium"
-                                                    >
-                                                      <a 
-                                                        href={recurso.url} 
-                                                        target="_blank" 
-                                                        rel="noopener noreferrer"
-                                                      >
-                                                        <span className="flex items-center">
-                                                          Acessar Link <div className="i-lucide-external-link ml-1 h-3 w-3" />
-                                                        </span>
-                                                      </a>
-                                                    </Button>
-                                                  </TooltipTrigger>
-                                                  <TooltipContent>
-                                                    <p>Abrir em nova aba</p>
-                                                  </TooltipContent>
-                                                </Tooltip>
-                                              </TooltipProvider>
-                                            ) : (
-                                              <Button
-                                                variant="default"
-                                                size="sm"
-                                                asChild
-                                                className="font-medium"
-                                              >
-                                                <Link to={`/recursos-legais/${recurso.id}`}>
-                                                  Ver Detalhes
-                                                </Link>
-                                              </Button>
-                                            )}
-                                          </div>
-                                        </CardFooter>
-                                      </div>
-                                    </div>
-                                  </Card>
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                  <div className={`px-3 py-1 rounded-md font-medium text-sm cursor-pointer flex items-center transition-all
+                    ${activeTab === "busca" 
+                      ? "bg-accent text-accent-foreground shadow-sm" 
+                      : "hover:bg-muted"}`}
+                    onClick={() => resultadosBusca && resultadosBusca.length > 0 && setActiveTab("busca")}>
+                    <Search className={`h-3 w-3 mr-1 ${activeTab === "busca" ? "text-accent-foreground" : "text-accent"}`} />
+                    Resultados da Busca
+                    {resultadosBusca && resultadosBusca.length > 0 && (
+                      <span className="ml-2 bg-accent-foreground text-accent rounded-full px-2 py-0.5 text-xs">
+                        {resultadosBusca.length}
+                      </span>
                     )}
                   </div>
                 </div>
-              )}
-            </div>
+              </CardHeader>
+              <ScrollArea className="max-h-[calc(100vh-170px)]">
+                <CardContent>
+                  {activeTab === "recomendacoes" && (
+                    <div className="pb-2">
+                      <DashboardRecomendacoes />
+                    </div>
+                  )}
+
+                  {activeTab === "busca" && (
+                    <div className="pb-2">
+                      <div className="flex justify-between items-center mb-3">
+                        <div>
+                          <h3 className="text-base font-semibold">Resultados para "{termoBusca}"</h3>
+                          <p className="text-sm text-muted-foreground">
+                            {resultadosBusca?.length || 0} recursos encontrados
+                          </p>
+                        </div>
+                      </div>
+                      
+                      {loadingBusca ? (
+                        <div className="flex justify-center py-10">
+                          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                        </div>
+                      ) : errorBusca ? (
+                        <div className="p-4 text-center">
+                          <p className="text-destructive">
+                            Erro ao realizar busca
+                          </p>
+                        </div>
+                      ) : resultadosBusca?.length === 0 ? (
+                        <div className="p-4 text-center">
+                          <p className="text-muted-foreground">
+                            Nenhum resultado encontrado para "{termoBusca}"
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {resultadosBusca?.map((recurso: any) => (
+                            <Card 
+                              key={recurso.id} 
+                              className="shadow-sm hover:shadow-md transition-all relative overflow-hidden"
+                            >
+                              <CardHeader className="py-2 px-4">
+                                <div className="flex justify-between items-start">
+                                  <CardTitle className="text-sm font-medium">
+                                    <div className="flex items-center">
+                                      <span className="text-accent mr-2">{getIconeRecurso(recurso.tipo)}</span>
+                                      {recurso.titulo}
+                                    </div>
+                                  </CardTitle>
+                                  <Badge variant="outline" className="ml-2 text-xs">
+                                    {recurso.tipo}
+                                  </Badge>
+                                </div>
+                              </CardHeader>
+                              
+                              <CardContent className="py-1 px-4">
+                                <p className="text-xs text-foreground/80">
+                                  {recurso.descricao || "Sem descrição disponível"}
+                                </p>
+                              </CardContent>
+                              
+                              <CardFooter className="pt-0 pb-3 px-4 flex justify-between items-center">
+                                <div className="flex items-center text-xs text-muted-foreground">
+                                  <TrendingUp className="h-3 w-3 mr-1 opacity-70" />
+                                  {recurso.visualizacoes || 0} visualizações
+                                </div>
+                                
+                                <Button
+                                  variant="default"
+                                  size="sm"
+                                  asChild
+                                  className="font-medium h-7 text-xs"
+                                >
+                                  <Link to={`/recursos-legais/${recurso.id}`}>
+                                    Ver Detalhes
+                                  </Link>
+                                </Button>
+                              </CardFooter>
+                            </Card>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {activeTab === "categoria" && (
+                    <div className="pb-2">
+                      <div className="flex justify-between items-center mb-3">
+                        <div>
+                          <h3 className="text-base font-semibold">
+                            {loadingCategoriaMostrada ? (
+                              <div className="flex items-center space-x-2">
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                <span>Carregando categoria...</span>
+                              </div>
+                            ) : (
+                              categorias?.find((c: any) => c.id === categoriaId)?.nome || "Categoria"
+                            )}
+                          </h3>
+                        </div>
+                        <Button variant="ghost" size="sm" asChild>
+                          <Link to="/recursos-legais">Voltar</Link>
+                        </Button>
+                      </div>
+                      
+                      {loadingCategoriaMostrada ? (
+                        <div className="flex justify-center py-10">
+                          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                        </div>
+                      ) : errorCategoriaMostrada ? (
+                        <div className="p-4 text-center">
+                          <p className="text-destructive">
+                            Erro ao carregar recursos da categoria
+                          </p>
+                        </div>
+                      ) : recursosPorCategoria?.length === 0 ? (
+                        <div className="p-4 text-center">
+                          <p className="text-muted-foreground">
+                            Nenhum recurso encontrado nesta categoria
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {recursosPorCategoria?.map((recurso: any) => (
+                            <Card 
+                              key={recurso.id} 
+                              className="shadow-sm hover:shadow-md transition-all relative overflow-hidden"
+                            >
+                              <CardHeader className="py-2 px-4">
+                                <div className="flex justify-between items-start">
+                                  <CardTitle className="text-sm font-medium">
+                                    <div className="flex items-center">
+                                      <span className="text-accent mr-2">{getIconeRecurso(recurso.tipo)}</span>
+                                      {recurso.titulo}
+                                    </div>
+                                  </CardTitle>
+                                  <Badge variant="outline" className="ml-2 text-xs">
+                                    {recurso.tipo}
+                                  </Badge>
+                                </div>
+                              </CardHeader>
+                              
+                              <CardContent className="py-1 px-4">
+                                <p className="text-xs text-foreground/80">
+                                  {recurso.descricao || "Sem descrição disponível"}
+                                </p>
+                              </CardContent>
+                              
+                              <CardFooter className="pt-0 pb-3 px-4 flex justify-between items-center">
+                                <div className="flex items-center text-xs text-muted-foreground">
+                                  <TrendingUp className="h-3 w-3 mr-1 opacity-70" />
+                                  {recurso.visualizacoes || 0} visualizações
+                                </div>
+                                
+                                <Button
+                                  variant="default"
+                                  size="sm"
+                                  asChild
+                                  className="font-medium h-7 text-xs"
+                                >
+                                  <Link to={`/recursos-legais/${recurso.id}`}>
+                                    Ver Detalhes
+                                  </Link>
+                                </Button>
+                              </CardFooter>
+                            </Card>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {activeTab === "tipo" && (
+                    <div className="pb-2">
+                      <div className="flex justify-between items-center mb-3">
+                        <div>
+                          <h3 className="text-base font-semibold">
+                            {tipoFiltro ? tipoFiltro.charAt(0).toUpperCase() + tipoFiltro.slice(1) : "Recurso"}
+                          </h3>
+                        </div>
+                        <Button variant="ghost" size="sm" asChild>
+                          <Link to="/recursos-legais">Voltar</Link>
+                        </Button>
+                      </div>
+                      
+                      {loadingTipoMostrado ? (
+                        <div className="flex justify-center py-10">
+                          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                        </div>
+                      ) : errorTipoMostrado ? (
+                        <div className="p-4 text-center">
+                          <p className="text-destructive">
+                            Erro ao carregar recursos do tipo
+                          </p>
+                        </div>
+                      ) : recursosPorTipo?.length === 0 ? (
+                        <div className="p-4 text-center">
+                          <p className="text-muted-foreground">
+                            Nenhum recurso encontrado deste tipo
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {recursosPorTipo?.map((recurso: any) => (
+                            <Card 
+                              key={recurso.id} 
+                              className="shadow-sm hover:shadow-md transition-all relative overflow-hidden"
+                            >
+                              <CardHeader className="py-2 px-4">
+                                <div className="flex justify-between items-start">
+                                  <CardTitle className="text-sm font-medium">
+                                    <div className="flex items-center">
+                                      <span className="text-accent mr-2">{getIconeRecurso(recurso.tipo)}</span>
+                                      {recurso.titulo}
+                                    </div>
+                                  </CardTitle>
+                                  <Badge variant="outline" className="ml-2 text-xs">
+                                    {recurso.tipo}
+                                  </Badge>
+                                </div>
+                              </CardHeader>
+                              
+                              <CardContent className="py-1 px-4">
+                                <p className="text-xs text-foreground/80">
+                                  {recurso.descricao || "Sem descrição disponível"}
+                                </p>
+                              </CardContent>
+                              
+                              <CardFooter className="pt-0 pb-3 px-4 flex justify-between items-center">
+                                <div className="flex items-center text-xs text-muted-foreground">
+                                  <TrendingUp className="h-3 w-3 mr-1 opacity-70" />
+                                  {recurso.visualizacoes || 0} visualizações
+                                </div>
+                                
+                                <Button
+                                  variant="default"
+                                  size="sm"
+                                  asChild
+                                  className="font-medium h-7 text-xs"
+                                >
+                                  <Link to={`/recursos-legais/${recurso.id}`}>
+                                    Ver Detalhes
+                                  </Link>
+                                </Button>
+                              </CardFooter>
+                            </Card>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </ScrollArea>
+            </Card>
           </div>
         </div>
       </div>
