@@ -8,8 +8,9 @@ const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMessages,
+    // NOTA: MessageContent é um intent privilegiado que deve ser ativado no portal do desenvolvedor do Discord
+    // Em "Bot" -> "Privileged Gateway Intents" -> "Message Content Intent"
     GatewayIntentBits.MessageContent,
-    GatewayIntentBits.DirectMessages,
   ],
 });
 
