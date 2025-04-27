@@ -175,7 +175,7 @@ export default function RecursosLegais() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Painel lateral com categorias e busca */}
             <div className="lg:col-span-1">
-              <Card className="shadow-sm">
+              <Card className="shadow-sm max-h-[600px] overflow-auto">
                 <CardHeader className="bg-muted/30 rounded-t-lg border-b pb-3">
                   <div className="flex items-center">
                     <Search className="h-5 w-5 mr-2 text-accent-foreground" />
@@ -345,7 +345,7 @@ export default function RecursosLegais() {
                         </p>
                       </div>
                     ) : (
-                      <ScrollArea className="h-[520px] pr-4">
+                      <div className="pr-4">
                         <div className="space-y-4">
                           {recursosPorCategoria?.map((recurso: any) => (
                             <Card 
@@ -460,7 +460,7 @@ export default function RecursosLegais() {
                             </Card>
                           ))}
                         </div>
-                      </ScrollArea>
+                      </div>
                     )}
                   </CardContent>
                 </Card>
@@ -498,7 +498,7 @@ export default function RecursosLegais() {
                         </p>
                       </div>
                     ) : (
-                      <ScrollArea className="h-[520px] pr-4">
+                      <div className="pr-4">
                         <div className="space-y-4">
                           {recursosPorTipo?.map((recurso: any) => (
                             <Card 
@@ -613,7 +613,7 @@ export default function RecursosLegais() {
                             </Card>
                           ))}
                         </div>
-                      </ScrollArea>
+                      </div>
                     )}
                   </CardContent>
                 </Card>
@@ -626,23 +626,23 @@ export default function RecursosLegais() {
                           ? "bg-accent text-accent-foreground shadow-sm" 
                           : "hover:bg-muted"}`}
                         onClick={() => setActiveTab("recomendacoes")}>
-                        <Star className={`h-4 w-4 mr-2 ${activeTab === "recomendacoes" ? "text-accent-foreground" : "text-accent"}`} />
+                        <Star className={`h-3 w-3 mr-1 ${activeTab === "recomendacoes" ? "text-accent-foreground" : "text-accent"}`} />
                         Recomendações
                       </div>
-                      <div className={`px-4 py-2 rounded-md font-medium text-sm cursor-pointer flex items-center transition-all
+                      <div className={`px-3 py-1 rounded-md font-medium text-sm cursor-pointer flex items-center transition-all
                         ${activeTab === "destaque" 
                           ? "bg-accent text-accent-foreground shadow-sm" 
                           : "hover:bg-muted"}`}
                         onClick={() => setActiveTab("destaque")}>
-                        <TrendingUp className={`h-4 w-4 mr-2 ${activeTab === "destaque" ? "text-accent-foreground" : "text-accent"}`} />
+                        <TrendingUp className={`h-3 w-3 mr-1 ${activeTab === "destaque" ? "text-accent-foreground" : "text-accent"}`} />
                         Em Destaque
                       </div>
-                      <div className={`px-4 py-2 rounded-md font-medium text-sm cursor-pointer flex items-center transition-all
+                      <div className={`px-3 py-1 rounded-md font-medium text-sm cursor-pointer flex items-center transition-all
                         ${activeTab === "busca" 
                           ? "bg-accent text-accent-foreground shadow-sm" 
                           : "hover:bg-muted"}`}
                         onClick={() => resultadosBusca && resultadosBusca.length > 0 && setActiveTab("busca")}>
-                        <Search className={`h-4 w-4 mr-2 ${activeTab === "busca" ? "text-accent-foreground" : "text-accent"}`} />
+                        <Search className={`h-3 w-3 mr-1 ${activeTab === "busca" ? "text-accent-foreground" : "text-accent"}`} />
                         Resultados da Busca
                         {resultadosBusca && resultadosBusca.length > 0 && (
                           <span className="ml-2 bg-accent-foreground text-accent rounded-full px-2 py-0.5 text-xs">
@@ -688,7 +688,7 @@ export default function RecursosLegais() {
                             </p>
                           </div>
                         ) : (
-                          <ScrollArea className="h-[500px] pr-4">
+                          <div className="pr-4">
                             <div className="space-y-4">
                               {recursosDestacados?.map((recurso: any) => (
                                 <Card 
@@ -803,7 +803,7 @@ export default function RecursosLegais() {
                                 </Card>
                               ))}
                             </div>
-                          </ScrollArea>
+                          </div>
                         )}
                       </div>
                     )}
@@ -847,7 +847,7 @@ export default function RecursosLegais() {
                               </Button>
                             </div>
                             
-                            <ScrollArea className="h-[500px] pr-4">
+                            <div className="pr-4">
                               <div className="space-y-4">
                                 {resultadosBusca?.map((recurso: any) => (
                                   <Card 
@@ -968,7 +968,7 @@ export default function RecursosLegais() {
                                   </Card>
                                 ))}
                               </div>
-                            </ScrollArea>
+                            </div>
                           </div>
                         )}
                       </div>
