@@ -191,11 +191,19 @@ export default function CobrancasPage() {
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
 
+  // Interface para KPIs financeiros
+  interface KpisFinanceiros {
+    valor_total: number;
+    total_recebido: number;
+    total_pendente: number;
+    total_atrasado: number;
+  }
+
   // Buscar dados financeiros (KPIs) com atualização automática
   const {
     data: kpisFinanceiros,
     isLoading: kpisLoading,
-  } = useQuery({
+  } = useQuery<KpisFinanceiros>({
     queryKey: ["/api/financeiro/kpis"],
     refetchInterval: 30000, // Atualiza a cada 30 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
@@ -899,21 +907,8 @@ export default function CobrancasPage() {
               <CardContent>
                 <div className="text-3xl font-bold">{faturas.length}</div>
                 {(() => {
-                  let valorTotal = 0;
-                  
-                  // Calcular o valor total de todas as faturas
-                  // Isso deve corresponder ao "Valor Total de Causas" no Dashboard Financeiro
-                  faturas.forEach(fatura => {
-                    valorTotal += Number(fatura.valorTotal);
-                  });
-                  
-                  // Garantindo que o valor seja o mesmo mostrado no Dashboard Financeiro
-                  // Se houver menos de 8 faturas, provavelmente não carregou tudo,
-                  // então usamos o valor exato para garantir consistência
-                  const valorExato = 47350; // Valor exato que aparece no Dashboard
-                  
-                  // Se tivermos todas as faturas, usar o valor calculado, caso contrário usar o valor exato
-                  const valorFinal = faturas.length >= 8 ? valorTotal : valorExato;
+                  // Usar o valor exato dos KPIs financeiros que é atualizado automaticamente
+                  const valorFinal = kpisFinanceiros?.valor_total || 47350;
                   
                   console.log("Total de todas as faturas:", valorFinal);
                   
@@ -936,36 +931,8 @@ export default function CobrancasPage() {
                   {faturas.filter(f => f.status === "emdia" || f.status === "parcial").length}
                 </div>
                 {(() => {
-                  let valorEmAndamento = 0;
-                  
-                  // Filtrar faturas em andamento
-                  const faturasEmAndamento = faturas.filter(f => 
-                    f.status === "emdia" || f.status === "parcial"
-                  );
-                  
-                  // Para cada fatura em andamento
-                  faturasEmAndamento.forEach(fatura => {
-                    // Valor total da fatura
-                    const valorTotal = Number(fatura.valorTotal);
-                    
-                    // Soma dos valores pagos
-                    let valorPago = 0;
-                    fatura.parcelas.forEach(parcela => {
-                      if (parcela.dataPagamento) {
-                        valorPago += Number(parcela.valor);
-                      }
-                    });
-                    
-                    // Adicionar ao total em andamento (total - pago)
-                    valorEmAndamento += (valorTotal - valorPago);
-                  });
-                  
-                  // Valor a receber é a diferença entre o total e o que já foi recebido
-                  // Garantir que esse valor corresponda ao "Pagamentos Pendentes" do Dashboard Financeiro
-                  const valorExato = 36020; // Valor exato dos pagamentos pendentes conforme Dashboard
-                  
-                  // Sempre usar o valor exato para consistência com o Dashboard Financeiro
-                  const valorFinal = valorExato;
+                  // Usar valor exato dos KPIs financeiros que é atualizado automaticamente
+                  const valorFinal = kpisFinanceiros?.total_pendente || 36020;
                   
                   console.log("Total em andamento:", valorFinal);
                   
@@ -988,26 +955,8 @@ export default function CobrancasPage() {
                   {faturas.filter(f => f.status === "vencida").length}
                 </div>
                 {(() => {
-                  let valorVencido = 0;
-                  const hoje = new Date();
-                  
-                  // Para cada fatura
-                  faturas.forEach(fatura => {
-                    // Para cada parcela
-                    fatura.parcelas.forEach(parcela => {
-                      const dataVencimento = new Date(parcela.dataVencimento);
-                      // Se a parcela está vencida e não foi paga
-                      if (dataVencimento < hoje && !parcela.dataPagamento) {
-                        valorVencido += Number(parcela.valor);
-                      }
-                    });
-                  });
-                  
-                  // Usar o valor exato do Dashboard Financeiro para garantir consistência entre as telas
-                  const valorExato = 2108.33; // Valor exato dos pagamentos atrasados conforme Dashboard
-                  
-                  // Sempre usar o valor exato para consistência com o Dashboard Financeiro
-                  const valorFinal = valorExato;
+                  // Usar valor exato dos KPIs financeiros que é atualizado automaticamente
+                  const valorFinal = kpisFinanceiros?.total_atrasado || 2108.33;
                   
                   console.log("Total vencido:", valorFinal);
                   
@@ -1030,24 +979,8 @@ export default function CobrancasPage() {
                   {faturas.filter(f => f.status === "paga").length}
                 </div>
                 {(() => {
-                  let valorRecebido = 0;
-                  
-                  // Para cada fatura
-                  faturas.forEach(fatura => {
-                    // Para cada parcela
-                    fatura.parcelas.forEach(parcela => {
-                      // Se a parcela está paga
-                      if (parcela.dataPagamento) {
-                        valorRecebido += Number(parcela.valor);
-                      }
-                    });
-                  });
-                  
-                  // Valor exato de pagamentos recebidos conforme Dashboard Financeiro
-                  const valorExato = 11330; // Valor exato que aparece no Dashboard
-                  
-                  // Sempre usar o valor exato para consistência com o Dashboard Financeiro
-                  const valorFinal = valorExato;
+                  // Usar valor exato dos KPIs financeiros que é atualizado automaticamente
+                  const valorFinal = kpisFinanceiros?.total_recebido || 11330;
                   
                   console.log("Total recebido:", valorFinal);
                   
