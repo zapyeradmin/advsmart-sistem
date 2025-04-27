@@ -79,9 +79,23 @@ export async function getKPIsFinanceiros(req: Request, res: Response): Promise<v
     // Cálculo da taxa de eficiência
     const taxaEficiencia = totalValor > 0 ? (totalRecebido / totalValor) * 100 : 0;
     
+    // Calcula o valor pendente (diferença entre o valor total e o valor recebido)
+    const valorPendente = totalValor - totalRecebido;
+    
+    // KPI 5: Total de pagamentos atrasados
+    const pagamentosAtrasadosQuery = await db.execute(sql`
+      SELECT SUM(valor_parcela) as total_atrasado
+      FROM pagamentos
+      WHERE data_vencimento < CURRENT_DATE AND data_pagamento IS NULL
+    `);
+    
+    const valorAtrasado = Number(pagamentosAtrasadosQuery.rows[0]?.total_atrasado) || 0;
+    
     res.status(200).json({
       valor_total: totalValor,
       total_recebido: totalRecebido,
+      valor_pendente: valorPendente,
+      valor_atrasado: valorAtrasado,
       media_honorarios: mediaHonorarios,
       taxa_eficiencia: Number(taxaEficiencia.toFixed(1)),
       total_processos: totalProcessos,
