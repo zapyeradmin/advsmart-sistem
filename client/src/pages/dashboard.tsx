@@ -71,14 +71,18 @@ export default function Dashboard() {
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
-  // Buscar clientes PF
+  // Buscar clientes PF com atualização automática
   const { data: clientesPF } = useQuery({
     queryKey: ["/api/clientes/pf"],
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
-  // Buscar clientes PJ
+  // Buscar clientes PJ com atualização automática
   const { data: clientesPJ } = useQuery({
     queryKey: ["/api/clientes/pj"],
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
   // Formatar valores financeiros

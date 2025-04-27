@@ -33,7 +33,9 @@ export default function DashboardFinanceiroPage() {
       const res = await fetch('/api/financeiro/kpis');
       if (!res.ok) throw new Error('Erro ao carregar KPIs financeiros');
       return res.json();
-    }
+    },
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
   const { data: distribuicaoData, isLoading: loadingDistribuicao } = useQuery({
@@ -42,7 +44,9 @@ export default function DashboardFinanceiroPage() {
       const res = await fetch('/api/financeiro/distribuicao-especies');
       if (!res.ok) throw new Error('Erro ao carregar distribuição financeira');
       return res.json();
-    }
+    },
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
   const { data: eficienciaData, isLoading: loadingEficiencia } = useQuery({
@@ -51,7 +55,9 @@ export default function DashboardFinanceiroPage() {
       const res = await fetch('/api/financeiro/eficiencia-especialidade');
       if (!res.ok) throw new Error('Erro ao carregar análise de eficiência');
       return res.json();
-    }
+    },
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
   const { data: metricasData, isLoading: loadingMetricas } = useQuery({
@@ -60,7 +66,9 @@ export default function DashboardFinanceiroPage() {
       const res = await fetch('/api/financeiro/metricas-comparativas');
       if (!res.ok) throw new Error('Erro ao carregar métricas comparativas');
       return res.json();
-    }
+    },
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
   const { data: custoBeneficioData, isLoading: loadingCustoBeneficio } = useQuery({
@@ -69,22 +77,30 @@ export default function DashboardFinanceiroPage() {
       const res = await fetch('/api/financeiro/analise-custo-beneficio');
       if (!res.ok) throw new Error('Erro ao carregar análise de custo-benefício');
       return res.json();
-    }
+    },
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
-  // Buscar compromissos da agenda
+  // Buscar compromissos da agenda com atualização automática
   const { data: compromissos, isLoading: isLoadingCompromissos } = useQuery({
     queryKey: ["/api/agenda/compromissos"],
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
-  // Buscar clientes PF
+  // Buscar clientes PF com atualização automática
   const { data: clientesPF } = useQuery({
     queryKey: ["/api/clientes/pf"],
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
-  // Buscar clientes PJ
+  // Buscar clientes PJ com atualização automática
   const { data: clientesPJ } = useQuery({
     queryKey: ["/api/clientes/pj"],
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
 
   // Buscar cobranças próximas do vencimento (7 dias) com atualização automática a cada 30 segundos
