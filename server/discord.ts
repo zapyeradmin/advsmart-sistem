@@ -1,7 +1,7 @@
 import { Client, Message, GatewayIntentBits, Events, TextChannel, ChannelType } from 'discord.js';
 import { mensagens, users } from '@shared/schema';
 import { db } from './db';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 
 // Criar uma instância do cliente Discord
 const client = new Client({
@@ -51,7 +51,7 @@ export async function initializeDiscord() {
 async function loadChannelMapping() {
   try {
     const canais = await db.query.canaisComunicacao.findMany({
-      where: (canal) => !!(canal.discord_channel_id),
+      where: (canal) => sql`${canal.discord_channel_id} IS NOT NULL`,
     });
     
     for (const canal of canais) {
@@ -76,29 +76,33 @@ async function handleDiscordMessage(message: Message) {
     if (!internalChannelId) return;
     
     // Buscar o usuário associado (por enquanto, usar um usuário padrão do sistema)
-    const [adminUser] = await db.select().from(users).where(eq(users.papel, 'admin')).limit(1);
+    const adminUsers = await db.select().from(users).where(eq(users.papel, 'admin')).limit(1);
+    const adminUser = adminUsers[0];
     
     if (!adminUser) {
       console.error('Nenhum usuário admin encontrado para associar à mensagem do Discord');
       return;
     }
     
+    // Converter anexos (attachments) para formato adequado
+    const attachmentsList = Array.from(message.attachments.values()).map(a => ({ 
+      url: a.url, 
+      name: a.name || 'anexo', 
+      size: a.size 
+    }));
+    
     // Salvar a mensagem no banco de dados
-    const [novaMensagem] = await db.insert(mensagens).values({
+    const result = await db.insert(mensagens).values({
       canal_id: parseInt(internalChannelId),
       usuario_id: adminUser.id,
       conteudo: `[Discord] ${message.author.username}: ${message.content}`,
       discord_message_id: message.id,
       anexos: message.attachments.size > 0 
-        ? JSON.stringify(
-            [...message.attachments.values()].map(a => ({ 
-              url: a.url, 
-              name: a.name || 'anexo', 
-              size: a.size 
-            }))
-          ) 
+        ? JSON.stringify(attachmentsList) 
         : null,
     }).returning();
+    
+    const novaMensagem = result[0];
     
     console.log(`Mensagem do Discord salva: ID=${novaMensagem.id}`);
   } catch (error) {

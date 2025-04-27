@@ -1,7 +1,10 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
+import { WebSocketServer } from "ws";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
+import { ComunicacaoController } from "./controllers/comunicacao-controller";
+import { initializeDiscord } from "./discord";
 import { 
   clientesPF, clientesPJ, processos, andamentoProcesso, tipoAndamento,
   grupoAcao, especie, escritorio, destino, tipoAcao, 
@@ -4463,7 +4466,62 @@ ${comp.notas ? 'Observações: ' + comp.notas : ''}
     }
   });
 
+  // Rotas para o sistema de comunicação interna
+  app.get('/api/comunicacao/canais', ComunicacaoController.getCanais);
+  app.get('/api/comunicacao/canais/:id', ComunicacaoController.getCanal);
+  app.post('/api/comunicacao/canais', ComunicacaoController.criarCanal);
+  app.get('/api/comunicacao/canais/:id/mensagens', ComunicacaoController.getMensagens);
+  app.post('/api/comunicacao/canais/:id/mensagens', ComunicacaoController.enviarMensagem);
+  app.put('/api/comunicacao/mensagens/:mensagemId', ComunicacaoController.editarMensagem);
+  app.delete('/api/comunicacao/mensagens/:mensagemId', ComunicacaoController.excluirMensagem);
+  app.post('/api/comunicacao/canais/:id/membros', ComunicacaoController.adicionarMembro);
+  app.delete('/api/comunicacao/canais/:id/membros/:usuarioId', ComunicacaoController.removerMembro);
+  app.get('/api/comunicacao/canais/:id/usuarios-disponiveis', ComunicacaoController.getUsuariosDisponiveis);
+  
+  // Inicializar servidor HTTP
   const httpServer = createServer(app);
+  
+  // Configurar WebSocket para comunicação em tempo real
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  
+  wss.on('connection', (ws) => {
+    console.log('Nova conexão WebSocket estabelecida');
+    
+    ws.on('message', (message) => {
+      try {
+        // Processar mensagens recebidas
+        const data = JSON.parse(message.toString());
+        console.log('Mensagem recebida:', data);
+        
+        // Enviar a mensagem para todos os clientes conectados
+        wss.clients.forEach((client) => {
+          if (client.readyState === ws.OPEN) {
+            client.send(JSON.stringify({
+              type: 'message',
+              data
+            }));
+          }
+        });
+      } catch (error) {
+        console.error('Erro ao processar mensagem WebSocket:', error);
+      }
+    });
+    
+    ws.on('close', () => {
+      console.log('Conexão WebSocket fechada');
+    });
+    
+    // Enviar mensagem inicial
+    ws.send(JSON.stringify({
+      type: 'connected',
+      message: 'Conectado ao servidor WebSocket'
+    }));
+  });
+  
+  // Inicializar a integração com Discord
+  initializeDiscord().catch(error => {
+    console.error('Erro ao inicializar integração com Discord:', error);
+  });
 
   return httpServer;
 }

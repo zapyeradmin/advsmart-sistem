@@ -176,7 +176,7 @@ export class ComunicacaoController {
       await db.insert(canaisComunicacaoMembros).values({
         canal_id: novoCanal.id,
         usuario_id: req.user.id,
-        papel: 'admin',
+        papel: "admin" as const,
       });
 
       // Adicionar outros membros se especificados
@@ -491,7 +491,7 @@ export class ComunicacaoController {
         .values({
           canal_id: canalId,
           usuario_id,
-          papel: papel || 'membro',
+          papel: (papel || "membro") as "admin" | "membro",
         })
         .returning();
 
