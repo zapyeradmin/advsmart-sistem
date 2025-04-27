@@ -94,20 +94,28 @@
 }
 
 /* Custom scrollbar para a área de conteúdo */
-.content-container::-webkit-scrollbar {
-  width: 8px;
+.content-container::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.dashboard-scrollable::-webkit-scrollbar {
+  width: 10px;
 }
 
-.content-container::-webkit-scrollbar-track {
+.content-container::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track,
+.dashboard-scrollable::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.content-container::-webkit-scrollbar-thumb {
+.content-container::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb,
+.dashboard-scrollable::-webkit-scrollbar-thumb {
   background: hsl(var(--muted) / 0.3);
   border-radius: 10px;
 }
 
-.content-container::-webkit-scrollbar-thumb:hover {
+.content-container::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover,
+.dashboard-scrollable::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--muted) / 0.5);
 }
 
