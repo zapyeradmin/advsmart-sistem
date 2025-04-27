@@ -146,6 +146,11 @@ interface DashboardEstatisticasData {
 
 // Componente principal
 export function NewFinancialDashboard() {
+  // Função auxiliar para calcular percentuais de forma segura
+  const calcPercentage = (part: number | undefined, total: number | undefined, decimals = 1): string => {
+    if (!part || !total || total === 0) return `0${decimals ? "." + "0".repeat(decimals) : ""}%`;
+    return `${((part / total) * 100).toFixed(decimals)}%`;
+  };
   const [date, setDate] = React.useState<Date | undefined>(new Date());
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -455,7 +460,7 @@ export function NewFinancialDashboard() {
             )}
             <div className="flex items-center text-xs text-muted-foreground mt-1">
               <span>
-                {kpisData && `${((kpisData.total_recebido / kpisData.valor_total) * 100).toFixed(1)}% do total`}
+                {calcPercentage(kpisData?.total_recebido, kpisData?.valor_total)} do total
               </span>
             </div>
           </CardContent>
@@ -499,7 +504,7 @@ export function NewFinancialDashboard() {
             )}
             <div className="flex items-center text-xs text-muted-foreground mt-1">
               <span>
-                {kpisData && `${((kpisData.total_atrasado / kpisData.valor_total) * 100).toFixed(1)}% do total`}
+                {calcPercentage(kpisData?.total_atrasado, kpisData?.valor_total)} do total
               </span>
             </div>
           </CardContent>
@@ -524,7 +529,7 @@ export function NewFinancialDashboard() {
               </div>
             )}
             <p className="text-xs text-muted-foreground mt-1">
-              {estatisticas && `${((estatisticas.clientes.pf / estatisticas.clientes.total) * 100).toFixed(0)}% do total de clientes`}
+              {calcPercentage(estatisticas?.clientes?.pf, estatisticas?.clientes?.total, 0)} do total de clientes
             </p>
           </CardContent>
         </div>
@@ -545,7 +550,7 @@ export function NewFinancialDashboard() {
               </div>
             )}
             <p className="text-xs text-muted-foreground mt-1">
-              {estatisticas && `${((estatisticas.clientes.pj / estatisticas.clientes.total) * 100).toFixed(0)}% do total de clientes`}
+              {calcPercentage(estatisticas?.clientes?.pj, estatisticas?.clientes?.total, 0)} do total de clientes
             </p>
           </CardContent>
         </div>
@@ -588,7 +593,7 @@ export function NewFinancialDashboard() {
             )}
             <div className="flex items-center text-xs text-muted-foreground mt-1">
               <span>
-                {estatisticas && `${((estatisticas.processos.previdenciario / estatisticas.processos.total) * 100).toFixed(0)}% do total`}
+                {calcPercentage(estatisticas?.processos?.previdenciario, estatisticas?.processos?.total, 0)} do total
               </span>
             </div>
           </CardContent>
@@ -620,7 +625,7 @@ export function NewFinancialDashboard() {
                       outerRadius={80}
                       paddingAngle={5}
                       dataKey="valor"
-                      label={({ nome, porcentagem }) => `${nome}: ${porcentagem.toFixed(1)}%`}
+                      label={({ nome, porcentagem }) => `${nome}: ${porcentagem ? porcentagem.toFixed(1) : '0.0'}%`}
                       labelLine={false}
                     >
                       {distribuicaoEspecies?.map((entry, index) => (
