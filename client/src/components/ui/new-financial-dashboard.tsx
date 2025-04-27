@@ -552,7 +552,7 @@ export function NewFinancialDashboard() {
               </div>
             )}
             <p className="text-xs text-muted-foreground mt-1">
-              {calcPercentage(estatisticas?.clientes?.pj, estatisticas?.clientes?.total, 0)} do total de clientes
+              {calcPercentage(estatisticas?.clientes?.pj, estatisticas?.clientes?.total, 0).replace('do total', 'do total de clientes')}
             </p>
           </CardContent>
         </div>
@@ -595,7 +595,7 @@ export function NewFinancialDashboard() {
             )}
             <div className="flex items-center text-xs text-muted-foreground mt-1">
               <span>
-                {calcPercentage(estatisticas?.processos?.previdenciario, estatisticas?.processos?.total, 0)} do total
+                {calcPercentage(estatisticas?.processos?.previdenciario, estatisticas?.processos?.total, 0).replace('do total', 'do total de processos')}
               </span>
             </div>
           </CardContent>
@@ -797,16 +797,16 @@ export function NewFinancialDashboard() {
                     <div className="flex justify-between items-center">
                       <span className="text-sm font-medium">{item.especie}</span>
                       <span className="text-sm font-medium flex items-center gap-1">
-                        {item.indice.toFixed(2)}
-                        {getTrendIcon(item.indice)}
+                        {item.indice?.toFixed(2) || '0.00'}
+                        {getTrendIcon(item.indice || 0)}
                       </span>
                     </div>
                     <div className="w-full bg-secondary/50 h-2 rounded-full backdrop-blur-sm overflow-hidden">
                       <div 
                         className="h-2 rounded-full relative transition-all duration-500"
                         style={{ 
-                          width: `${Math.min(item.indice * 20, 100)}%`,
-                          backgroundColor: item.indice >= 1 ? 'rgb(34, 197, 94)' : 'rgb(239, 68, 68)'
+                          width: `${Math.min((item.indice || 0) * 20, 100)}%`,
+                          backgroundColor: (item.indice || 0) >= 1 ? 'rgb(34, 197, 94)' : 'rgb(239, 68, 68)'
                         }}
                       >
                         <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shine"></div>
