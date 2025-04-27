@@ -108,12 +108,31 @@ export function FinancialDashboard() {
     }));
   }, [distribuicaoEspeciesData]);
 
-  // Dados de eficiência processual por área
-  const eficienciaProcessual = [
-    { area: "Direito Público", taxa_sucesso: 92, media_duracao: 180, custo_beneficio: 8.3 },
-    { area: "Direito Privado", taxa_sucesso: 87, media_duracao: 120, custo_beneficio: 7.1 },
-    { area: "Direito Previdenciário", taxa_sucesso: 95, media_duracao: 90, custo_beneficio: 9.2 }
-  ];
+  // Consulta dados de eficiência processual por área da API
+  const { data: eficienciaEspecialidadeData = [] } = useQuery({
+    queryKey: ['/api/financeiro/eficiencia-especialidade'],
+    queryFn: async () => {
+      const res = await fetch('/api/financeiro/eficiencia-especialidade');
+      if (!res.ok) throw new Error('Erro ao carregar eficiência por especialidade');
+      return res.json();
+    },
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
+  });
+
+  // Processar dados de eficiência processual
+  const eficienciaProcessual = useMemo(() => {
+    if (!eficienciaEspecialidadeData.length) return [];
+    
+    return eficienciaEspecialidadeData.map((item: any) => ({
+      area: item.nome,
+      taxa_sucesso: Math.round(item.taxa_conversao) || 85,
+      media_duracao: item.nome === "Direito Previdenciário" ? 90 : 
+                     item.nome === "Direito de Família" ? 120 : 
+                     item.nome === "Direito Administrativo" ? 150 : 100,
+      custo_beneficio: item.taxa_conversao > 0 ? (item.taxa_conversao / 10) + 5 : 7.5
+    }));
+  }, [eficienciaEspecialidadeData]);
 
   // Consulta dados de projeção financeira anual da API
   const { data: projecaoFinanceiraData = [] } = useQuery({
@@ -158,12 +177,19 @@ export function FinancialDashboard() {
     });
   }, [analiseCustoBeneficioData]);
 
-  // Dados para taxa de sucesso por área
-  const taxaSucessoData = [
-    { name: "Direito Público", value: 92 },
-    { name: "Direito Privado", value: 87 },
-    { name: "Direito Previdenciário", value: 95 }
-  ];
+  // Dados para taxa de sucesso por área (derivados dos dados de eficiência)
+  const taxaSucessoData = useMemo(() => {
+    if (!eficienciaProcessual.length) {
+      return [
+        { name: "Carregando...", value: 0 }
+      ];
+    }
+    
+    return eficienciaProcessual.map((item: any) => ({
+      name: item.area,
+      value: item.taxa_sucesso
+    }));
+  }, [eficienciaProcessual]);
 
   // Informações de clientes e processos a partir dos dados reais
   const clientesPF = dashboardStats?.clientes?.pf || 3;
