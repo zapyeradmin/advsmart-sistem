@@ -148,7 +148,7 @@ export function MobileSidebar() {
                 <SidebarLink 
                   href="/" 
                   icon={<LayoutDashboard className="h-5 w-5" />} 
-                  active={location === "/"}
+                  active={location === "/" || location === "/dashboard"}
                 >
                   Dashboard Financeiro
                 </SidebarLink>
@@ -351,7 +351,7 @@ export function Sidebar() {
                 <SidebarLink 
                   href="/" 
                   icon={<LayoutDashboard className="h-5 w-5" />} 
-                  active={location === "/"}
+                  active={location === "/" || location === "/dashboard"}
                 >
                   Dashboard Financeiro
                 </SidebarLink>
