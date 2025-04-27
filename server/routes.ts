@@ -1791,8 +1791,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           p.valor_parcela,
           p.data_vencimento,
           p.situacao,
-          proc.numero_processo,
-          proc.titulo_processo,
+          proc.numero_cnj as numero_processo,
+          proc.tipo_processo,
           e.nome as especie_nome,
           c_pf.nome_completo as cliente_pf_nome,
           c_pj.razao_social as cliente_pj_nome
@@ -1816,7 +1816,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         data_vencimento: row.data_vencimento,
         situacao: row.situacao,
         numero_processo: row.numero_processo,
-        titulo_processo: row.titulo_processo,
+        titulo_processo: row.tipo_processo, // Usamos tipo_processo como título
         especie_nome: row.especie_nome,
         cliente_nome: row.cliente_pf_nome || row.cliente_pj_nome || 'Cliente'
       }));
@@ -1851,13 +1851,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           p.valor_parcela,
           p.data_vencimento,
           p.situacao,
-          proc.numero_processo,
-          proc.titulo_processo,
+          proc.numero_cnj as numero_processo,
+          proc.tipo_processo,
           e.nome as especie_nome,
           c_pf.nome_completo as cliente_pf_nome,
           c_pj.razao_social as cliente_pj_nome,
           CASE 
-            WHEN p.data_vencimento < ${hojeStr} THEN 'vencida'
+            WHEN p.data_vencimento < ${hojeStr} AND p.data_pagamento IS NULL THEN 'vencida'
             ELSE 'a_vencer'
           END as status_vencimento
         FROM pagamentos p
@@ -1882,7 +1882,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         data_vencimento: row.data_vencimento,
         situacao: row.situacao,
         numero_processo: row.numero_processo,
-        titulo_processo: row.titulo_processo,
+        titulo_processo: row.tipo_processo, // Usamos tipo_processo como título
         especie_nome: row.especie_nome,
         cliente_nome: row.cliente_pf_nome || row.cliente_pj_nome || 'Cliente',
         status_vencimento: row.status_vencimento // 'vencida' ou 'a_vencer'
