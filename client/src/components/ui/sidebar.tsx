@@ -84,10 +84,7 @@ export function MobileSidebar() {
               <h1 className="font-sans font-bold">ADVSMART IA</h1>
             </div>
           </div>
-          <div className="flex items-center space-x-4">
-            <Button variant="ghost" size="icon" className="text-muted-foreground">
-              <Search className="h-5 w-5" />
-            </Button>
+          <div className="flex items-center">
             <div className="w-8 h-8 rounded-full bg-accent/20 flex items-center justify-center text-accent">
               <span className="text-sm font-semibold">
                 {user?.nome_completo ? user.nome_completo.charAt(0) : "U"}
@@ -130,18 +127,9 @@ export function MobileSidebar() {
           </Button>
         </div>
 
-        <div className="p-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input 
-              type="text" 
-              placeholder="Buscar..." 
-              className="w-full pl-10 bg-background focus:ring-accent"
-            />
-          </div>
-        </div>
+        {/* Barra de busca removida */}
 
-        <ScrollArea className="h-[calc(100%-13rem)] sidebar-scrollbar">
+        <ScrollArea className="h-[calc(100%-8rem)] sidebar-scrollbar">
           <nav className="flex-1 py-2">
             <ul className="space-y-1 px-2">
               <li>
@@ -333,16 +321,7 @@ export function Sidebar() {
           </div>
         </div>
         
-        <div className="p-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input 
-              type="text" 
-              placeholder="Buscar..." 
-              className="w-full pl-10 bg-background focus:ring-accent"
-            />
-          </div>
-        </div>
+        {/* Barra de busca removida */}
         
         <ScrollArea className="flex-1 sidebar-scrollbar">
           <nav className="flex-1 py-2">
