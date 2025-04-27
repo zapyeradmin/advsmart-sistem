@@ -180,16 +180,12 @@ export default function RecursoForm() {
   return (
     <Layout>
       <div className="h-[calc(100vh-70px)] w-full py-2 px-6 overflow-hidden">
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex mb-2">
           <Button variant="ghost" className="p-0" size="sm" asChild>
             <a href="/recursos-legais" onClick={e => {e.preventDefault(); navigate("/recursos-legais");}}>
               <ArrowLeft className="h-4 w-4 mr-1" /> Voltar para recursos
             </a>
           </Button>
-
-          <h1 className="text-lg font-bold">
-            {isEditing ? "Editar Recurso Legal" : "Adicionar Novo Recurso Legal"}
-          </h1>
         </div>
         
         <Card className="h-[calc(100vh-115px)] overflow-hidden">
