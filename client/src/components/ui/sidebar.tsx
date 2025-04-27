@@ -150,7 +150,7 @@ export function MobileSidebar() {
                   icon={<LayoutDashboard className="h-5 w-5" />} 
                   active={location === "/"}
                 >
-                  Dashboard
+                  Dashboard Financeiro
                 </SidebarLink>
               </li>
               <li>
@@ -232,15 +232,6 @@ export function MobileSidebar() {
                   active={location === "/relatorios-financeiros"}
                 >
                   Análise Financeira
-                </SidebarLink>
-              </li>
-              <li>
-                <SidebarLink 
-                  href="/dashboard-financeiro" 
-                  icon={<GitBranchPlus className="h-5 w-5" />} 
-                  active={location === "/dashboard-financeiro"}
-                >
-                  Dashboard Financeiro
                 </SidebarLink>
               </li>
               <li>
@@ -362,7 +353,7 @@ export function Sidebar() {
                   icon={<LayoutDashboard className="h-5 w-5" />} 
                   active={location === "/"}
                 >
-                  Dashboard
+                  Dashboard Financeiro
                 </SidebarLink>
               </li>
               <li>
@@ -445,15 +436,6 @@ export function Sidebar() {
                   active={location === "/relatorios-financeiros"}
                 >
                   Análise Financeira
-                </SidebarLink>
-              </li>
-              <li>
-                <SidebarLink 
-                  href="/dashboard-financeiro" 
-                  icon={<GitBranchPlus className="h-5 w-5" />} 
-                  active={location === "/dashboard-financeiro"}
-                >
-                  Dashboard Financeiro
                 </SidebarLink>
               </li>
               <li>

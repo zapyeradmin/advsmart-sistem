@@ -37,8 +37,8 @@ function Router() {
   return (
     <Switch>
       <Route path="/auth" component={AuthPage} />
-      <ProtectedRoute path="/" component={Dashboard} />
-      <ProtectedRoute path="/dashboard" component={Dashboard} />
+      <ProtectedRoute path="/" component={DashboardFinanceiroPage} />
+      <ProtectedRoute path="/dashboard" component={DashboardFinanceiroPage} />
       <ProtectedRoute path="/clientes" component={ClientesAtualizadoPage} />
       <ProtectedRoute path="/clientes-new" component={ClientesAtualizadoPage} />
       <ProtectedRoute path="/clientes-old" component={ClientesPage} />
@@ -51,7 +51,6 @@ function Router() {
       <ProtectedRoute path="/cobrancas" component={CobrancasPage} />
       <ProtectedRoute path="/relatorios" component={RelatoriosPage} />
       <ProtectedRoute path="/relatorios-financeiros" component={RelatoriosFinanceirosPage} />
-      <ProtectedRoute path="/dashboard-financeiro" component={DashboardFinanceiroPage} />
 
       <ProtectedRoute path="/agenda" component={AgendaPage} />
       <ProtectedRoute path="/documentos" component={DocumentosPage} />
