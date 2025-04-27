@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
@@ -59,6 +59,30 @@ export function FinancialDashboard() {
     refetchInterval: 30000, // Atualiza a cada 30 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
+  
+  // Buscar dados da distribuição por especialidade da API
+  const { data: distribuicaoEspeciesData = [] } = useQuery({
+    queryKey: ['/api/financeiro/distribuicao-especies'],
+    queryFn: async () => {
+      const res = await fetch('/api/financeiro/distribuicao-especies');
+      if (!res.ok) throw new Error('Erro ao carregar distribuição por especialidade');
+      return res.json();
+    },
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
+  });
+  
+  // Buscar dados de análise de custo-benefício da API
+  const { data: analiseCustoBeneficioData = [] } = useQuery({
+    queryKey: ['/api/financeiro/analise-custo-beneficio'],
+    queryFn: async () => {
+      const res = await fetch('/api/financeiro/analise-custo-beneficio');
+      if (!res.ok) throw new Error('Erro ao carregar análise de custo-benefício');
+      return res.json();
+    },
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
+  });
 
   // Mapeamento dos dados recebidos da API para os nomes usados no componente
   const estatisticasFinanceiras = {
@@ -69,12 +93,19 @@ export function FinancialDashboard() {
     totalProcessos: dashboardStats?.processos?.total || 0
   };
 
-  // Dados de distribuição por especialidade baseados em dados reais
-  const distribuicaoEspecialidade = [
-    { nome: "Direito Público", valor: 38150, percentual: 80.5 },
-    { nome: "Direito Privado", valor: 6900, percentual: 14.6 },
-    { nome: "Direito Previdenciário", valor: 2300, percentual: 4.9 }
-  ];
+  // Processar dados de distribuição por especialidade
+  const distribuicaoEspecialidade = useMemo(() => {
+    if (!distribuicaoEspeciesData.length) return [];
+    
+    // Calcular o valor total para determinar os percentuais
+    const valorTotal = distribuicaoEspeciesData.reduce((acc, item) => acc + item.valor_total, 0);
+    
+    return distribuicaoEspeciesData.map(item => ({
+      nome: item.nome,
+      valor: item.valor_total,
+      percentual: (item.valor_total / valorTotal) * 100
+    }));
+  }, [distribuicaoEspeciesData]);
 
   // Dados de eficiência processual por área
   const eficienciaProcessual = [
@@ -106,12 +137,24 @@ export function FinancialDashboard() {
     { name: "Administrativo", consultoria: 0, litigioso: 0, administrativo: 7250 }
   ];
 
-  // Dados para análise de custo-benefício por especialidade
-  const custoBeneficioData = [
-    { name: "Direito Público", valor: 38150, custo: 14500, rentabilidade: 2.6 },
-    { name: "Direito Privado", valor: 6900, custo: 3200, rentabilidade: 2.2 },
-    { name: "Direito Previdenciário", valor: 2300, custo: 850, rentabilidade: 2.7 }
-  ];
+  // Processar dados de análise de custo-benefício
+  const custoBeneficioData = useMemo(() => {
+    if (!analiseCustoBeneficioData.length) return [];
+    
+    return analiseCustoBeneficioData.map(item => {
+      // Calcular rentabilidade baseada no valor total e honorários
+      const rentabilidade = item.honorarios_total > 0 
+        ? (item.valor_total / item.honorarios_total).toFixed(1) 
+        : 0;
+      
+      return {
+        name: item.especie,
+        valor: item.valor_total,
+        custo: item.honorarios_total,
+        rentabilidade: parseFloat(rentabilidade)
+      };
+    });
+  }, [analiseCustoBeneficioData]);
 
   // Dados para taxa de sucesso por área
   const taxaSucessoData = [
