@@ -73,7 +73,7 @@ export default function AuthPage() {
                 <img 
                   src="/advsmart-logo.png" 
                   alt="ADVSMART IA" 
-                  className="h-36 mb-8" 
+                  className="h-14 mb-8" 
                 />
               
                 <h2 className="text-4xl font-extrabold mb-6 leading-tight text-center">
@@ -128,7 +128,7 @@ export default function AuthPage() {
                   <img 
                     src="/advsmart-logo.png" 
                     alt="ADVSMART IA" 
-                    className="h-28" 
+                    className="h-12" 
                   />
                 </div>
               </div>
