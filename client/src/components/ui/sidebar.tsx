@@ -82,9 +82,9 @@ export function MobileSidebar() {
               <Menu className="h-5 w-5" />
             </Button>
             <img 
-              src="/advsmart-logo-new.svg" 
+              src="/advsmart-logo-new.png" 
               alt="ADVSMART IA" 
-              className="h-6" 
+              className="h-8" 
             />
           </div>
           <div className="flex items-center">
@@ -113,7 +113,7 @@ export function MobileSidebar() {
         <div className="flex items-center justify-between p-4 border-b border-background/30">
           <div className="flex items-center">
             <img 
-              src="/advsmart-logo-new.svg" 
+              src="/advsmart-logo-new.png" 
               alt="ADVSMART IA" 
               className="h-10" 
             />
@@ -313,7 +313,7 @@ export function Sidebar() {
       <aside className="hidden md:flex md:w-64 lg:w-72 flex-col bg-secondary shadow-xl z-10 h-screen">
         <div className="flex items-center p-4 border-b border-background/30">
           <img 
-            src="/advsmart-logo-new.svg" 
+            src="/advsmart-logo-new.png" 
             alt="ADVSMART IA" 
             className="h-10" 
           />
