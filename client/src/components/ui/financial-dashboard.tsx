@@ -356,8 +356,8 @@ export function FinancialDashboard() {
         <TabsContent value="distribuicao" className="space-y-4">
           <div className="grid grid-cols-1 gap-4">
             <ChartCard 
-              title="Distribuição por Tipo de Processo" 
-              description="Valor por categoria de processos"
+              title="Distribuição por Espécies do Direito" 
+              description="Valor por categoria jurídica"
             >
               <CustomBarChart 
                 data={dadosDistribuicaoPorTipo}
