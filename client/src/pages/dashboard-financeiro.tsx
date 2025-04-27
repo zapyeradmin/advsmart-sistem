@@ -5,7 +5,6 @@ import {
   BanknoteIcon, 
   Download, 
   ChevronRight, 
-  Plus, 
   CalendarClock, 
   Calendar, 
   Clock, 
@@ -179,10 +178,6 @@ export default function DashboardFinanceiroPage() {
               <Button variant="outline" className="flex items-center gap-2">
                 <Download className="h-4 w-4" />
                 <span>Exportar Relatório</span>
-              </Button>
-              <Button className="flex items-center gap-2">
-                <Plus className="h-4 w-4" />
-                <span>Nova Transação</span>
               </Button>
             </div>
           </div>
