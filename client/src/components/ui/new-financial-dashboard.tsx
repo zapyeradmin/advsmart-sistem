@@ -148,8 +148,8 @@ interface DashboardEstatisticasData {
 export function NewFinancialDashboard() {
   // Função auxiliar para calcular percentuais de forma segura
   const calcPercentage = (part: number | undefined, total: number | undefined, decimals = 1): string => {
-    if (!part || !total || total === 0) return `0${decimals ? "." + "0".repeat(decimals) : ""}%`;
-    return `${((part / total) * 100).toFixed(decimals)}%`;
+    if (!part || !total || total === 0) return `0${decimals ? "." + "0".repeat(decimals) : ""}% do total`;
+    return `${((part / total) * 100).toFixed(decimals)}% do total`;
   };
   const [date, setDate] = React.useState<Date | undefined>(new Date());
   const { toast } = useToast();
@@ -277,6 +277,8 @@ export function NewFinancialDashboard() {
       currency: 'BRL'
     }).format(value);
   };
+  
+  // A função calcPercentage já está definida acima
 
   // Cores para gráficos
   const COLORS = ['#36A2EB', '#3F8CFF', '#22C55E', '#EAB308', '#EF4444', '#8B5CF6'];
@@ -529,7 +531,7 @@ export function NewFinancialDashboard() {
               </div>
             )}
             <p className="text-xs text-muted-foreground mt-1">
-              {calcPercentage(estatisticas?.clientes?.pf, estatisticas?.clientes?.total, 0)} do total de clientes
+              {calcPercentage(estatisticas?.clientes?.pf, estatisticas?.clientes?.total, 0).replace('do total', 'do total de clientes')}
             </p>
           </CardContent>
         </div>
