@@ -69,16 +69,14 @@ export default function AuthPage() {
             <div className="absolute top-0 left-0 w-full h-full bg-noise-pattern opacity-5"></div>
             
             <div className="relative h-full flex flex-col justify-between z-10">
-              <div className="flex items-center mt-2">
+              <div className="flex flex-col items-center justify-center mt-2">
                 <img 
                   src="/advsmart-logo.png" 
                   alt="ADVSMART IA" 
-                  className="h-14" 
+                  className="h-36 mb-8" 
                 />
-              </div>
               
-              <div className="py-12">
-                <h2 className="text-4xl font-extrabold mb-6 leading-tight">
+                <h2 className="text-4xl font-extrabold mb-6 leading-tight text-center">
                   Sistema jurídico <br />potencializado por <br />inteligência artificial
                 </h2>
                 
@@ -121,16 +119,16 @@ export default function AuthPage() {
           {/* Lado direito - Form */}
           <div className="flex-1 p-6 md:p-10 lg:p-12">
             <div className="max-w-md mx-auto">
-              <div className="flex justify-between items-center">
-                <div>
+              <div className="flex flex-col items-center text-center lg:items-start lg:text-left lg:flex-row lg:justify-between">
+                <div className="order-2 lg:order-1 mt-4 lg:mt-0">
                   <h1 className="text-2xl font-bold">Bem-vindo de volta</h1>
                   <p className="text-muted-foreground mt-1">Acesse sua conta para continuar</p>
                 </div>
-                <div className="lg:hidden flex-shrink-0">
+                <div className="order-1 lg:order-2 lg:hidden mb-4">
                   <img 
                     src="/advsmart-logo.png" 
                     alt="ADVSMART IA" 
-                    className="h-12" 
+                    className="h-28" 
                   />
                 </div>
               </div>
