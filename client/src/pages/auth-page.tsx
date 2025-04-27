@@ -10,7 +10,7 @@ import { Form, FormControl, FormField, FormItem, FormMessage } from "@/component
 import { Input } from "@/components/ui/input";
 import { Briefcase, Lock, User, CheckCircle, AlertTriangle, Shield, Brain, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import advsmartLogo from "@/assets/advsmart-logo.png";
+// Logo carregada diretamente do diretório public
 
 const loginFormSchema = z.object({
   username: z.string().min(1, "Usuário é obrigatório"),
@@ -71,7 +71,7 @@ export default function AuthPage() {
             <div className="relative h-full flex flex-col justify-between z-10">
               <div className="flex items-center mt-2">
                 <img 
-                  src={advsmartLogo} 
+                  src="/advsmart-logo.png" 
                   alt="ADVSMART IA" 
                   className="h-14" 
                 />
@@ -128,7 +128,7 @@ export default function AuthPage() {
                 </div>
                 <div className="lg:hidden flex-shrink-0">
                   <img 
-                    src={advsmartLogo} 
+                    src="/advsmart-logo.png" 
                     alt="ADVSMART IA" 
                     className="h-12" 
                   />

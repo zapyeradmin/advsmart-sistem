@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Button } from "./button";
 import { Input } from "./input";
 import { ScrollArea } from "./scroll-area";
-import advsmartLogo from "@/assets/advsmart-logo.png";
+// A imagem agora é carregada direto de client/public
 import { 
   LayoutDashboard, 
   Users, 
@@ -82,7 +82,7 @@ export function MobileSidebar() {
               <Menu className="h-5 w-5" />
             </Button>
             <img 
-              src={advsmartLogo} 
+              src="/advsmart-logo.png" 
               alt="ADVSMART IA" 
               className="h-8" 
             />
@@ -113,7 +113,7 @@ export function MobileSidebar() {
         <div className="flex items-center justify-between p-4 border-b border-background/30">
           <div className="flex items-center">
             <img 
-              src={advsmartLogo} 
+              src="/advsmart-logo.png" 
               alt="ADVSMART IA" 
               className="h-10" 
             />
@@ -313,7 +313,7 @@ export function Sidebar() {
       <aside className="hidden md:flex md:w-64 lg:w-72 flex-col bg-secondary shadow-xl z-10 h-screen">
         <div className="flex items-center p-4 border-b border-background/30">
           <img 
-            src={advsmartLogo} 
+            src="/advsmart-logo.png" 
             alt="ADVSMART IA" 
             className="h-10" 
           />
