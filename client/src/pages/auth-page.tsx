@@ -71,9 +71,9 @@ export default function AuthPage() {
             <div className="relative h-full flex flex-col justify-between z-10">
               <div className="flex flex-col items-center justify-center mt-2">
                 <img 
-                  src="/advsmart-logo.png" 
+                  src="/advsmart-logo-new.svg" 
                   alt="ADVSMART IA" 
-                  className="h-14 mb-8" 
+                  className="h-24 mb-8" 
                 />
               
                 <h2 className="text-4xl font-extrabold mb-6 leading-tight text-center">
@@ -126,9 +126,9 @@ export default function AuthPage() {
                 </div>
                 <div className="order-1 lg:order-2 lg:hidden mb-4">
                   <img 
-                    src="/advsmart-logo.png" 
+                    src="/advsmart-logo-new.svg" 
                     alt="ADVSMART IA" 
-                    className="h-12" 
+                    className="h-16" 
                   />
                 </div>
               </div>
