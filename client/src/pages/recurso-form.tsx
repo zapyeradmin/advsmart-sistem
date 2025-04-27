@@ -177,7 +177,7 @@ export default function RecursoForm() {
 
   return (
     <Layout>
-      <div className="h-[calc(100vh-70px)] w-full py-2 px-0 overflow-hidden">
+      <div className="h-[calc(100vh-70px)] py-2 px-0 overflow-hidden mx-auto max-w-[980px]">
         <div className="flex mb-2 px-2">
           <Button variant="ghost" className="p-0" size="sm" asChild>
             <a href="/recursos-legais" onClick={e => {e.preventDefault(); navigate("/recursos-legais");}}>
