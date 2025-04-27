@@ -219,6 +219,68 @@ export async function getAnaliseCustoBeneficio(req: Request, res: Response): Pro
   }
 }
 
+/**
+ * Obtém KPIs básicos para dashboard financeiro
+ */
+export async function getKPIs() {
+  try {
+    // 1. Obter valor total de todas as causas
+    const totalValorResult = await db.execute(sql`
+      SELECT SUM(CAST(valor_total_causa AS DECIMAL(10,2))) as valor_total
+      FROM processos
+    `);
+    
+    // 2. Obter total de pagamentos confirmados
+    const totalRecebidoResult = await db.execute(sql`
+      SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total_recebido
+      FROM pagamentos
+      WHERE data_pagamento IS NOT NULL
+    `);
+    
+    // 3. Obter o total de pagamentos atrasados
+    const totalAtrasadosResult = await db.execute(sql`
+      SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total_atrasado
+      FROM pagamentos
+      WHERE data_vencimento < CURRENT_DATE AND data_pagamento IS NULL
+    `);
+    
+    // 4. Obter todas as parcelas não pagas (em andamento + vencidas)
+    const totalNaoPagoResult = await db.execute(sql`
+      SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total_nao_pago
+      FROM pagamentos
+      WHERE data_pagamento IS NULL
+    `);
+    
+    // 5. Obter o valor de parcelas em andamento (não pagas e não vencidas)
+    const totalEmAndamentoResult = await db.execute(sql`
+      SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total_em_andamento
+      FROM pagamentos
+      WHERE data_pagamento IS NULL AND data_vencimento >= CURRENT_DATE
+    `);
+    
+    const valorTotal = Number(totalValorResult.rows[0]?.valor_total) || 0;
+    const totalRecebido = Number(totalRecebidoResult.rows[0]?.total_recebido) || 0;
+    const totalAtrasado = Number(totalAtrasadosResult.rows[0]?.total_atrasado) || 0;
+    const totalNaoPago = Number(totalNaoPagoResult.rows[0]?.total_nao_pago) || 0;
+    const totalEmAndamento = Number(totalEmAndamentoResult.rows[0]?.total_em_andamento) || 0;
+    
+    // A soma dos valores das parcelas geralmente não é exatamente igual ao valor total da causa
+    // devido a arredondamentos. Vamos usar o valor total das parcelas não pagas como pendente.
+    // Isso garante que: valor_total = total_recebido + valor_pendente
+    
+    return {
+      valor_total: valorTotal,
+      total_recebido: totalRecebido,
+      valor_pendente: valorTotal - totalRecebido, // Valor total menos o recebido
+      valor_atrasado: totalAtrasado,
+      valor_em_andamento: totalEmAndamento
+    };
+  } catch (error) {
+    console.error("Erro ao obter KPIs financeiros:", error);
+    throw error;
+  }
+}
+
 // Funções utilitárias
 
 /**
