@@ -34,7 +34,7 @@ export default function DashboardFinanceiroPage() {
       if (!res.ok) throw new Error('Erro ao carregar KPIs financeiros');
       return res.json();
     },
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
@@ -45,7 +45,7 @@ export default function DashboardFinanceiroPage() {
       if (!res.ok) throw new Error('Erro ao carregar distribuição financeira');
       return res.json();
     },
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
@@ -56,7 +56,7 @@ export default function DashboardFinanceiroPage() {
       if (!res.ok) throw new Error('Erro ao carregar análise de eficiência');
       return res.json();
     },
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
@@ -67,7 +67,7 @@ export default function DashboardFinanceiroPage() {
       if (!res.ok) throw new Error('Erro ao carregar métricas comparativas');
       return res.json();
     },
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
@@ -78,32 +78,32 @@ export default function DashboardFinanceiroPage() {
       if (!res.ok) throw new Error('Erro ao carregar análise de custo-benefício');
       return res.json();
     },
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
-  // Buscar compromissos da agenda com atualização automática
+  // Buscar compromissos da agenda com atualização automática a cada 15 segundos
   const { data: compromissos, isLoading: isLoadingCompromissos } = useQuery({
     queryKey: ["/api/agenda/compromissos"],
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
-  // Buscar clientes PF com atualização automática
+  // Buscar clientes PF com atualização automática a cada 15 segundos
   const { data: clientesPF } = useQuery({
     queryKey: ["/api/clientes/pf"],
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
-  // Buscar clientes PJ com atualização automática
+  // Buscar clientes PJ com atualização automática a cada 15 segundos
   const { data: clientesPJ } = useQuery({
     queryKey: ["/api/clientes/pj"],
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
 
-  // Buscar cobranças próximas do vencimento (7 dias) com atualização automática a cada 30 segundos
+  // Buscar cobranças próximas do vencimento (7 dias) com atualização automática a cada 15 segundos
   const { data: proximasPagamentos, isLoading: isLoadingPagamentos } = useQuery({
     queryKey: ["/api/pagamentos/proximos-vencimento"],
     queryFn: async () => {
@@ -111,11 +111,11 @@ export default function DashboardFinanceiroPage() {
       if (!res.ok) throw new Error('Erro ao carregar pagamentos próximos do vencimento');
       return res.json();
     },
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
-  // Buscar cobranças vencidas ou com até 30 dias para vencer com atualização automática
+  // Buscar cobranças vencidas ou com até 30 dias para vencer com atualização automática a cada 15 segundos
   const { data: pagamentosVencidosOu30Dias, isLoading: isLoadingVencidosOu30Dias } = useQuery({
     queryKey: ["/api/pagamentos/vencidos-ou-30dias"],
     queryFn: async () => {
@@ -123,7 +123,7 @@ export default function DashboardFinanceiroPage() {
       if (!res.ok) throw new Error('Erro ao carregar pagamentos vencidos ou com até 30 dias para vencer');
       return res.json();
     },
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
