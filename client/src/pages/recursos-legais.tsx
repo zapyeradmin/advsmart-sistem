@@ -172,9 +172,9 @@ export default function RecursosLegais() {
             </div>
           </div>
           
-          <div className="grid grid-cols-1 lg:grid-cols-7 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Painel lateral com categorias e busca */}
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-1">
               <Card className="shadow-sm">
                 <CardHeader className="bg-muted/30 rounded-t-lg border-b pb-3">
                   <div className="flex items-center">
@@ -306,7 +306,7 @@ export default function RecursosLegais() {
             </div>
             
             {/* Conteúdo principal */}
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-2">
               {categoriaId ? (
                 <Card>
                   <CardHeader>
