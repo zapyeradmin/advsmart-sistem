@@ -153,10 +153,10 @@ export default function DashboardFinanceiroPage() {
     return "Cliente";
   };
   
-  // Filtrar compromissos pendentes
+  // Filtrar todos os compromissos pendentes (sem limitar quantidade e tipo)
   const proximosCompromissos = compromissos?.filter(comp => 
     comp.status === "pendente" && new Date(comp.data) >= new Date()
-  ).sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime()).slice(0, 5) || [];
+  ).sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime()) || [];
   
   return (
     <div className="flex h-screen overflow-hidden">
@@ -213,10 +213,15 @@ export default function DashboardFinanceiroPage() {
           {/* Coluna 1: Agenda de Compromissos */}
           <Card className="bg-secondary/50 shadow-lg">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-lg font-sans font-bold flex items-center">
-                <CalendarClock className="h-5 w-5 mr-2 text-accent" />
-                Compromissos Financeiros
-              </CardTitle>
+              <div>
+                <CardTitle className="text-lg font-sans font-bold flex items-center">
+                  <CalendarClock className="h-5 w-5 mr-2 text-accent" />
+                  Compromissos Pendentes
+                </CardTitle>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Prazos, Audiências, Reuniões e Eventos Gerais
+                </p>
+              </div>
               <Link to="/agenda">
                 <Button variant="link" className="text-accent h-8 p-0">
                   Ver todos
@@ -286,8 +291,8 @@ export default function DashboardFinanceiroPage() {
               ) : (
                 <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
                   <Calendar className="h-16 w-16 mb-4 opacity-20" />
-                  <p>Nenhum compromisso financeiro</p>
-                  <p className="text-sm">Agenda financeira livre para os próximos dias</p>
+                  <p>Nenhum compromisso pendente</p>
+                  <p className="text-sm">Não há prazos, audiências, reuniões ou eventos agendados</p>
                 </div>
               )}
             </CardContent>
