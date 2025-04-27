@@ -179,29 +179,29 @@ export default function RecursoForm() {
 
   return (
     <Layout>
-      <div className="container mx-auto py-4 max-w-4xl">
-        <div className="mb-4">
-          <Button variant="ghost" className="p-0 mb-2" asChild>
+      <div className="container mx-auto py-2 max-w-4xl">
+        <div className="mb-2">
+          <Button variant="ghost" className="p-0 mb-1" asChild>
             <a href="/recursos-legais" onClick={e => {e.preventDefault(); navigate("/recursos-legais");}}>
               <ArrowLeft className="h-4 w-4 mr-2" /> Voltar para recursos
             </a>
           </Button>
 
-          <h1 className="text-2xl font-bold tracking-tight">
+          <h1 className="text-xl font-bold tracking-tight">
             {isEditing ? "Editar Recurso Legal" : "Adicionar Novo Recurso Legal"}
           </h1>
         </div>
 
         <Card>
-          <CardHeader className="pb-4">
-            <CardTitle className="text-xl">Informações do Recurso</CardTitle>
-            <CardDescription>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg">Informações do Recurso</CardTitle>
+            <CardDescription className="text-xs">
               Preencha as informações para {isEditing ? "atualizar" : "criar"} o recurso legal.
             </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-0">
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Título do recurso */}
                   <FormField
@@ -285,7 +285,7 @@ export default function RecursoForm() {
                           <FormControl>
                             <Textarea 
                               placeholder="# Título do conteúdo&#10;&#10;Descrição completa usando **Markdown**" 
-                              className="min-h-[400px] font-mono h-[400px]" 
+                              className="min-h-[250px] font-mono h-[250px]" 
                               {...field} 
                             />
                           </FormControl>
