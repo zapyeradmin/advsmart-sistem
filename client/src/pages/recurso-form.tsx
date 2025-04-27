@@ -179,8 +179,8 @@ export default function RecursoForm() {
 
   return (
     <Layout>
-      <div className="h-[calc(100vh-70px)] w-full py-2 px-6 overflow-hidden">
-        <div className="flex mb-2">
+      <div className="h-[calc(100vh-70px)] w-full py-2 px-0 overflow-hidden">
+        <div className="flex mb-2 px-2">
           <Button variant="ghost" className="p-0" size="sm" asChild>
             <a href="/recursos-legais" onClick={e => {e.preventDefault(); navigate("/recursos-legais");}}>
               <ArrowLeft className="h-4 w-4 mr-1" /> Voltar para recursos
@@ -188,8 +188,8 @@ export default function RecursoForm() {
           </Button>
         </div>
         
-        <Card className="h-[calc(100vh-115px)] overflow-hidden">
-          <CardHeader className="pb-1 pt-3">
+        <Card className="h-[calc(100vh-115px)] overflow-hidden rounded-none border-x-0">
+          <CardHeader className="pb-1 pt-3 px-4">
             <CardTitle className="text-sm">Informações do Recurso</CardTitle>
             <CardDescription className="text-xs">
               Preencha as informações para {isEditing ? "atualizar" : "criar"} o recurso legal.
@@ -265,7 +265,7 @@ export default function RecursoForm() {
 
                 {/* Conteúdo em abas */}
                 <div className="flex gap-2 mb-2">
-                  <div className="w-[140px] text-right">
+                  <div className="w-[120px] text-right">
                     <div className="text-xs font-medium mb-1">Conteúdo Markdown</div>
                     <FormDescription className="text-[10px]">
                       Use (#) para títulos, (**texto**) para negrito
@@ -280,7 +280,7 @@ export default function RecursoForm() {
                           <FormControl>
                             <Textarea 
                               placeholder="# Título do conteúdo&#10;&#10;Descrição completa usando **Markdown**" 
-                              className="min-h-[140px] h-[140px] font-mono text-sm" 
+                              className="min-h-[140px] h-[140px] font-mono text-sm w-full" 
                               {...field} 
                             />
                           </FormControl>
@@ -291,81 +291,70 @@ export default function RecursoForm() {
                   </div>
                 </div>
 
-                {/* URL Externa */}
-                <div className="flex gap-2 items-center">
-                  <div className="w-[140px] text-right">
-                    <div className="text-xs font-medium">URL Externa</div>
-                  </div>
-                  <div className="flex-1">
+                {/* Grid de 3 colunas para campos de URL, Arquivo e Categoria */}
+                <div className="grid grid-cols-12 gap-4">
+                  {/* URL Externa */}
+                  <div className="col-span-4">
                     <FormField
                       control={form.control}
                       name="url"
                       render={({ field }) => (
                         <FormItem>
-                          <FormControl>
-                            <Input 
-                              placeholder="https://exemplo.com/recurso" 
-                              {...field} 
-                              value={field.value || ""}
-                              className="h-8 text-sm"
-                            />
-                          </FormControl>
+                          <FormLabel className="text-xs font-medium">URL Externa</FormLabel>
+                          <div className="flex space-x-1">
+                            <FormControl>
+                              <Input 
+                                placeholder="https://exemplo.com/recurso" 
+                                {...field} 
+                                value={field.value || ""}
+                                className="h-8 text-sm"
+                              />
+                            </FormControl>
+                            <Button type="button" variant="outline" size="sm" className="h-8 px-2 text-xs whitespace-nowrap">
+                              Verificar
+                            </Button>
+                          </div>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                   </div>
-                  <div className="w-[120px]">
-                    <Button type="button" variant="outline" size="sm" className="w-full h-8 text-xs">
-                      Verificar Link
-                    </Button>
-                  </div>
-                </div>
 
-                {/* Arquivo */}
-                <div className="flex gap-2 items-center">
-                  <div className="w-[140px] text-right">
-                    <div className="text-xs font-medium">Arquivo</div>
-                  </div>
-                  <div className="flex-1">
+                  {/* Arquivo */}
+                  <div className="col-span-4">
                     <FormField
                       control={form.control}
                       name="arquivo"
                       render={({ field }) => (
                         <FormItem>
-                          <FormControl>
-                            <Input 
-                              placeholder="Arquivo para download" 
-                              {...field} 
-                              value={field.value || ""}
-                              className="h-8 text-sm"
-                            />
-                          </FormControl>
+                          <FormLabel className="text-xs font-medium">Arquivo</FormLabel>
+                          <div className="flex space-x-1">
+                            <FormControl>
+                              <Input 
+                                placeholder="Arquivo para download" 
+                                {...field} 
+                                value={field.value || ""}
+                                className="h-8 text-sm"
+                              />
+                            </FormControl>
+                            <Button type="button" variant="outline" size="sm" className="h-8 px-2 text-xs whitespace-nowrap">
+                              Anexar
+                            </Button>
+                          </div>
                           <FormMessage />
                         </FormItem>
                       )}
                     />
                   </div>
-                  <div className="w-[120px]">
-                    <Button type="button" variant="outline" size="sm" className="w-full h-8 text-xs">
-                      Anexar Arquivo
-                    </Button>
-                  </div>
-                </div>
 
-                <Separator className="my-2" />
-
-                {/* Categoria */}
-                <div className="flex gap-2 items-center">
-                  <div className="w-[140px] text-right">
-                    <div className="text-xs font-medium">Categoria</div>
-                  </div>
-                  <div className="flex-1">
+                  {/* Categoria */}
+                  <div className="col-span-4">
                     <FormField
                       control={form.control}
                       name="categoria_id"
                       render={({ field }) => (
                         <FormItem>
+                          <FormLabel className="text-xs font-medium">Categoria</FormLabel>
                           <Select
                             onValueChange={(value) => {
                               const numValue = parseInt(value);
@@ -394,12 +383,10 @@ export default function RecursoForm() {
                   </div>
                 </div>
 
-                {/* Tags */}
-                <div className="flex gap-2 items-start">
-                  <div className="w-[140px] text-right pt-1">
-                    <div className="text-xs font-medium">Tags</div>
-                  </div>
-                  <div className="flex-1">
+                <div className="grid grid-cols-12 gap-4 mt-3">
+                  {/* Tags */}
+                  <div className="col-span-6">
+                    <FormLabel className="text-xs font-medium">Tags</FormLabel>
                     <div className="flex space-x-1">
                       <Input
                         placeholder="Adicionar tag"
@@ -430,14 +417,10 @@ export default function RecursoForm() {
                       )}
                     </div>
                   </div>
-                </div>
 
-                {/* Áreas do Direito */}
-                <div className="flex gap-2 items-start">
-                  <div className="w-[140px] text-right pt-1">
-                    <div className="text-xs font-medium">Áreas do Direito</div>
-                  </div>
-                  <div className="flex-1">
+                  {/* Áreas do Direito */}
+                  <div className="col-span-6">
+                    <FormLabel className="text-xs font-medium">Áreas do Direito</FormLabel>
                     <div className="flex space-x-1">
                       <Input
                         placeholder="Adicionar área do direito"
@@ -471,10 +454,7 @@ export default function RecursoForm() {
                 </div>
 
                 {/* Opções: Publicado e Destacado */}
-                <div className="flex gap-2 items-center">
-                  <div className="w-[140px] text-right">
-                    <div className="text-xs font-medium">Opções</div>
-                  </div>
+                <div className="flex mt-3">
                   <div className="flex space-x-4">
                     <FormField
                       control={form.control}
