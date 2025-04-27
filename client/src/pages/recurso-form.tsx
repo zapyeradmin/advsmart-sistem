@@ -13,9 +13,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Loader2, ArrowLeft, Save } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // Schema para validação do formulário
 const recursoSchema = z.object({
@@ -176,8 +179,8 @@ export default function RecursoForm() {
 
   return (
     <Layout>
-      <div className="h-[calc(100vh-70px)] w-full py-0 overflow-hidden bg-card">
-        <div className="flex mb-0 px-4 py-2">
+      <div className="h-[calc(100vh-70px)] w-full py-2 px-0 overflow-hidden">
+        <div className="flex mb-2 px-2">
           <Button variant="ghost" className="p-0" size="sm" asChild>
             <a href="/recursos-legais" onClick={e => {e.preventDefault(); navigate("/recursos-legais");}}>
               <ArrowLeft className="h-4 w-4 mr-1" /> Voltar para recursos
@@ -185,190 +188,54 @@ export default function RecursoForm() {
           </Button>
         </div>
         
-        <div className="px-6 py-3 overflow-auto h-[calc(100vh-110px)]">
-          <div className="text-sm font-medium mb-1">Informações do Recurso</div>
-          <div className="text-xs text-muted-foreground mb-3">
-            Preencha as informações para {isEditing ? "atualizar" : "criar"} o recurso legal.
-          </div>
-          
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2">
-              {/* Primeira linha: Título e Tipo */}
-              <div className="flex flex-wrap gap-3 items-start">
-                {/* Título do recurso */}
-                <FormField
-                  control={form.control}
-                  name="titulo"
-                  render={({ field }) => (
-                    <FormItem className="flex-1 min-w-[300px]">
-                      <FormLabel className="text-xs font-medium">Título</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Ex: Lei de Falências Atualizada" {...field} className="h-8 text-sm" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Tipo de recurso */}
-                <FormField
-                  control={form.control}
-                  name="tipo"
-                  render={({ field }) => (
-                    <FormItem className="w-[200px]">
-                      <FormLabel className="text-xs font-medium">Tipo de Recurso</FormLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="h-8 text-sm">
-                            <SelectValue placeholder="Selecione o tipo" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="artigo">Artigo</SelectItem>
-                          <SelectItem value="legislacao">Legislação</SelectItem>
-                          <SelectItem value="jurisprudencia">Jurisprudência</SelectItem>
-                          <SelectItem value="modelo">Modelo</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              {/* Segunda linha: Descrição */}
-              <FormField
-                control={form.control}
-                name="descricao"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs font-medium">Descrição</FormLabel>
-                    <FormControl>
-                      <Textarea 
-                        placeholder="Breve descrição sobre o recurso" 
-                        className="min-h-[50px] h-[50px] text-sm" 
-                        {...field} 
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Conteúdo em abas */}
-              <div className="flex gap-2 mb-2">
-                <div className="w-[120px] text-right">
-                  <div className="text-xs font-medium mb-1">Conteúdo Markdown</div>
-                  <FormDescription className="text-[10px]">
-                    Use (#) para títulos, (**texto**) para negrito
-                  </FormDescription>
-                </div>
-                <div className="flex-1">
+        <Card className="h-[calc(100vh-115px)] overflow-hidden rounded-none border-x-0">
+          <CardHeader className="pb-1 pt-3 px-4">
+            <CardTitle className="text-sm">Informações do Recurso</CardTitle>
+            <CardDescription className="text-xs">
+              Preencha as informações para {isEditing ? "atualizar" : "criar"} o recurso legal.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-0 pb-2 px-4 overflow-auto h-[calc(100vh-160px)]">
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2">
+                {/* Primeira linha: Título e Tipo */}
+                <div className="flex flex-wrap gap-3 items-start">
+                  {/* Título do recurso */}
                   <FormField
                     control={form.control}
-                    name="conteudo"
+                    name="titulo"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem className="flex-1 min-w-[300px]">
+                        <FormLabel className="text-xs font-medium">Título</FormLabel>
                         <FormControl>
-                          <Textarea 
-                            placeholder="# Título do conteúdo&#10;&#10;Descrição completa usando **Markdown**" 
-                            className="min-h-[140px] h-[140px] font-mono text-sm w-full" 
-                            {...field} 
-                          />
+                          <Input placeholder="Ex: Lei de Falências Atualizada" {...field} className="h-8 text-sm" />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                </div>
-              </div>
 
-              {/* Grid de 3 colunas para campos de URL, Arquivo e Categoria */}
-              <div className="grid grid-cols-12 gap-4">
-                {/* URL Externa */}
-                <div className="col-span-4">
+                  {/* Tipo de recurso */}
                   <FormField
                     control={form.control}
-                    name="url"
+                    name="tipo"
                     render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-medium">URL Externa</FormLabel>
-                        <div className="flex space-x-1">
-                          <FormControl>
-                            <Input 
-                              placeholder="https://exemplo.com/recurso" 
-                              {...field} 
-                              value={field.value || ""}
-                              className="h-8 text-sm"
-                            />
-                          </FormControl>
-                          <Button type="button" variant="outline" size="sm" className="h-8 px-2 text-xs whitespace-nowrap">
-                            Verificar link
-                          </Button>
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                {/* Arquivo */}
-                <div className="col-span-4">
-                  <FormField
-                    control={form.control}
-                    name="arquivo"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-medium">Arquivo</FormLabel>
-                        <div className="flex space-x-1">
-                          <FormControl>
-                            <Input 
-                              placeholder="Arquivo para download" 
-                              {...field} 
-                              value={field.value || ""}
-                              className="h-8 text-sm"
-                            />
-                          </FormControl>
-                          <Button type="button" variant="outline" size="sm" className="h-8 px-2 text-xs whitespace-nowrap">
-                            Anexar Arquivo
-                          </Button>
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                {/* Categoria */}
-                <div className="col-span-4">
-                  <FormField
-                    control={form.control}
-                    name="categoria_id"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-medium">Categoria</FormLabel>
+                      <FormItem className="w-[200px]">
+                        <FormLabel className="text-xs font-medium">Tipo de Recurso</FormLabel>
                         <Select
-                          onValueChange={(value) => {
-                            const numValue = parseInt(value);
-                            field.onChange(numValue === 0 ? null : numValue);
-                          }}
-                          value={field.value?.toString() || "0"}
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
                         >
                           <FormControl>
                             <SelectTrigger className="h-8 text-sm">
-                              <SelectValue placeholder="Selecione uma categoria" />
+                              <SelectValue placeholder="Selecione o tipo" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="0">Sem categoria</SelectItem>
-                            {categorias?.map((categoria: any) => (
-                              <SelectItem key={categoria.id} value={categoria.id.toString()}>
-                                {categoria.nome}
-                              </SelectItem>
-                            ))}
+                            <SelectItem value="artigo">Artigo</SelectItem>
+                            <SelectItem value="legislacao">Legislação</SelectItem>
+                            <SelectItem value="jurisprudencia">Jurisprudência</SelectItem>
+                            <SelectItem value="modelo">Modelo</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -376,154 +243,293 @@ export default function RecursoForm() {
                     )}
                   />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-12 gap-4 mt-3">
-                {/* Tags */}
-                <div className="col-span-6">
-                  <FormLabel className="text-xs font-medium">Tags</FormLabel>
-                  <div className="flex space-x-1">
-                    <Input
-                      placeholder="Adicionar tag"
-                      value={tagInput}
-                      onChange={(e) => setTagInput(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
-                      className="text-sm h-8"
-                    />
-                    <Button type="button" variant="secondary" onClick={addTag} size="sm" className="h-8 px-3 text-xs">
-                      +
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap gap-1 mt-1 max-h-8 overflow-hidden">
-                    {form.watch("tags").map((tag, index) => (
-                      <Badge key={index} variant="secondary" className="text-xs py-0.5 px-1.5">
-                        {tag}
-                        <button
-                          type="button"
-                          className="ml-1 text-muted-foreground hover:text-foreground"
-                          onClick={() => removeTag(tag)}
-                        >
-                          ×
-                        </button>
-                      </Badge>
-                    ))}
-                    {form.watch("tags").length === 0 && (
-                      <span className="text-xs text-muted-foreground">Nenhuma tag adicionada</span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Áreas do Direito */}
-                <div className="col-span-6">
-                  <FormLabel className="text-xs font-medium">Áreas do Direito</FormLabel>
-                  <div className="flex space-x-1">
-                    <Input
-                      placeholder="Adicionar área do direito"
-                      value={areaInput}
-                      onChange={(e) => setAreaInput(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addArea())}
-                      className="text-sm h-8"
-                    />
-                    <Button type="button" variant="secondary" onClick={addArea} size="sm" className="h-8 px-3 text-xs">
-                      +
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap gap-1 mt-1 max-h-8 overflow-hidden">
-                    {form.watch("areas_direito").map((area, index) => (
-                      <Badge key={index} variant="outline" className="text-xs py-0.5 px-1.5">
-                        {area}
-                        <button
-                          type="button"
-                          className="ml-1 text-muted-foreground hover:text-foreground"
-                          onClick={() => removeArea(area)}
-                        >
-                          ×
-                        </button>
-                      </Badge>
-                    ))}
-                    {form.watch("areas_direito").length === 0 && (
-                      <span className="text-xs text-muted-foreground">Nenhuma área adicionada</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Opções de publicação */}
-              <div className="flex gap-6 mt-3">
-                <div className="text-xs font-medium mb-1">Opções</div>
-                <div className="flex gap-4">
-                  {/* Publicado */}
-                  <FormField
-                    control={form.control}
-                    name="publicado"
-                    render={({ field }) => (
-                      <FormItem className="flex items-center gap-1.5">
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                        <FormLabel className="text-xs font-normal cursor-pointer">
-                          Publicado
-                        </FormLabel>
-                      </FormItem>
-                    )}
-                  />
-
-                  {/* Destacado */}
-                  <FormField
-                    control={form.control}
-                    name="destacado"
-                    render={({ field }) => (
-                      <FormItem className="flex items-center gap-1.5">
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                        <FormLabel className="text-xs font-normal cursor-pointer">
-                          Destacado
-                        </FormLabel>
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-2 border-t mt-3 gap-3">
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => navigate("/recursos-legais")}
-                  className="text-xs h-8 px-4"
-                >
-                  Cancelar
-                </Button>
-                <Button 
-                  type="submit" 
-                  className="flex items-center text-xs h-8 px-4"
-                  disabled={mutation.isPending}
-                  size="sm"
-                >
-                  {mutation.isPending ? (
-                    <>
-                      <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                      Salvando...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="h-3 w-3 mr-1" />
-                      {isEditing ? "Atualizar" : "Salvar"}
-                    </>
+                {/* Segunda linha: Descrição */}
+                <FormField
+                  control={form.control}
+                  name="descricao"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs font-medium">Descrição</FormLabel>
+                      <FormControl>
+                        <Textarea 
+                          placeholder="Breve descrição sobre o recurso" 
+                          className="min-h-[50px] h-[50px] text-sm" 
+                          {...field} 
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
                   )}
-                </Button>
-              </div>
-            </form>
-          </Form>
-        </div>
+                />
+
+                {/* Conteúdo em abas */}
+                <div className="flex gap-2 mb-2">
+                  <div className="w-[120px] text-right">
+                    <div className="text-xs font-medium mb-1">Conteúdo Markdown</div>
+                    <FormDescription className="text-[10px]">
+                      Use (#) para títulos, (**texto**) para negrito
+                    </FormDescription>
+                  </div>
+                  <div className="flex-1">
+                    <FormField
+                      control={form.control}
+                      name="conteudo"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Textarea 
+                              placeholder="# Título do conteúdo&#10;&#10;Descrição completa usando **Markdown**" 
+                              className="min-h-[140px] h-[140px] font-mono text-sm w-full" 
+                              {...field} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+
+                {/* Grid de 3 colunas para campos de URL, Arquivo e Categoria */}
+                <div className="grid grid-cols-12 gap-4">
+                  {/* URL Externa */}
+                  <div className="col-span-4">
+                    <FormField
+                      control={form.control}
+                      name="url"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-medium">URL Externa</FormLabel>
+                          <div className="flex space-x-1">
+                            <FormControl>
+                              <Input 
+                                placeholder="https://exemplo.com/recurso" 
+                                {...field} 
+                                value={field.value || ""}
+                                className="h-8 text-sm"
+                              />
+                            </FormControl>
+                            <Button type="button" variant="outline" size="sm" className="h-8 px-2 text-xs whitespace-nowrap">
+                              Verificar link
+                            </Button>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Arquivo */}
+                  <div className="col-span-4">
+                    <FormField
+                      control={form.control}
+                      name="arquivo"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-medium">Arquivo</FormLabel>
+                          <div className="flex space-x-1">
+                            <FormControl>
+                              <Input 
+                                placeholder="Arquivo para download" 
+                                {...field} 
+                                value={field.value || ""}
+                                className="h-8 text-sm"
+                              />
+                            </FormControl>
+                            <Button type="button" variant="outline" size="sm" className="h-8 px-2 text-xs whitespace-nowrap">
+                              Anexar Arquivo
+                            </Button>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Categoria */}
+                  <div className="col-span-4">
+                    <FormField
+                      control={form.control}
+                      name="categoria_id"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-medium">Categoria</FormLabel>
+                          <Select
+                            onValueChange={(value) => {
+                              const numValue = parseInt(value);
+                              field.onChange(numValue === 0 ? null : numValue);
+                            }}
+                            value={field.value?.toString() || "0"}
+                          >
+                            <FormControl>
+                              <SelectTrigger className="h-8 text-sm">
+                                <SelectValue placeholder="Selecione uma categoria" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="0">Sem categoria</SelectItem>
+                              {categorias?.map((categoria: any) => (
+                                <SelectItem key={categoria.id} value={categoria.id.toString()}>
+                                  {categoria.nome}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-12 gap-4 mt-3">
+                  {/* Tags */}
+                  <div className="col-span-6">
+                    <FormLabel className="text-xs font-medium">Tags</FormLabel>
+                    <div className="flex space-x-1">
+                      <Input
+                        placeholder="Adicionar tag"
+                        value={tagInput}
+                        onChange={(e) => setTagInput(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
+                        className="text-sm h-8"
+                      />
+                      <Button type="button" variant="secondary" onClick={addTag} size="sm" className="h-8 px-3 text-xs">
+                        +
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap gap-1 mt-1 max-h-8 overflow-hidden">
+                      {form.watch("tags").map((tag, index) => (
+                        <Badge key={index} variant="secondary" className="text-xs py-0.5 px-1.5">
+                          {tag}
+                          <button
+                            type="button"
+                            className="ml-1 text-muted-foreground hover:text-foreground"
+                            onClick={() => removeTag(tag)}
+                          >
+                            ×
+                          </button>
+                        </Badge>
+                      ))}
+                      {form.watch("tags").length === 0 && (
+                        <span className="text-xs text-muted-foreground">Nenhuma tag adicionada</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Áreas do Direito */}
+                  <div className="col-span-6">
+                    <FormLabel className="text-xs font-medium">Áreas do Direito</FormLabel>
+                    <div className="flex space-x-1">
+                      <Input
+                        placeholder="Adicionar área do direito"
+                        value={areaInput}
+                        onChange={(e) => setAreaInput(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addArea())}
+                        className="text-sm h-8"
+                      />
+                      <Button type="button" variant="secondary" onClick={addArea} size="sm" className="h-8 px-3 text-xs">
+                        +
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap gap-1 mt-1 max-h-8 overflow-hidden">
+                      {form.watch("areas_direito").map((area, index) => (
+                        <Badge key={index} variant="outline" className="text-xs py-0.5 px-1.5">
+                          {area}
+                          <button
+                            type="button"
+                            className="ml-1 text-muted-foreground hover:text-foreground"
+                            onClick={() => removeArea(area)}
+                          >
+                            ×
+                          </button>
+                        </Badge>
+                      ))}
+                      {form.watch("areas_direito").length === 0 && (
+                        <span className="text-xs text-muted-foreground">Nenhuma área adicionada</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Opções de publicação */}
+                <div className="flex gap-6 mt-3">
+                  <div className="text-xs font-medium mb-1">Opções</div>
+                  <div className="flex gap-4">
+                    {/* Publicado */}
+                    <FormField
+                      control={form.control}
+                      name="publicado"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center gap-1.5">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <FormLabel className="text-xs font-normal cursor-pointer">
+                            Publicado
+                          </FormLabel>
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Destacado */}
+                    <FormField
+                      control={form.control}
+                      name="destacado"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center gap-1.5">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <FormLabel className="text-xs font-normal cursor-pointer">
+                            Destacado
+                          </FormLabel>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-2 border-t mt-3 gap-3">
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => navigate("/recursos-legais")}
+                    className="text-xs h-8 px-4"
+                  >
+                    Cancelar
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    className="flex items-center text-xs h-8 px-4"
+                    disabled={mutation.isPending}
+                    size="sm"
+                  >
+                    {mutation.isPending ? (
+                      <>
+                        <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                        Salvando...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-3 w-3 mr-1" />
+                        {isEditing ? "Atualizar" : "Salvar"}
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
       </div>
     </Layout>
   );
