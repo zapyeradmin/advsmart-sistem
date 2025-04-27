@@ -439,8 +439,16 @@ export function Sidebar() {
                   icon={<BookOpen className="h-5 w-5" />} 
                   active={location.startsWith("/recursos-legais")}
                 >
-
                   Recursos Legais
+                </SidebarLink>
+              </li>
+              <li>
+                <SidebarLink 
+                  href="/comunicacao" 
+                  icon={<MessagesSquare className="h-5 w-5" />} 
+                  active={location.startsWith("/comunicacao")}
+                >
+                  Comunicação Interna
                 </SidebarLink>
               </li>
               
