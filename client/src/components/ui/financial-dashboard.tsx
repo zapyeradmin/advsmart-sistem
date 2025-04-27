@@ -283,12 +283,27 @@ export function FinancialDashboard() {
             outerRadius={90}
             height={280}
           />
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+          <div className="mt-6 space-y-3">
             {distribuicaoEspecialidade.map((item, index) => (
-              <div key={index} className="flex flex-col items-center">
-                <span className="text-sm font-medium">{item.nome}</span>
-                <span className="text-lg font-bold">{formatCurrency(item.valor)}</span>
-                <span className="text-xs text-muted-foreground">{item.percentual.toFixed(1)}%</span>
+              <div key={index} className="flex items-center justify-between border-b pb-2 last:border-0">
+                <div className="flex items-center gap-2">
+                  <div 
+                    className="w-3 h-3 rounded-full" 
+                    style={{ 
+                      backgroundColor: index === 0 ? "#0ea5e9" : 
+                                       index === 1 ? "#8b5cf6" : 
+                                       index === 2 ? "#10b981" : 
+                                       index === 3 ? "#f59e0b" : "#6366f1" 
+                    }}
+                  />
+                  <span className="font-medium">{item.nome}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="font-bold">{formatCurrency(item.valor)}</span>
+                  <span className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded-full">
+                    {item.percentual.toFixed(1)}%
+                  </span>
+                </div>
               </div>
             ))}
           </div>
@@ -410,26 +425,45 @@ export function FinancialDashboard() {
               title="Análise de Custo-Benefício" 
               description="Relação entre custo e retorno por especialidade"
             >
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 p-4">
+              <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 p-4">
                 {custoBeneficioData.map((item, index) => (
-                  <Card key={index} className="border-t-4" style={{ borderTopColor: index === 0 ? "#0ea5e9" : index === 1 ? "#8b5cf6" : "#10b981" }}>
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-lg">{item.name}</CardTitle>
-                      <CardDescription>Análise de rentabilidade</CardDescription>
+                  <Card key={index} className="border-t-4" 
+                    style={{ 
+                      borderTopColor: 
+                        item.name === "Direito Previdenciário" ? "#10b981" : 
+                        item.name === "Direito de Família" ? "#8b5cf6" : 
+                        item.name === "Direito Administrativo" ? "#0ea5e9" : 
+                        "#f59e0b" 
+                    }}
+                  >
+                    <CardHeader className="pb-1">
+                      <CardTitle className="text-base font-medium flex items-center gap-2">
+                        <div 
+                          className="w-2.5 h-2.5 rounded-full" 
+                          style={{ 
+                            backgroundColor: 
+                              item.name === "Direito Previdenciário" ? "#10b981" : 
+                              item.name === "Direito de Família" ? "#8b5cf6" : 
+                              item.name === "Direito Administrativo" ? "#0ea5e9" : 
+                              "#f59e0b" 
+                          }}
+                        />
+                        {item.name}
+                      </CardTitle>
                     </CardHeader>
                     <CardContent>
                       <div className="space-y-3">
                         <div className="flex justify-between">
-                          <span className="text-sm text-muted-foreground">Honorários:</span>
+                          <span className="text-sm text-muted-foreground">Valor Total:</span>
                           <span className="font-medium">{formatCurrency(item.valor)}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-sm text-muted-foreground">Custos:</span>
+                          <span className="text-sm text-muted-foreground">Honorários:</span>
                           <span className="font-medium">{formatCurrency(item.custo)}</span>
                         </div>
                         <div className="flex justify-between pt-2 border-t">
-                          <span className="text-sm font-semibold">Índice de Rentabilidade:</span>
-                          <span className="font-bold text-green-500">{item.rentabilidade.toFixed(1)}</span>
+                          <span className="text-sm font-semibold">Rentabilidade:</span>
+                          <span className="font-bold text-green-500 px-2 py-0.5 bg-green-50 dark:bg-green-900/20 rounded-full">{item.rentabilidade.toFixed(1)}x</span>
                         </div>
                       </div>
                     </CardContent>
