@@ -57,24 +57,24 @@ const financialData = [
 export default function Dashboard() {
   const { user } = useAuth();
   
-  // Buscar estatísticas do dashboard com atualização automática
+  // Buscar estatísticas do dashboard com atualização automática a cada 15 segundos
   const { data: estatisticas, isLoading } = useQuery({
     queryKey: ["/api/dashboard/estatisticas"],
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
-  // Buscar compromissos da agenda com atualização automática
+  // Buscar compromissos da agenda com atualização automática a cada 15 segundos
   const { data: compromissos, isLoading: isLoadingCompromissos } = useQuery({
     queryKey: ["/api/agenda/compromissos"],
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
-  // Buscar clientes PF com atualização automática
+  // Buscar clientes PF com atualização automática a cada 15 segundos
   const { data: clientesPF } = useQuery({
     queryKey: ["/api/clientes/pf"],
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
