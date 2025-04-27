@@ -25,7 +25,11 @@ import {
   UserRound,
   Building2,
   FolderClosed,
-  ScrollText
+  ScrollText,
+  Clock,
+  CalendarClock,
+  CalendarCheck,
+  CalendarX
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -58,6 +62,21 @@ export default function Dashboard() {
     queryKey: ["/api/dashboard/estatisticas"],
   });
   
+  // Buscar compromissos da agenda
+  const { data: compromissos, isLoading: isLoadingCompromissos } = useQuery({
+    queryKey: ["/api/agenda/compromissos"],
+  });
+  
+  // Buscar clientes PF
+  const { data: clientesPF } = useQuery({
+    queryKey: ["/api/clientes/pf"],
+  });
+  
+  // Buscar clientes PJ
+  const { data: clientesPJ } = useQuery({
+    queryKey: ["/api/clientes/pj"],
+  });
+  
   // Formatar valores financeiros
   const formatarValor = (valor: number) => {
     return new Intl.NumberFormat('pt-BR', {
@@ -67,6 +86,29 @@ export default function Dashboard() {
       maximumFractionDigits: 2,
     }).format(valor);
   };
+  
+  // Formatar data no padrão brasileiro
+  const formatarData = (data: string | Date) => {
+    if (!data) return "";
+    return format(new Date(data), "dd/MM/yyyy", { locale: ptBR });
+  };
+  
+  // Obter nome do cliente
+  const getNomeCliente = (clienteId: number, clienteTipo: string) => {
+    if (clienteTipo === "PF") {
+      const cliente = clientesPF?.find(c => c.id === clienteId);
+      return cliente?.nome_completo || "Cliente";
+    } else if (clienteTipo === "PJ") {
+      const cliente = clientesPJ?.find(c => c.id === clienteId);
+      return cliente?.razao_social || "Empresa";
+    }
+    return "Cliente";
+  };
+  
+  // Filtrar compromissos pendentes
+  const proximosCompromissos = compromissos?.filter(comp => 
+    comp.status === "pendente" && new Date(comp.data) >= new Date()
+  ).sort((a, b) => new Date(a.data).getTime() - new Date(b.data).getTime()).slice(0, 5) || [];
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -348,61 +390,87 @@ export default function Dashboard() {
           </ChartCard>
         </div>
         
-        {/* Recent Clients & Pending Payments */}
+        {/* Agenda de Compromissos */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
           <Card className="bg-secondary shadow-lg">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-lg font-sans font-bold">Clientes recentes</CardTitle>
-              <Button variant="link" className="text-accent h-8 p-0">
-                Ver todos
-              </Button>
+              <CardTitle className="text-lg font-sans font-bold flex items-center">
+                <CalendarClock className="h-5 w-5 mr-2 text-accent" />
+                Próximos Compromissos
+              </CardTitle>
+              <Link to="/agenda">
+                <Button variant="link" className="text-accent h-8 p-0">
+                  Ver todos
+                </Button>
+              </Link>
             </CardHeader>
             <CardContent className="pt-4">
-              <div className="space-y-4">
-                <div className="flex items-center p-3 hover:bg-background/40 rounded-lg transition-colors">
-                  <Avatar className="h-10 w-10 bg-background">
-                    <AvatarFallback className="text-accent">MS</AvatarFallback>
-                  </Avatar>
-                  <div className="ml-3 flex-1">
-                    <p className="font-medium">Maria Silva</p>
-                    <p className="text-xs text-muted-foreground">Pessoa Física • Previdenciário</p>
-                  </div>
-                  <Badge variant="outline" className="bg-accent/10 text-accent">Novo</Badge>
+              {isLoadingCompromissos ? (
+                <div className="flex justify-center items-center h-64">
+                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
                 </div>
-                
-                <div className="flex items-center p-3 hover:bg-background/40 rounded-lg transition-colors">
-                  <Avatar className="h-10 w-10 bg-background">
-                    <AvatarFallback className="text-amber-500">TI</AvatarFallback>
-                  </Avatar>
-                  <div className="ml-3 flex-1">
-                    <p className="font-medium">Tech Inovações Ltda</p>
-                    <p className="text-xs text-muted-foreground">Pessoa Jurídica • Direito Empresarial</p>
-                  </div>
-                  <Badge variant="outline" className="bg-amber-500/10 text-amber-500">Em andamento</Badge>
+              ) : proximosCompromissos.length > 0 ? (
+                <div className="space-y-4">
+                  {proximosCompromissos.map((compromisso) => {
+                    // Determinar o ícone e cor com base no tipo
+                    let IconComponent = Calendar;
+                    let iconColor = "text-accent";
+                    
+                    if (compromisso.tipo === "audiencia") {
+                      IconComponent = Calendar;
+                      iconColor = "text-accent";
+                    } else if (compromisso.tipo === "prazo") {
+                      IconComponent = Clock;
+                      iconColor = "text-amber-500";
+                    } else if (compromisso.tipo === "reuniao") {
+                      IconComponent = CalendarCheck;
+                      iconColor = "text-emerald-500";
+                    } else {
+                      IconComponent = CalendarX;
+                      iconColor = "text-indigo-500";
+                    }
+                    
+                    // Determinar a prioridade
+                    let priorityBadge;
+                    if (compromisso.prioridade === "alta") {
+                      priorityBadge = <Badge variant="outline" className="bg-red-500/10 text-red-500">Alta</Badge>;
+                    } else if (compromisso.prioridade === "media") {
+                      priorityBadge = <Badge variant="outline" className="bg-amber-500/10 text-amber-500">Média</Badge>;
+                    } else {
+                      priorityBadge = <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500">Baixa</Badge>;
+                    }
+                    
+                    return (
+                      <div key={compromisso.id} className="flex items-center p-3 hover:bg-background/40 rounded-lg transition-colors">
+                        <div className={`h-10 w-10 rounded-full flex items-center justify-center ${iconColor} bg-background/80`}>
+                          <IconComponent className="h-5 w-5" />
+                        </div>
+                        <div className="ml-3 flex-1">
+                          <p className="font-medium">{compromisso.titulo}</p>
+                          <div className="flex items-center text-xs text-muted-foreground">
+                            <span>{formatarData(compromisso.data)}</span>
+                            <span className="mx-1">•</span>
+                            <span>{compromisso.hora_inicio}</span>
+                            {compromisso.cliente_id && compromisso.cliente_tipo && (
+                              <>
+                                <span className="mx-1">•</span>
+                                <span>{getNomeCliente(compromisso.cliente_id, compromisso.cliente_tipo)}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        {priorityBadge}
+                      </div>
+                    );
+                  })}
                 </div>
-                
-                <div className="flex items-center p-3 hover:bg-background/40 rounded-lg transition-colors">
-                  <Avatar className="h-10 w-10 bg-background">
-                    <AvatarFallback className="text-sky-500">JP</AvatarFallback>
-                  </Avatar>
-                  <div className="ml-3 flex-1">
-                    <p className="font-medium">João Pereira</p>
-                    <p className="text-xs text-muted-foreground">Pessoa Física • Trabalhista</p>
-                  </div>
-                  <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500">Ativo</Badge>
+              ) : (
+                <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
+                  <Calendar className="h-16 w-16 mb-4 opacity-20" />
+                  <p>Nenhum compromisso agendado</p>
+                  <p className="text-sm">Sua agenda está livre para os próximos dias</p>
                 </div>
-                
-                <div className="flex items-center p-3 hover:bg-background/40 rounded-lg transition-colors">
-                  <Avatar className="h-10 w-10 bg-background">
-                    <AvatarFallback className="text-red-500">CS</AvatarFallback>
-                  </Avatar>
-                  <div className="ml-3 flex-1">
-                    <p className="font-medium">Construções Santos S.A.</p>
-                    <p className="text-xs text-muted-foreground">Pessoa Jurídica • Tributário</p>
-                  </div>
-                  <Badge variant="outline" className="bg-amber-500/10 text-amber-500">Em análise</Badge>
-                </div>
-              </div>
+              )}
             </CardContent>
           </Card>
           
