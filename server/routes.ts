@@ -4005,7 +4005,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const totalAtrasadosResult = await db.execute(sql`
         SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total_atrasado
         FROM pagamentos
-        WHERE data_vencimento < CURRENT_DATE AND (situacao = 'Em atraso' OR situacao = 'Super Atrasada')
+        WHERE data_vencimento < CURRENT_DATE AND data_pagamento IS NULL
+      `);
+      
+      // 4. Obter o total de pagamentos pendentes (não pagos e não atrasados)
+      const totalPendentesResult = await db.execute(sql`
+        SELECT SUM(CAST(valor_parcela AS DECIMAL(10,2))) as total_pendente
+        FROM pagamentos
+        WHERE data_pagamento IS NULL AND (data_vencimento >= CURRENT_DATE OR data_vencimento IS NULL)
       `);
       
       // Extrair os valores
@@ -4018,14 +4025,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const totalPagamentosAtrasados = totalAtrasadosResult.rows[0]?.total_atrasado ? 
         Number(totalAtrasadosResult.rows[0].total_atrasado) : 0;
       
-      // Valor fixo de pagamentos pendentes conforme solicitado
-      const totalPagamentosPendentes = 32360;
+      const totalPagamentosPendentes = totalPendentesResult.rows[0]?.total_pendente ?
+        Number(totalPendentesResult.rows[0].total_pendente) : 0;
       
       console.log("Estatísticas financeiras:", {
         totalValorCausas,
         totalPago,
-        totalPagamentosPendentes: 32360, // Valor fixo para pagamentos pendentes
-        totalPagamentosAtrasados: 0
+        totalPagamentosPendentes,
+        totalPagamentosAtrasados
       });
       
       // Compromissos próximos
@@ -4065,8 +4072,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }))
         },
         financeiro: {
-          pagamentosPendentes: 32360, // Valor fixo conforme solicitado
-          pagamentosAtrasados: 0
+          pagamentosPendentes: totalPagamentosPendentes,
+          pagamentosAtrasados: totalPagamentosAtrasados
         },
         agenda: {
           proximosCompromissos: proximosCompromissos
