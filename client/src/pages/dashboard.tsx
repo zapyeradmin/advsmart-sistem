@@ -78,10 +78,10 @@ export default function Dashboard() {
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
-  // Buscar clientes PJ com atualização automática
+  // Buscar clientes PJ com atualização automática a cada 15 segundos
   const { data: clientesPJ } = useQuery({
     queryKey: ["/api/clientes/pj"],
-    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchInterval: 15000, // Atualiza a cada 15 segundos
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
   
