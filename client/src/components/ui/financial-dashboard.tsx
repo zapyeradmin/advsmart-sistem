@@ -48,13 +48,25 @@ export function FinancialDashboard() {
     refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
   });
 
-  // Dados estáticos baseados nos dados reais disponíveis
+  // Consulta os KPIs financeiros dinâmicos
+  const { data: kpisData } = useQuery({
+    queryKey: ['/api/financeiro/kpis'],
+    queryFn: async () => {
+      const res = await fetch('/api/financeiro/kpis');
+      if (!res.ok) throw new Error('Erro ao carregar KPIs financeiros');
+      return res.json();
+    },
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+    refetchOnWindowFocus: true // Atualiza quando a janela ganha foco
+  });
+
+  // Mapeamento dos dados recebidos da API para os nomes usados no componente
   const estatisticasFinanceiras = {
-    totalValorCausas: 47350,
-    totalPago: 11330,
-    totalPagamentosPendentes: 32360,
-    totalPagamentosAtrasados: 0,
-    totalProcessos: 19
+    totalValorCausas: kpisData?.valor_total || 0,
+    totalPago: kpisData?.total_recebido || 0,
+    totalPagamentosPendentes: kpisData?.valor_pendente || 0,
+    totalPagamentosAtrasados: kpisData?.valor_atrasado || 0,
+    totalProcessos: dashboardStats?.processos?.total || 0
   };
 
   // Dados de distribuição por especialidade baseados em dados reais
