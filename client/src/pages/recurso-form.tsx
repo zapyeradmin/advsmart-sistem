@@ -257,7 +257,7 @@ export default function RecursoForm() {
                       <FormControl>
                         <Textarea 
                           placeholder="Breve descrição sobre o recurso" 
-                          className="min-h-[80px]" 
+                          className="min-h-[60px] h-[60px]" 
                           {...field} 
                         />
                       </FormControl>
@@ -391,13 +391,13 @@ export default function RecursoForm() {
                         value={tagInput}
                         onChange={(e) => setTagInput(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
-                        className="text-sm"
+                        className="text-sm h-8"
                       />
-                      <Button type="button" variant="secondary" onClick={addTag} size="sm">
-                        Adicionar
+                      <Button type="button" variant="secondary" onClick={addTag} size="sm" className="h-8">
+                        +
                       </Button>
                     </div>
-                    <div className="flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1 mt-1 max-h-16 overflow-y-auto">
                       {form.watch("tags").map((tag, index) => (
                         <Badge key={index} variant="secondary" className="text-xs py-0.5 px-1.5">
                           {tag}
@@ -417,86 +417,89 @@ export default function RecursoForm() {
                   </div>
                 </div>
 
-                {/* Áreas do Direito */}
-                <div>
-                  <FormLabel className="text-sm">Áreas do Direito</FormLabel>
-                  <div className="flex space-x-1 mb-1">
-                    <Input
-                      placeholder="Adicionar área do direito"
-                      value={areaInput}
-                      onChange={(e) => setAreaInput(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addArea())}
-                      className="text-sm"
+                {/* Áreas do Direito colocadas lado a lado com opções */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Áreas do Direito */}
+                  <div>
+                    <FormLabel className="text-sm">Áreas do Direito</FormLabel>
+                    <div className="flex space-x-1 mb-1">
+                      <Input
+                        placeholder="Adicionar área do direito"
+                        value={areaInput}
+                        onChange={(e) => setAreaInput(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addArea())}
+                        className="text-sm h-8"
+                      />
+                      <Button type="button" variant="secondary" onClick={addArea} size="sm" className="h-8">
+                        +
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap gap-1 mt-1 max-h-16 overflow-y-auto">
+                      {form.watch("areas_direito").map((area, index) => (
+                        <Badge key={index} variant="outline" className="text-xs py-0.5 px-1.5">
+                          {area}
+                          <button
+                            type="button"
+                            className="ml-1 text-muted-foreground hover:text-foreground"
+                            onClick={() => removeArea(area)}
+                          >
+                            ×
+                          </button>
+                        </Badge>
+                      ))}
+                      {form.watch("areas_direito").length === 0 && (
+                        <span className="text-xs text-muted-foreground">Nenhuma área adicionada</span>
+                      )}
+                    </div>
+                  </div>
+                
+                  {/* Opções */}
+                  <div className="space-y-2">
+                    <FormField
+                      control={form.control}
+                      name="publicado"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-start space-x-2 space-y-0 rounded-md p-2 shadow">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <div className="space-y-0.5 leading-none">
+                            <FormLabel className="text-sm">Publicado</FormLabel>
+                            <FormDescription className="text-xs">
+                              Visível para todos os usuários
+                            </FormDescription>
+                          </div>
+                        </FormItem>
+                      )}
                     />
-                    <Button type="button" variant="secondary" onClick={addArea} size="sm">
-                      Adicionar
-                    </Button>
-                  </div>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {form.watch("areas_direito").map((area, index) => (
-                      <Badge key={index} variant="outline" className="text-xs py-0.5 px-1.5">
-                        {area}
-                        <button
-                          type="button"
-                          className="ml-1 text-muted-foreground hover:text-foreground"
-                          onClick={() => removeArea(area)}
-                        >
-                          ×
-                        </button>
-                      </Badge>
-                    ))}
-                    {form.watch("areas_direito").length === 0 && (
-                      <span className="text-xs text-muted-foreground">Nenhuma área adicionada</span>
-                    )}
+
+                    <FormField
+                      control={form.control}
+                      name="destacado"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-start space-x-2 space-y-0 rounded-md p-2 shadow">
+                          <FormControl>
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <div className="space-y-0.5 leading-none">
+                            <FormLabel className="text-sm">Destacado</FormLabel>
+                            <FormDescription className="text-xs">
+                              Aparecerá em destaque na lista
+                            </FormDescription>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
                   </div>
                 </div>
 
-                {/* Opções */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
-                  <FormField
-                    control={form.control}
-                    name="publicado"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-start space-x-2 space-y-0 rounded-md p-3 shadow">
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                        <div className="space-y-0.5 leading-none">
-                          <FormLabel className="text-sm">Publicado</FormLabel>
-                          <FormDescription className="text-xs">
-                            Visível para todos os usuários
-                          </FormDescription>
-                        </div>
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="destacado"
-                    render={({ field }) => (
-                      <FormItem className="flex flex-row items-start space-x-2 space-y-0 rounded-md p-3 shadow">
-                        <FormControl>
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                          />
-                        </FormControl>
-                        <div className="space-y-0.5 leading-none">
-                          <FormLabel className="text-sm">Destacado</FormLabel>
-                          <FormDescription className="text-xs">
-                            Aparecerá em destaque na lista
-                          </FormDescription>
-                        </div>
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="flex justify-end mt-4">
+                <div className="flex justify-end mt-2">
                   <Button 
                     type="submit" 
                     className="flex items-center"
