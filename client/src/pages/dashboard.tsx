@@ -404,7 +404,7 @@ export default function Dashboard() {
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-lg font-sans font-bold flex items-center">
                 <CalendarClock className="h-5 w-5 mr-2 text-accent" />
-                Próximos Compromissos
+                Compromissos Agendados
               </CardTitle>
               <Link to="/agenda">
                 <Button variant="link" className="text-accent h-8 p-0">
