@@ -11,6 +11,7 @@ import {
   uniqueIndex,
   timestamp,
   time,
+  json,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -418,6 +419,77 @@ export const faturamentosRelations = relations(faturamentos, ({ one }) => ({
   }),
 }));
 
+// Tabelas para o sistema de comunicação interna
+export const canaisComunicacao = pgTable("canais_comunicacao", {
+  id: serial("id").primaryKey(),
+  nome: varchar("nome", { length: 100 }).notNull(),
+  descricao: text("descricao"),
+  tipo: text("tipo", { enum: ["geral", "departamento", "equipe", "projeto"] }).notNull(),
+  criado_por: integer("criado_por").references(() => users.id),
+  criado_em: timestamp("criado_em").defaultNow(),
+  atualizado_em: timestamp("atualizado_em"),
+  discord_channel_id: text("discord_channel_id"),
+  ativo: boolean("ativo").default(true).notNull(),
+});
+
+export const canaisComunicacaoMembros = pgTable("canais_comunicacao_membros", {
+  id: serial("id").primaryKey(),
+  canal_id: integer("canal_id").notNull().references(() => canaisComunicacao.id, { onDelete: "cascade" }),
+  usuario_id: integer("usuario_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  papel: text("papel", { enum: ["admin", "membro"] }).default("membro").notNull(),
+  notificacoes_ativas: boolean("notificacoes_ativas").default(true).notNull(),
+  adicionado_em: timestamp("adicionado_em").defaultNow(),
+});
+
+export const mensagens = pgTable("mensagens", {
+  id: serial("id").primaryKey(),
+  canal_id: integer("canal_id").notNull().references(() => canaisComunicacao.id, { onDelete: "cascade" }),
+  usuario_id: integer("usuario_id").notNull().references(() => users.id),
+  conteudo: text("conteudo").notNull(),
+  anexos: json("anexos"),
+  enviada_em: timestamp("enviada_em").defaultNow(),
+  editada_em: timestamp("editada_em"),
+  discord_message_id: text("discord_message_id"),
+  lida_por: json("lida_por"), // Array de IDs de usuários
+  respondendo_a: integer("respondendo_a").references(() => mensagens.id),
+  mentions: json("mentions"), // Array de IDs de usuários mencionados
+});
+
+export const canaisComunicacaoRelations = relations(canaisComunicacao, ({ one, many }) => ({
+  criadoPor: one(users, {
+    fields: [canaisComunicacao.criado_por],
+    references: [users.id]
+  }),
+  membros: many(canaisComunicacaoMembros),
+  mensagens: many(mensagens),
+}));
+
+export const canaisComunicacaoMembrosRelations = relations(canaisComunicacaoMembros, ({ one }) => ({
+  canal: one(canaisComunicacao, {
+    fields: [canaisComunicacaoMembros.canal_id],
+    references: [canaisComunicacao.id]
+  }),
+  usuario: one(users, {
+    fields: [canaisComunicacaoMembros.usuario_id],
+    references: [users.id]
+  }),
+}));
+
+export const mensagensRelations = relations(mensagens, ({ one }) => ({
+  canal: one(canaisComunicacao, {
+    fields: [mensagens.canal_id],
+    references: [canaisComunicacao.id]
+  }),
+  usuario: one(users, {
+    fields: [mensagens.usuario_id],
+    references: [users.id]
+  }),
+  respondendoA: one(mensagens, {
+    fields: [mensagens.respondendo_a],
+    references: [mensagens.id]
+  }),
+}));
+
 export const especieRelations = relations(especie, ({ one, many }) => ({
   grupoAcao: one(grupoAcao, {
     fields: [especie.grupo_acao_id],
@@ -443,10 +515,42 @@ export const insertAndamentoSchema = createInsertSchema(andamentoProcesso).omit(
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertAndamento = z.infer<typeof insertAndamentoSchema>;
+// Insert schemas para o sistema de comunicação interna
+export const insertCanalSchema = createInsertSchema(canaisComunicacao).omit({
+  id: true,
+  criado_em: true,
+  atualizado_em: true,
+  discord_channel_id: true,
+});
+
+export const insertCanalMembroSchema = createInsertSchema(canaisComunicacaoMembros).omit({
+  id: true,
+  adicionado_em: true,
+});
+
+export const insertMensagemSchema = createInsertSchema(mensagens).omit({
+  id: true,
+  enviada_em: true,
+  editada_em: true,
+  discord_message_id: true,
+  lida_por: true,
+  mentions: true,
+});
+
+// Tipos exportados
 export type User = typeof users.$inferSelect;
 export type ClientePF = typeof clientesPF.$inferSelect;
 export type ClientePJ = typeof clientesPJ.$inferSelect;
 export type ProcessoBase = typeof processos.$inferSelect;
+export type Canal = typeof canaisComunicacao.$inferSelect;
+export type CanalMembro = typeof canaisComunicacaoMembros.$inferSelect;
+export type Mensagem = typeof mensagens.$inferSelect;
+
+// Tipos de inserção
+export type InsertCanal = z.infer<typeof insertCanalSchema>;
+export type InsertCanalMembro = z.infer<typeof insertCanalMembroSchema>;
+export type InsertMensagem = z.infer<typeof insertMensagemSchema>;
+
 // Tipo Processo ampliado com propriedades dinâmicas para a UI
 export type Processo = ProcessoBase & {
   cliente_nome?: string;
