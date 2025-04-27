@@ -236,6 +236,15 @@ export function MobileSidebar() {
               </li>
               <li>
                 <SidebarLink 
+                  href="/dashboard-financeiro" 
+                  icon={<GitBranchPlus className="h-5 w-5" />} 
+                  active={location === "/dashboard-financeiro"}
+                >
+                  Dashboard Financeiro
+                </SidebarLink>
+              </li>
+              <li>
+                <SidebarLink 
                   href="/assistente-ia" 
                   icon={<MessageCircle className="h-5 w-5" />} 
                   active={location === "/assistente-ia"}
@@ -436,6 +445,15 @@ export function Sidebar() {
                   active={location === "/relatorios-financeiros"}
                 >
                   Análise Financeira
+                </SidebarLink>
+              </li>
+              <li>
+                <SidebarLink 
+                  href="/dashboard-financeiro" 
+                  icon={<GitBranchPlus className="h-5 w-5" />} 
+                  active={location === "/dashboard-financeiro"}
+                >
+                  Dashboard Financeiro
                 </SidebarLink>
               </li>
               <li>
