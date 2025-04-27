@@ -338,7 +338,7 @@ export default function DashboardFinanceiroPage() {
               </div>
             </div>
           ) : (
-            <FinancialDashboard />
+            <NewFinancialDashboard />
           )}
         </div>
         
