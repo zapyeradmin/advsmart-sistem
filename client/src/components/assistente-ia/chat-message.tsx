@@ -8,8 +8,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
-// Modelo atualizado para assistente de alto desempenho
-const MODEL_INFO = "virtuoso-large (2025)";
+// Modelo atual do assistente
+const MODEL_INFO = "virtuoso-small (2025)";
 
 export interface ChatMessageProps {
   role: "user" | "assistant";

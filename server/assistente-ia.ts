@@ -11,7 +11,7 @@ declare module 'express-session' {
 
 // Configuração para a API Arcee
 const ARCEE_API_URL = 'https://conductor.arcee.ai/v1/chat/completions';
-const ARCEE_MODEL = 'virtuoso-large';  // Atualizado para modelo mais poderoso
+const ARCEE_MODEL = 'virtuoso-large';  // Utilizando modelo avançado
 
 // Mensagem de saudação inicial do Novus Jus IA
 const WELCOME_MESSAGE = "Olá! Sou Novus Jus IA, o seu Assistente Jurídico Virtual, atualizado com conhecimentos jurídicos até abril de 2025. Estou aqui para auxiliá-lo com informações e orientações jurídicas nas mais diversas áreas do Direito brasileiro. Como posso te ajudar hoje? Para um atendimento personalizado, poderia me informar seu nome?";
