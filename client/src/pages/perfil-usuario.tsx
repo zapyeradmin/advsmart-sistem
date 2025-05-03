@@ -41,7 +41,7 @@ import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { useQuery } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { NotificacoesPanel } from "@/components/notificacoes-panel";
+import { NotificacoesPanel } from "../components/notificacoes-panel";
 
 // Esquema de validação para atualização de perfil
 const perfilFormSchema = z.object({
