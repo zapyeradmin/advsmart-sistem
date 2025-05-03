@@ -62,7 +62,8 @@ export function NotificacoesPanel({ minimal = false }: NotificacoesPanelProps) {
   });
   
   // Extrai as notificações da resposta da API de forma segura
-  const notificacoes = notificacoesResponse?.rows || [];
+  const notificacoes = notificacoesResponse?.rows || 
+                       (Array.isArray(notificacoesResponse) ? notificacoesResponse : []);
 
   // Formatadores e utilidades
   const formatarDataRelativa = (data: string) => {

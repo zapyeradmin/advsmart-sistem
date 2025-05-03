@@ -1,10 +1,10 @@
 import React, { Suspense } from "react";
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider } from "@/hooks/use-auth";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { NotificationProvider } from "@/hooks/use-notifications";
 import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/auth-page";
@@ -81,13 +81,19 @@ function Router() {
       <ProtectedRoute path="/comunicacao" component={ComunicacaoInternaPage} />
       <ProtectedRoute path="/comunicacao/:id" component={ComunicacaoInternaPage} />
       <ProtectedRoute path="/notificacoes" component={NotificacoesPageWrapper} />
-      <ProtectedRoute 
+      <Route 
         path="/perfil" 
-        component={() => (
-          <Suspense fallback={<div className="flex justify-center items-center h-screen">Carregando...</div>}>
-            <PerfilUsuarioPage />
-          </Suspense>
-        )} 
+        component={() => {
+          const { user } = useAuth();
+          if (!user) {
+            return <Redirect to="/auth" />;
+          }
+          return (
+            <Suspense fallback={<div className="flex justify-center items-center h-screen">Carregando...</div>}>
+              <PerfilUsuarioPage />
+            </Suspense>
+          );
+        }} 
       />
       <Route component={NotFound} />
     </Switch>

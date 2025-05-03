@@ -116,9 +116,28 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         console.log('Dados recebidos da API:', responseData);
         
         // Garantir que a carga seja um array
-        const notificacoes = Array.isArray(responseData) 
-          ? responseData 
-          : (responseData.rows || []);
+        let notificacoes = [];
+        
+        if (Array.isArray(responseData)) {
+          notificacoes = responseData;
+        } else if (responseData && typeof responseData === 'object') {
+          // Verifica se temos .rows (formato PostgreSQL)
+          if (responseData.rows && Array.isArray(responseData.rows)) {
+            notificacoes = responseData.rows;
+          } else if (Object.keys(responseData).length > 0) {
+            // Se não tem .rows, mas tem outros campos, tenta extrair notificações
+            try {
+              // Em último caso, tente valores do objeto
+              const possibleArrays = Object.values(responseData).filter(val => Array.isArray(val));
+              if (possibleArrays.length > 0) {
+                // Usa o primeiro array encontrado
+                notificacoes = possibleArrays[0];
+              }
+            } catch (e) {
+              console.error("Erro ao processar dados de notificações:", e);
+            }
+          }
+        }
           
         dispatch({ type: 'FETCH_NOTIFICATIONS', payload: notificacoes });
         return notificacoes;
