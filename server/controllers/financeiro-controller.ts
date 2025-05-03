@@ -6,6 +6,7 @@ import { Request, Response } from "express";
 import { db } from "../db";
 import { pagamentos, processos, especie, users } from "@shared/schema";
 import { eq, sql, desc, and, gte, lte, count, sum, avg } from "drizzle-orm";
+import { criarNotificacaoEvento } from './notificacoes-controller';
 
 /**
  * Obtém a distribuição financeira por espécie de processo

@@ -8,6 +8,49 @@ import {
 } from '@shared/schema';
 
 /**
+ * Utilitário para criar notificações por evento do sistema
+ * @param titulo Título da notificação
+ * @param mensagem Mensagem da notificação
+ * @param tipo Tipo da notificação (tarefa, processo, financeiro, etc.)
+ * @param prioridade Prioridade da notificação (baixa, media, alta, urgente)
+ * @param usuarioId ID do usuário ou null para todos
+ * @param contexto Contexto da notificação (opcional)
+ * @param link Link associado à notificação (opcional)
+ * @returns Promise com a notificação criada
+ */
+export async function criarNotificacaoEvento(
+  titulo: string,
+  mensagem: string,
+  tipo: string,
+  prioridade: string,
+  usuarioId: number | null = null,
+  contexto: any = null,
+  link: string | null = null
+): Promise<any> {
+  try {
+    const contextString = contexto ? JSON.stringify(contexto) : null;
+    
+    const [notificacao] = await db.insert(notificacoes)
+      .values({
+        titulo,
+        mensagem,
+        tipo,
+        prioridade,
+        usuario_id: usuarioId,
+        contexto: contextString,
+        link,
+        data_criacao: new Date()
+      })
+      .returning();
+      
+    return notificacao;
+  } catch (error) {
+    console.error('Erro ao criar notificação de evento:', error);
+    return null;
+  }
+}
+
+/**
  * Controlador para o sistema de notificações
  */
 export class NotificacoesController {
