@@ -29,7 +29,7 @@ export default function Layout({ children }: LayoutProps) {
   return (
     <div className="flex flex-col min-h-screen lg:flex-row">
       <SidebarWithNotifications />
-      <main className="flex-1 overflow-y-auto pb-10 pt-2 lg:pt-0 w-full h-full">
+      <main className="flex-1 overflow-y-auto pb-10 pt-2 lg:pt-0 w-full h-full md:ml-64 lg:ml-72">
         {children}
       </main>
     </div>

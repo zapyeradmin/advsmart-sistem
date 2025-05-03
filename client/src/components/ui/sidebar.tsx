@@ -262,6 +262,16 @@ export function MobileSidebar() {
               
               <li>
                 <SidebarLink 
+                  href="/perfil" 
+                  icon={<UserCog className="h-5 w-5" />} 
+                  active={location === "/perfil"}
+                >
+                  Meu Perfil
+                </SidebarLink>
+              </li>
+              
+              <li>
+                <SidebarLink 
                   href="/configuracoes" 
                   icon={<Settings className="h-5 w-5" />} 
                   active={location === "/configuracoes"}
@@ -322,7 +332,7 @@ export function Sidebar() {
     <>
       <MobileSidebar />
       
-      <aside className="hidden md:flex md:w-64 lg:w-72 flex-col bg-secondary shadow-xl z-10 h-screen">
+      <aside className="hidden md:flex md:w-64 lg:w-72 flex-col bg-secondary shadow-xl z-10 h-screen fixed left-0 top-0">
         <div className="flex justify-center p-4 border-b border-background/30">
           <img 
             src="/advsmart-logo-new.png" 
@@ -459,6 +469,16 @@ export function Sidebar() {
                 <h3 className="text-xs uppercase font-semibold text-muted-foreground tracking-wider">
                   Configurações
                 </h3>
+              </li>
+              
+              <li>
+                <SidebarLink 
+                  href="/perfil" 
+                  icon={<UserCog className="h-5 w-5" />} 
+                  active={location === "/perfil"}
+                >
+                  Meu Perfil
+                </SidebarLink>
               </li>
               
               <li>
