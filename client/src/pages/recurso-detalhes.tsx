@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRoute, Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
-import Layout from "../components/layout";
+// Layout já é aplicado pelo ProtectedRoute
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -107,19 +107,16 @@ export default function RecursoDetalhes() {
 
   if (isLoading) {
     return (
-      <Layout>
         <div className="h-full w-full px-6 py-6">
           <div className="flex justify-center items-center min-h-[50vh]">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
           </div>
         </div>
-      </Layout>
     );
   }
 
   if (error || !recurso) {
     return (
-      <Layout>
         <div className="h-full w-full px-6 py-6">
           <Card>
             <CardHeader>
@@ -140,12 +137,10 @@ export default function RecursoDetalhes() {
             </CardFooter>
           </Card>
         </div>
-      </Layout>
     );
   }
 
   return (
-    <Layout>
       <div className="h-full w-full px-6 py-6">
         <div className="mb-6">
           <Button variant="ghost" className="p-0 mb-4" asChild>
@@ -253,6 +248,5 @@ export default function RecursoDetalhes() {
           </div>
         </div>
       </div>
-    </Layout>
   );
 }

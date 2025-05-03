@@ -419,6 +419,5 @@ export default function PerfilUsuarioPage() {
           </TabsContent>
         </Tabs>
       </div>
-    </Layout>
   );
 }
