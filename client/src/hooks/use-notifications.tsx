@@ -2,6 +2,7 @@ import { createContext, useContext, useReducer, useEffect, ReactNode } from 'rea
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/use-auth';
 
 // Definição dos tipos
 export interface Notification {
@@ -101,10 +102,12 @@ const NotificationsContext = createContext<NotificationsContextType | undefined>
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(notificationsReducer, initialState);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   // Query para buscar as notificações
   const { isLoading } = useQuery<Notification[]>({
     queryKey: ['/api/notificacoes'],
+    enabled: !!user, // Só executa a query se o usuário estiver autenticado
     queryFn: async () => {
       try {
         const response = await fetch('/api/notificacoes');

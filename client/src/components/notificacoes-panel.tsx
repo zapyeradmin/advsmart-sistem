@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -52,6 +53,7 @@ interface NotificacoesPanelProps {
 
 export function NotificacoesPanel({ minimal = false }: NotificacoesPanelProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [selectedTab, setSelectedTab] = useState("todas");
   const [selectedTipo, setSelectedTipo] = useState("todos");
   const [selectedPrioridade, setSelectedPrioridade] = useState("todas");
@@ -59,6 +61,7 @@ export function NotificacoesPanel({ minimal = false }: NotificacoesPanelProps) {
   const { data: notificacoesResponse, isLoading, error } = useQuery({
     queryKey: ["/api/notificacoes"],
     refetchInterval: 30000, // Atualiza a cada 30 segundos
+    enabled: !!user, // Só executa a query se o usuário estiver autenticado
   });
   
   // Extrai as notificações da resposta da API de forma segura
@@ -276,6 +279,19 @@ export function NotificacoesPanel({ minimal = false }: NotificacoesPanelProps) {
     </div>
   );
 
+  // Se o usuário não estiver autenticado, exibe uma mensagem
+  if (!user) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[200px] p-4 text-center">
+        <Bell className="h-10 w-10 text-muted-foreground mb-2" />
+        <h3 className="text-lg font-medium">Faça login para ver suas notificações</h3>
+        <p className="text-sm text-muted-foreground">
+          É necessário estar autenticado para acessar as notificações.
+        </p>
+      </div>
+    );
+  }
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[200px]">
@@ -304,6 +320,24 @@ export function NotificacoesPanel({ minimal = false }: NotificacoesPanelProps) {
 
   // Para o modo mínimo, mostrar apenas as 3 notificações mais recentes
   if (minimal) {
+    // Se o usuário não estiver autenticado no modo minimal, exibir versão simplificada
+    if (!user) {
+      return (
+        <div className="w-full max-w-md">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="font-medium flex items-center gap-2">
+              <Bell className="h-4 w-4" /> Notificações recentes
+            </h3>
+          </div>
+          <div className="border rounded-md overflow-hidden">
+            <div className="p-4 text-center text-muted-foreground text-sm">
+              Faça login para ver suas notificações.
+            </div>
+          </div>
+        </div>
+      );
+    }
+    
     const notificacoesRecentes = notificacoes.slice(0, 3) || [];
     
     return (
