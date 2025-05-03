@@ -44,7 +44,8 @@ import {
   CheckCircle2,
   MoreVertical,
   Check,
-  X
+  X,
+  Search
 } from 'lucide-react';
 import { Sidebar } from '@/components/ui/sidebar';
 import { 
@@ -72,9 +73,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import {
-  Switch
-} from "@/components/ui/switch";
+import { Switch } from "@/components/ui/switch";
 import { format } from 'date-fns';
 
 // Esquema do formulário de criação de usuário
@@ -146,6 +145,114 @@ const resetPasswordSchema = z.object({
 });
 
 type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;
+
+// Interface para props do componente de item de usuário
+interface UsuarioListItemProps {
+  usuario: User;
+  onEdit: (usuario: User) => void;
+  onResetPassword: (usuario: User) => void;
+  onManagePermissions: (usuario: User) => void;
+  onToggleActivation: (usuario: User) => void;
+  onDelete: (usuario: User) => void;
+  getPapelDescricao: (papel: string) => string;
+}
+
+// Componente que renderiza um item de usuário na lista
+function UsuarioListItem({ 
+  usuario, 
+  onEdit, 
+  onResetPassword, 
+  onManagePermissions, 
+  onToggleActivation, 
+  onDelete,
+  getPapelDescricao
+}: UsuarioListItemProps) {
+  return (
+    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 hover:bg-muted/50 transition-colors">
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 rounded-full bg-accent/20 flex items-center justify-center text-accent">
+          <span className="text-lg font-semibold">
+            {usuario.nome_completo.charAt(0)}
+          </span>
+        </div>
+        <div>
+          <p className="font-medium">{usuario.nome_completo}</p>
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span>@{usuario.username}</span>
+            <span>•</span>
+            <span>{usuario.email}</span>
+          </div>
+        </div>
+      </div>
+      
+      <div className="flex items-center gap-4 self-end md:self-auto">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border">
+            {getPapelDescricao(usuario.papel)}
+          </span>
+          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+            usuario.ativo 
+              ? 'bg-green-100 text-green-700' 
+              : 'bg-red-100 text-red-700'
+          }`}>
+            {usuario.ativo ? 'Ativo' : 'Inativo'}
+          </span>
+        </div>
+        
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon">
+              <MoreVertical className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>Opções</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => onEdit(usuario)}>
+              <Edit className="h-4 w-4 mr-2" />
+              Editar Usuário
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onResetPassword(usuario)}>
+              <Key className="h-4 w-4 mr-2" />
+              Redefinir Senha
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onManagePermissions(usuario)}>
+              <ShieldCheck className="h-4 w-4 mr-2" />
+              Permissões de Acesso
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            {usuario.ativo ? (
+              <DropdownMenuItem 
+                onClick={() => onToggleActivation(usuario)}
+                className="text-amber-600"
+              >
+                <Ban className="h-4 w-4 mr-2" />
+                Desativar Usuário
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem 
+                onClick={() => onToggleActivation(usuario)}
+                className="text-green-600"
+              >
+                <CheckCircle2 className="h-4 w-4 mr-2" />
+                Ativar Usuário
+              </DropdownMenuItem>
+            )}
+            {usuario.id !== 1 && (
+              <DropdownMenuItem 
+                onClick={() => onDelete(usuario)}
+                className="text-red-600"
+              >
+                <Trash className="h-4 w-4 mr-2" />
+                Excluir Usuário
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </div>
+  );
+}
 
 export default function UsuariosPage() {
   const { toast } = useToast();
@@ -418,7 +525,7 @@ export default function UsuariosPage() {
     },
   });
   
-  // Função para abrir o diálogo de edição
+  // Manipuladores de eventos
   const handleEditUser = (usuario: User) => {
     setSelectedUser(usuario);
     editForm.reset({
@@ -429,21 +536,19 @@ export default function UsuariosPage() {
     setEditDialogOpen(true);
   };
   
-  // Função para abrir o diálogo de redefinição de senha
   const handleResetPassword = (usuario: User) => {
     setSelectedUser(usuario);
     passwordForm.reset();
     setPasswordDialogOpen(true);
   };
   
-  // Função para abrir o diálogo de permissões
   const handleManagePermissions = (usuario: User) => {
     setSelectedUser(usuario);
     setPermissoesDialogOpen(true);
   };
   
-  // Função para alternar status de ativação
   const handleToggleActivation = (usuario: User) => {
+    setSelectedUser(usuario);
     if (usuario.ativo) {
       deactivateUserMutation.mutate(usuario.id);
     } else {
@@ -451,41 +556,30 @@ export default function UsuariosPage() {
     }
   };
   
-  // Função para confirmar exclusão
   const handleDeleteUser = (usuario: User) => {
     setSelectedUser(usuario);
     setDeleteDialogOpen(true);
   };
   
-  // Função para alternar permissão
-  const handleTogglePermissao = (recurso: string, permitido: boolean) => {
-    if (selectedUser) {
-      setPermissaoMutation.mutate({
-        usuarioId: selectedUser.id,
-        recurso,
-        permitido
-      });
-    }
-  };
-
-  // Função de submissão do formulário de criação
+  // Funções de envio de formulário
   function onSubmit(data: UserFormValues) {
     createUserMutation.mutate(data);
   }
   
-  // Função de submissão do formulário de edição
   function onSubmitEdit(data: EditUserFormValues) {
     if (selectedUser) {
-      editUserMutation.mutate({ ...data, id: selectedUser.id });
+      editUserMutation.mutate({
+        ...data,
+        id: selectedUser.id
+      });
     }
   }
   
-  // Função de submissão do formulário de redefinição de senha
   function onSubmitPasswordReset(data: ResetPasswordFormValues) {
     if (selectedUser) {
-      resetPasswordMutation.mutate({ 
-        id: selectedUser.id, 
-        novaSenha: data.novaSenha 
+      resetPasswordMutation.mutate({
+        id: selectedUser.id,
+        novaSenha: data.novaSenha
       });
     }
   }
@@ -493,425 +587,477 @@ export default function UsuariosPage() {
   // Verificar se uma permissão está ativa
   function isPermissaoAtiva(recursoId: string): boolean {
     if (!permissoes) return false;
+    
     const permissao = permissoes.find(p => p.recurso === recursoId);
     return permissao ? permissao.permitido : false;
   }
   
-  // Mapear papel para descrição mais amigável
+  // Obter descrição do papel do usuário
   function getPapelDescricao(papel: string): string {
     switch (papel) {
-      case 'administrador': return 'Administrador';
-      case 'advogado': return 'Advogado';
-      case 'assistente': return 'Assistente';
-      case 'estagiario': return 'Estagiário';
-      case 'usuario': return 'Usuário Regular';
-      default: return papel;
+      case 'administrador':
+        return 'Administrador';
+      case 'advogado':
+        return 'Advogado';
+      case 'assistente':
+        return 'Assistente';
+      case 'estagiario':
+        return 'Estagiário';
+      case 'usuario':
+        return 'Usuário';
+      default:
+        return papel;
     }
   }
   
   return (
-    <div className="flex">
+    <div className="flex h-screen overflow-hidden">
       <Sidebar />
-      <div className="flex-1 p-6">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold">Gerenciamento de Usuários</h1>
-          <Dialog open={formOpen} onOpenChange={setFormOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <UserPlus className="mr-2 h-4 w-4" />
-                Novo Usuário
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[525px]">
-              <DialogHeader>
-                <DialogTitle>Criar Novo Usuário</DialogTitle>
-                <DialogDescription>
-                  Preencha os dados abaixo para criar um novo usuário no sistema.
-                </DialogDescription>
-              </DialogHeader>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="username"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Nome de Usuário</FormLabel>
-                        <FormControl>
-                          <Input placeholder="joao.silva" {...field} />
-                        </FormControl>
-                        <FormDescription>
-                          Nome para login no sistema (sem espaços)
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="nome_completo"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Nome Completo</FormLabel>
-                        <FormControl>
-                          <Input placeholder="João Silva" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email</FormLabel>
-                        <FormControl>
-                          <Input placeholder="joao.silva@exemplo.com" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="papel"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Papel</FormLabel>
-                        <Select 
-                          onValueChange={field.onChange} 
-                          defaultValue={field.value}
+      <main className="flex-1 overflow-y-auto pt-0 md:pt-0 pb-10 px-4 md:px-6">
+        {/* Header */}
+        <header className="sticky top-0 z-20 backdrop-blur-md bg-background/95 pt-16 md:pt-6 pb-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl md:text-3xl font-sans font-bold flex items-center gap-2">
+                <UserCog className="h-7 w-7 text-accent" />
+                Gerenciamento de Usuários
+              </h1>
+              <p className="text-muted-foreground">Administre todas as contas de usuários do sistema</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Dialog open={formOpen} onOpenChange={setFormOpen}>
+                <DialogTrigger asChild>
+                  <Button className="flex items-center gap-2">
+                    <UserPlus className="h-4 w-4" />
+                    Novo Usuário
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-[525px]">
+                  <DialogHeader>
+                    <DialogTitle>Criar Novo Usuário</DialogTitle>
+                    <DialogDescription>
+                      Preencha os dados abaixo para criar um novo usuário no sistema.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                      <FormField
+                        control={form.control}
+                        name="username"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Nome de Usuário</FormLabel>
+                            <FormControl>
+                              <Input placeholder="joao.silva" {...field} />
+                            </FormControl>
+                            <FormDescription>
+                              Nome para login no sistema (sem espaços)
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="nome_completo"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Nome Completo</FormLabel>
+                            <FormControl>
+                              <Input placeholder="João Silva" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="email"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Email</FormLabel>
+                            <FormControl>
+                              <Input placeholder="joao.silva@exemplo.com" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="papel"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Papel</FormLabel>
+                            <Select 
+                              onValueChange={field.onChange} 
+                              defaultValue={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Selecione um papel" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="administrador">Administrador</SelectItem>
+                                <SelectItem value="advogado">Advogado</SelectItem>
+                                <SelectItem value="assistente">Assistente</SelectItem>
+                                <SelectItem value="estagiario">Estagiário</SelectItem>
+                                <SelectItem value="usuario">Usuário Regular</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormDescription>
+                              O papel determina as permissões do usuário no sistema
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="password"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Senha</FormLabel>
+                            <FormControl>
+                              <Input type="password" {...field} />
+                            </FormControl>
+                            <FormDescription>
+                              Mínimo de 6 caracteres
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={form.control}
+                        name="confirmarSenha"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Confirmar Senha</FormLabel>
+                            <FormControl>
+                              <Input type="password" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <DialogFooter>
+                        <Button 
+                          type="submit" 
+                          disabled={createUserMutation.isPending}
                         >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Selecione um papel" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="administrador">Administrador</SelectItem>
-                            <SelectItem value="advogado">Advogado</SelectItem>
-                            <SelectItem value="assistente">Assistente</SelectItem>
-                            <SelectItem value="estagiario">Estagiário</SelectItem>
-                            <SelectItem value="usuario">Usuário Regular</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormDescription>
-                          O papel determina as permissões do usuário no sistema
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Senha</FormLabel>
-                        <FormControl>
-                          <Input type="password" {...field} />
-                        </FormControl>
-                        <FormDescription>
-                          Mínimo de 6 caracteres
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={form.control}
-                    name="confirmarSenha"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Confirmar Senha</FormLabel>
-                        <FormControl>
-                          <Input type="password" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <DialogFooter>
-                    <Button 
-                      type="submit" 
-                      disabled={createUserMutation.isPending}
-                    >
-                      {createUserMutation.isPending && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
-                      Criar Usuário
-                    </Button>
-                  </DialogFooter>
-                </form>
-              </Form>
-            </DialogContent>
-          </Dialog>
-          
-          {/* Diálogo de Edição de Usuário */}
-          <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-            <DialogContent className="sm:max-w-[525px]">
-              <DialogHeader>
-                <DialogTitle>Editar Usuário</DialogTitle>
-                <DialogDescription>
-                  Faça as alterações necessárias nos dados do usuário.
-                </DialogDescription>
-              </DialogHeader>
-              <Form {...editForm}>
-                <form onSubmit={editForm.handleSubmit(onSubmitEdit)} className="space-y-4">
-                  <FormField
-                    control={editForm.control}
-                    name="nome_completo"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Nome Completo</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={editForm.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email</FormLabel>
-                        <FormControl>
-                          <Input {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={editForm.control}
-                    name="papel"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Papel</FormLabel>
-                        <Select 
-                          onValueChange={field.onChange} 
-                          defaultValue={field.value}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="administrador">Administrador</SelectItem>
-                            <SelectItem value="advogado">Advogado</SelectItem>
-                            <SelectItem value="assistente">Assistente</SelectItem>
-                            <SelectItem value="estagiario">Estagiário</SelectItem>
-                            <SelectItem value="usuario">Usuário Regular</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormDescription>
-                          O papel determina as permissões do usuário no sistema
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <DialogFooter>
-                    <Button 
-                      type="button" 
-                      variant="outline" 
-                      onClick={() => setEditDialogOpen(false)}
-                    >
-                      Cancelar
-                    </Button>
-                    <Button 
-                      type="submit" 
-                      disabled={editUserMutation.isPending}
-                    >
-                      {editUserMutation.isPending && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
-                      Salvar Alterações
-                    </Button>
-                  </DialogFooter>
-                </form>
-              </Form>
-            </DialogContent>
-          </Dialog>
-          
-          {/* Diálogo de Redefinição de Senha */}
-          <Dialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen}>
-            <DialogContent className="sm:max-w-[525px]">
-              <DialogHeader>
-                <DialogTitle>Redefinir Senha</DialogTitle>
-                <DialogDescription>
-                  Defina uma nova senha para o usuário {selectedUser?.nome_completo}.
-                </DialogDescription>
-              </DialogHeader>
-              <Form {...passwordForm}>
-                <form onSubmit={passwordForm.handleSubmit(onSubmitPasswordReset)} className="space-y-4">
-                  <FormField
-                    control={passwordForm.control}
-                    name="novaSenha"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Nova Senha</FormLabel>
-                        <FormControl>
-                          <Input type="password" {...field} />
-                        </FormControl>
-                        <FormDescription>
-                          Mínimo de 6 caracteres
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <FormField
-                    control={passwordForm.control}
-                    name="confirmarNovaSenha"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Confirmar Nova Senha</FormLabel>
-                        <FormControl>
-                          <Input type="password" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  
-                  <DialogFooter>
-                    <Button 
-                      type="button" 
-                      variant="outline" 
-                      onClick={() => setPasswordDialogOpen(false)}
-                    >
-                      Cancelar
-                    </Button>
-                    <Button 
-                      type="submit" 
-                      disabled={resetPasswordMutation.isPending}
-                    >
-                      {resetPasswordMutation.isPending && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
-                      Redefinir Senha
-                    </Button>
-                  </DialogFooter>
-                </form>
-              </Form>
-            </DialogContent>
-          </Dialog>
-          
-          {/* Diálogo de Gerenciamento de Permissões */}
-          <Dialog open={permissoesDialogOpen} onOpenChange={setPermissoesDialogOpen}>
-            <DialogContent className="sm:max-w-[525px] max-h-[80vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>Permissões de Acesso</DialogTitle>
-                <DialogDescription>
-                  Gerencie as permissões de acesso para {selectedUser?.nome_completo}.
-                </DialogDescription>
-              </DialogHeader>
+                          {createUserMutation.isPending && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          Criar Usuário
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  </Form>
+                </DialogContent>
+              </Dialog>
               
-              {isLoadingPermissoes ? (
-                <div className="flex justify-center py-4">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
-              ) : (
-                <div className="space-y-4 py-4">
-                  <div className="text-sm font-medium mb-4">Selecione as funcionalidades que este usuário pode acessar:</div>
+              {/* Diálogo de Edição de Usuário */}
+              <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+                <DialogContent className="sm:max-w-[525px]">
+                  <DialogHeader>
+                    <DialogTitle>Editar Usuário</DialogTitle>
+                    <DialogDescription>
+                      Faça as alterações necessárias nos dados do usuário.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <Form {...editForm}>
+                    <form onSubmit={editForm.handleSubmit(onSubmitEdit)} className="space-y-4">
+                      <FormField
+                        control={editForm.control}
+                        name="nome_completo"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Nome Completo</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={editForm.control}
+                        name="email"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Email</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={editForm.control}
+                        name="papel"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Papel</FormLabel>
+                            <Select 
+                              onValueChange={field.onChange} 
+                              defaultValue={field.value}
+                            >
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value="administrador">Administrador</SelectItem>
+                                <SelectItem value="advogado">Advogado</SelectItem>
+                                <SelectItem value="assistente">Assistente</SelectItem>
+                                <SelectItem value="estagiario">Estagiário</SelectItem>
+                                <SelectItem value="usuario">Usuário Regular</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormDescription>
+                              O papel determina as permissões do usuário no sistema
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <DialogFooter>
+                        <Button 
+                          type="button" 
+                          variant="outline" 
+                          onClick={() => setEditDialogOpen(false)}
+                        >
+                          Cancelar
+                        </Button>
+                        <Button 
+                          type="submit" 
+                          disabled={editUserMutation.isPending}
+                        >
+                          {editUserMutation.isPending && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          Salvar Alterações
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  </Form>
+                </DialogContent>
+              </Dialog>
+              
+              {/* Diálogo de Redefinição de Senha */}
+              <Dialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen}>
+                <DialogContent className="sm:max-w-[525px]">
+                  <DialogHeader>
+                    <DialogTitle>Redefinir Senha</DialogTitle>
+                    <DialogDescription>
+                      Defina uma nova senha para o usuário {selectedUser?.nome_completo}.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <Form {...passwordForm}>
+                    <form onSubmit={passwordForm.handleSubmit(onSubmitPasswordReset)} className="space-y-4">
+                      <FormField
+                        control={passwordForm.control}
+                        name="novaSenha"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Nova Senha</FormLabel>
+                            <FormControl>
+                              <Input type="password" {...field} />
+                            </FormControl>
+                            <FormDescription>
+                              Mínimo de 6 caracteres
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <FormField
+                        control={passwordForm.control}
+                        name="confirmarNovaSenha"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Confirmar Nova Senha</FormLabel>
+                            <FormControl>
+                              <Input type="password" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      
+                      <DialogFooter>
+                        <Button 
+                          type="button" 
+                          variant="outline" 
+                          onClick={() => setPasswordDialogOpen(false)}
+                        >
+                          Cancelar
+                        </Button>
+                        <Button 
+                          type="submit" 
+                          disabled={resetPasswordMutation.isPending}
+                        >
+                          {resetPasswordMutation.isPending && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          Redefinir Senha
+                        </Button>
+                      </DialogFooter>
+                    </form>
+                  </Form>
+                </DialogContent>
+              </Dialog>
+              
+              {/* Diálogo de Gerenciamento de Permissões */}
+              <Dialog open={permissoesDialogOpen} onOpenChange={setPermissoesDialogOpen}>
+                <DialogContent className="sm:max-w-[600px]">
+                  <DialogHeader>
+                    <DialogTitle>Permissões de Acesso</DialogTitle>
+                    <DialogDescription>
+                      Configure as permissões de acesso do usuário {selectedUser?.nome_completo}.
+                    </DialogDescription>
+                  </DialogHeader>
                   
-                  <div className="border rounded-md p-4 mb-4 bg-muted/20">
-                    <h4 className="text-sm font-medium mb-2">Status atual das permissões:</h4>
-                    <div className="text-xs">
-                      {permissoes && permissoes.length > 0 ? (
-                        <ul className="list-disc list-inside space-y-1">
-                          {permissoes.map((p, index) => (
-                            <li key={`${p.recurso}-${index}`} className={p.permitido ? "text-green-600" : "text-red-600"}>
-                              {recursos.find(r => r.id === p.recurso)?.nome || p.recurso} - {p.permitido ? "Permitido" : "Negado"}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p>Nenhuma permissão configurada. As permissões padrão serão aplicadas.</p>
-                      )}
+                  {isLoadingPermissoes ? (
+                    <div className="flex justify-center items-center py-8">
+                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
                     </div>
-                  </div>
-                  
-                  <div className="grid gap-4">
-                    {recursos.map(recurso => (
-                      <div key={recurso.id} className="flex items-center justify-between py-2 px-3 border rounded-lg hover:bg-muted/30 transition-colors">
-                        <div className="font-medium">{recurso.nome}</div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs text-muted-foreground">
-                            {isPermissaoAtiva(recurso.id) ? "Permitido" : "Negado"}
-                          </span>
-                          <Switch
-                            checked={isPermissaoAtiva(recurso.id)}
-                            onCheckedChange={(checked) => handleTogglePermissao(recurso.id, checked)}
-                            disabled={setPermissaoMutation.isPending}
-                          />
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="space-y-2">
+                        <h4 className="text-sm font-medium mb-2">Status atual das permissões:</h4>
+                        <div className="text-xs">
+                          {permissoes && permissoes.length > 0 ? (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              {recursos.map(recurso => (
+                                <div key={recurso.id} className="flex items-center justify-between space-x-2 p-2 rounded-md border">
+                                  <span>{recurso.nome}</span>
+                                  <Switch
+                                    checked={isPermissaoAtiva(recurso.id)}
+                                    onCheckedChange={(checked) => {
+                                      if (selectedUser) {
+                                        setPermissaoMutation.mutate({
+                                          usuarioId: selectedUser.id,
+                                          recurso: recurso.id,
+                                          permitido: checked
+                                        });
+                                      }
+                                    }}
+                                    disabled={setPermissaoMutation.isPending || selectedUser?.id === 1}
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="text-sm text-muted-foreground text-center p-4">
+                              Nenhuma permissão configurada para este usuário.
+                            </div>
+                          )}
                         </div>
                       </div>
-                    ))}
-                  </div>
-                  
-                  {setPermissaoMutation.isPending && (
-                    <div className="flex items-center justify-center py-2 text-sm">
-                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                      Salvando alterações...
+                      
+                      {selectedUser?.id === 1 && (
+                        <div className="bg-amber-50 text-amber-800 p-3 rounded-md text-sm">
+                          <p className="font-medium">Nota:</p>
+                          <p>O usuário administrador principal tem acesso completo ao sistema e suas permissões não podem ser alteradas.</p>
+                        </div>
+                      )}
+                      
+                      <DialogFooter>
+                        <Button 
+                          type="button" 
+                          onClick={() => setPermissoesDialogOpen(false)}
+                        >
+                          Fechar
+                        </Button>
+                      </DialogFooter>
                     </div>
                   )}
-                </div>
-              )}
+                </DialogContent>
+              </Dialog>
               
-              <DialogFooter>
-                <Button 
-                  onClick={() => setPermissoesDialogOpen(false)}
-                >
-                  Fechar
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-          
-          {/* Diálogo de Confirmação de Exclusão */}
-          <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Tem certeza?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Esta ação não pode ser desfeita. Isso excluirá permanentemente a conta do usuário 
-                  <strong> {selectedUser?.nome_completo}</strong> e removerá seus dados do sistema.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => selectedUser && deleteUserMutation.mutate(selectedUser.id)}
-                  className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
-                >
-                  {deleteUserMutation.isPending ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Trash className="mr-2 h-4 w-4" />
-                  )}
-                  Excluir
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+              {/* Diálogo de Confirmação de Exclusão */}
+              <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Tem certeza que deseja excluir o usuário <span className="font-medium">{selectedUser?.nome_completo}</span>?
+                      Esta ação não pode ser desfeita.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={() => {
+                        if (selectedUser) {
+                          deleteUserMutation.mutate(selectedUser.id);
+                        }
+                      }}
+                      disabled={deleteUserMutation.isPending}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      {deleteUserMutation.isPending && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
+                      Excluir Usuário
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </div>
+        </header>
+
+        {/* Filtro e busca */}
+        <div className="mt-6 mb-4 flex flex-col md:flex-row gap-4">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input 
+              type="text" 
+              placeholder="Buscar usuários..." 
+              className="pl-10"
+            />
+          </div>
+          <Select>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Todos os papéis" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos os papéis</SelectItem>
+              <SelectItem value="administrador">Administrador</SelectItem>
+              <SelectItem value="advogado">Advogado</SelectItem>
+              <SelectItem value="assistente">Assistente</SelectItem>
+              <SelectItem value="estagiario">Estagiário</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue placeholder="Todos os status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos os status</SelectItem>
+              <SelectItem value="ativo">Ativos</SelectItem>
+              <SelectItem value="inativo">Inativos</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-        
+
+        {/* Lista de usuários */}
         {isLoading ? (
           <div className="flex justify-center items-center h-64">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -921,110 +1067,40 @@ export default function UsuariosPage() {
             Erro ao carregar usuários. Por favor, tente novamente.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {usuarios?.map((usuario) => (
-              <Card key={usuario.id} className="overflow-hidden">
-                <CardHeader className="bg-primary/5 pb-2">
-                  <div className="flex justify-between items-center">
-                    <CardTitle className="text-lg">{usuario.nome_completo}</CardTitle>
-                    <div className="flex items-center gap-2">
-                      <div className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/20 text-primary">
-                        {getPapelDescricao(usuario.papel)}
-                      </div>
-                      <div 
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                          usuario.ativo 
-                            ? 'bg-green-100 text-green-700' 
-                            : 'bg-red-100 text-red-700'
-                        }`}
-                      >
-                        {usuario.ativo ? 'Ativo' : 'Inativo'}
-                      </div>
-                    </div>
+          <Card className="overflow-hidden">
+            <CardHeader className="py-4">
+              <div className="flex justify-between items-center">
+                <CardTitle className="text-lg font-sans">Lista de Usuários</CardTitle>
+                <div className="text-sm text-muted-foreground">
+                  Mostrando {usuarios?.length || 0} usuário(s)
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="grid grid-cols-1 divide-y divide-background">
+                {!usuarios || usuarios.length === 0 ? (
+                  <div className="p-8 text-center">
+                    <p className="text-muted-foreground">Nenhum usuário cadastrado ainda.</p>
                   </div>
-                  <CardDescription>@{usuario.username}</CardDescription>
-                </CardHeader>
-                <CardContent className="pt-4">
-                  <div className="space-y-2">
-                    <div className="flex items-center text-sm">
-                      <UserCog className="mr-2 h-4 w-4 text-muted-foreground" />
-                      <span className="text-muted-foreground">ID: {usuario.id}</span>
-                    </div>
-                    <div className="flex items-center text-sm">
-                      <User className="mr-2 h-4 w-4 text-muted-foreground" />
-                      <span>{usuario.email}</span>
-                    </div>
-                    {usuario.ultima_atualizacao && (
-                      <div className="flex items-center text-sm text-muted-foreground">
-                        <span>Última atualização: {
-                          new Date(usuario.ultima_atualizacao).toLocaleString('pt-BR', {
-                            day: '2-digit',
-                            month: '2-digit',
-                            year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          })
-                        }</span>
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-                <CardFooter className="border-t bg-muted/20 py-2 flex justify-between">
-                  <div className="text-xs text-muted-foreground">
-                    {usuario.id === 1 && "Usuário Administrador Principal"}
-                  </div>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon">
-                        <MoreVertical className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Opções</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={() => handleEditUser(usuario)}>
-                        <Edit className="h-4 w-4 mr-2" />
-                        Editar Usuário
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleResetPassword(usuario)}>
-                        <Key className="h-4 w-4 mr-2" />
-                        Redefinir Senha
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleManagePermissions(usuario)}>
-                        <ShieldCheck className="h-4 w-4 mr-2" />
-                        Permissões de Acesso
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      {usuario.ativo ? (
-                        <DropdownMenuItem 
-                          onClick={() => handleToggleActivation(usuario)}
-                          disabled={usuario.id === 1}
-                        >
-                          <Ban className="h-4 w-4 mr-2" />
-                          Desativar Usuário
-                        </DropdownMenuItem>
-                      ) : (
-                        <DropdownMenuItem onClick={() => handleToggleActivation(usuario)}>
-                          <CheckCircle2 className="h-4 w-4 mr-2" />
-                          Ativar Usuário
-                        </DropdownMenuItem>
-                      )}
-                      <DropdownMenuItem 
-                        onClick={() => handleDeleteUser(usuario)}
-                        disabled={usuario.id === 1}
-                        className="text-red-600 focus:text-red-600"
-                      >
-                        <Trash className="h-4 w-4 mr-2" />
-                        Excluir Usuário
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
+                ) : (
+                  usuarios.map((usuario) => (
+                    <UsuarioListItem 
+                      key={usuario.id}
+                      usuario={usuario}
+                      onEdit={handleEditUser}
+                      onResetPassword={handleResetPassword}
+                      onManagePermissions={handleManagePermissions}
+                      onToggleActivation={handleToggleActivation}
+                      onDelete={handleDeleteUser}
+                      getPapelDescricao={getPapelDescricao}
+                    />
+                  ))
+                )}
+              </div>
+            </CardContent>
+          </Card>
         )}
-      </div>
+      </main>
     </div>
   );
 }
