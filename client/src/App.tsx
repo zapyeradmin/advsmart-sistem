@@ -35,8 +35,11 @@ import { SidebarProvider } from "@/hooks/use-sidebar";
 import RelatoriosFinanceirosPage from "./pages/relatorios-financeiros";
 import DashboardFinanceiroPage from "./pages/dashboard-financeiro";
 
-// Componente lazy para a página de notificações
-const LazyNotificacoes = NotificacoesPage;
+// Componente para a página de notificações
+const NotificacoesPageWrapper = () => {
+  console.log("Renderizando a página de notificações");
+  return <NotificacoesPage />;
+};
 
 function Router() {
   return (
@@ -70,7 +73,7 @@ function Router() {
       <ProtectedRoute path="/recursos-legais/:id" component={RecursoDetalhesPage} />
       <ProtectedRoute path="/comunicacao" component={ComunicacaoInternaPage} />
       <ProtectedRoute path="/comunicacao/:id" component={ComunicacaoInternaPage} />
-      <ProtectedRoute path="/notificacoes" component={LazyNotificacoes} />
+      <ProtectedRoute path="/notificacoes" component={NotificacoesPageWrapper} />
 
       <Route component={NotFound} />
     </Switch>
