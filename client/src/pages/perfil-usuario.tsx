@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import Layout from "@/components/layout";
+// Layout já é aplicado pelo ProtectedRoute
 import {
   Tabs,
   TabsContent,
@@ -170,7 +170,6 @@ export default function PerfilUsuarioPage() {
   if (!user) return null;
 
   return (
-    <Layout>
       <div className="container mx-auto py-6">
         <div className="flex flex-col md:flex-row justify-between items-start mb-6">
           <div>

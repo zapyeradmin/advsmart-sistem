@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Loader2, Search, Book, FileText, Gavel, BookOpen, Star, Filter, PlusCircle, History, TrendingUp } from "lucide-react";
-import Layout from "../components/layout";
+// Layout já é aplicado pelo ProtectedRoute
 import { Link, useRoute } from "wouter";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -144,7 +144,6 @@ export default function RecursosLegais() {
   };
 
   return (
-    <Layout>
       <div className="h-[calc(100vh-70px)] w-full py-3 px-6 overflow-hidden">
         <div className="flex justify-between items-center mb-3">
           <h1 className="text-xl font-bold flex items-center">
@@ -564,6 +563,5 @@ export default function RecursosLegais() {
           </div>
         </div>
       </div>
-    </Layout>
   );
 }
