@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
+import { useNotifications } from "@/hooks/use-notifications";
+import { NotificationCounter, NotificationDot } from "./notification-bubble";
 import { Button } from "./button";
 import { ScrollArea } from "./scroll-area";
 import { Sheet, SheetContent, SheetTrigger } from "./sheet";
@@ -59,6 +61,7 @@ export function SidebarWithNotifications() {
   const [location] = useLocation();
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const { user, logoutMutation } = useAuth();
+  const { state } = useNotifications();
   
   if (!user) return null;  
  
@@ -76,6 +79,16 @@ export function SidebarWithNotifications() {
         </div>
         
         <div className="flex items-center gap-2">
+          <Link href="/notificacoes">
+            <Button 
+              variant="ghost" 
+              size="icon"
+              className="relative"
+            >
+              <Bell className="h-5 w-5" />
+              <NotificationCounter />
+            </Button>
+          </Link>
           <Button 
             variant="ghost" 
             size="icon"
@@ -247,7 +260,12 @@ export function SidebarWithNotifications() {
                 <li>
                   <SidebarLink 
                     href="/notificacoes" 
-                    icon={<Bell className="h-5 w-5" />} 
+                    icon={
+                      <div className="relative">
+                        <Bell className="h-5 w-5" />
+                        <NotificationDot className="-top-1 -right-1" />
+                      </div>
+                    } 
                     active={location === "/notificacoes"}
                     onClick={() => setShowMobileMenu(false)}
                   >
@@ -324,6 +342,7 @@ export function SidebarWithNotifications() {
             <Link href="/notificacoes">
               <Button variant="ghost" size="icon" className="relative">
                 <Bell className="h-5 w-5 text-muted-foreground" />
+                <NotificationCounter />
               </Button>
             </Link>
           </div>
@@ -458,7 +477,12 @@ export function SidebarWithNotifications() {
                 <li>
                   <SidebarLink 
                     href="/notificacoes" 
-                    icon={<Bell className="h-5 w-5" />} 
+                    icon={
+                      <div className="relative">
+                        <Bell className="h-5 w-5" />
+                        <NotificationDot className="-top-1 -right-1" />
+                      </div>
+                    } 
                     active={location === "/notificacoes"}
                   >
                     Central de Notificações
