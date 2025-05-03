@@ -366,29 +366,84 @@ export class AssistenteIAController {
       // Identificar área do direito da mensagem atual
       const areaDireito = await this.identificarAreaDireito(mensagemAtual);
       
-      // Obter conversas relevantes
-      let conversas = [];
-      
+      // 1. Buscar conversas com feedback positivo na mesma área do direito (prioridade máxima)
+      let conversasPositivas = [];
       if (areaDireito) {
-        // Buscar conversas da mesma área do direito
-        conversas = await storage.getConversasIAByAreaDireito(areaDireito, 3, 0);
-      } else {
-        // Buscar conversas gerais
-        conversas = await storage.getConversasIA(3, 0);
+        const result = await storage.execute(sql`
+          SELECT * FROM conversas_ia 
+          WHERE area_direito = ${areaDireito} AND feedback = 1
+          ORDER BY timestamp DESC
+          LIMIT 3
+        `);
+        conversasPositivas = result.rows;
       }
       
-      if (conversas.length === 0) {
+      // 2. Obter conversas recentes relevantes para a área do direito
+      let conversasRelevantes = [];
+      if (areaDireito) {
+        // Buscar conversas da mesma área do direito
+        conversasRelevantes = await storage.getConversasIAByAreaDireito(areaDireito, 5, 0);
+      } else {
+        // Buscar conversas gerais recentes
+        conversasRelevantes = await storage.getConversasIA(5, 0);
+      }
+      
+      // 3. Buscar conversas relacionadas por palavras-chave (similaridade semântica)
+      const tags = this.extrairTags(mensagemAtual);
+      let conversasSimilares = [];
+      if (tags.length > 0) {
+        // Buscar conversas que contenham pelo menos uma tag similar
+        const tagParams = tags.join('|');
+        const result = await storage.execute(sql`
+          SELECT * FROM conversas_ia 
+          WHERE tags && array[${tagParams}]::text[]
+          ORDER BY timestamp DESC
+          LIMIT 3
+        `);
+        conversasSimilares = result.rows;
+      }
+      
+      // Mesclar todas as conversas, remover duplicações e limitar à quantidade
+      const todasConversas = [
+        ...conversasPositivas,
+        ...conversasRelevantes,
+        ...conversasSimilares
+      ];
+      
+      // Remover duplicações pelo ID
+      const idsProcessados = new Set<number>();
+      const conversasUnicas = todasConversas.filter(c => {
+        if (idsProcessados.has(c.id)) return false;
+        idsProcessados.add(c.id);
+        return true;
+      }).slice(0, 8); // Limitar ao máximo de 8 exemplos
+      
+      if (conversasUnicas.length === 0) {
         return "";
       }
       
       // Formatar histórico para incluir no prompt
-      let historico = "\n\n## EXEMPLOS DE CONSULTAS ANTERIORES RELEVANTES\n\n";
+      let historico = "\n\n## APRENDIZADO DE CONSULTAS ANTERIORES\n\n";
+      historico += "Use estas consultas anteriores como referência para aprender e melhorar suas respostas. Aprenda com estes exemplos de interação:\n\n";
       
-      conversas.forEach((conversa, index) => {
-        historico += `### Exemplo ${index + 1}\n`;
-        historico += `**Pergunta:** ${conversa.pergunta}\n\n`;
-        historico += `**Resposta:** ${conversa.resposta}\n\n`;
+      conversasUnicas.forEach((conversa, index) => {
+        const feedbackIndicator = conversa.feedback === 1 ? " ✓ (resposta bem avaliada)" : "";
+        historico += `### Interação ${index + 1}${feedbackIndicator}\n`;
+        historico += `**Consulta do usuário:** ${conversa.pergunta}\n\n`;
+        historico += `**Sua resposta:** ${conversa.resposta}\n\n`;
+        
+        if (conversa.area_direito) {
+          historico += `**Área de direito identificada:** ${conversa.area_direito}\n\n`;
+        }
       });
+      
+      // Adicionar seção de aprendizado contínuo
+      historico += "\n## INSTRUÇÕES DE APRENDIZADO CONTÍNUO\n\n";
+      historico += "1. Analise os padrões nas consultas anteriores para entender melhor o contexto jurídico brasileiro\n";
+      historico += "2. Observe como as respostas bem avaliadas são estruturadas e imite esse estilo\n";
+      historico += "3. Aprimore seu conhecimento em áreas de direito específicas baseado nas consultas frequentes\n";
+      historico += "4. Adapte seu tom e nível de detalhe ao tipo de consulta recebida\n";
+      historico += "5. Evolua continuamente ajustando suas respostas com base no feedback\n\n";
       
       return historico;
     } catch (error) {
