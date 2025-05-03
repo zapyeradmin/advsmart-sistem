@@ -1,0 +1,28 @@
+The above error occurred in the <DialogTrigger> component:
+
+    at https://ff77a762-b864-4167-b2b9-f2381250536e-00-m1ftr3qutl5d.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-4437ISGM.js?v=26c700df:87:13
+    at div
+    at div
+    at SidebarWithNotifications (https://ff77a762-b864-4167-b2b9-f2381250536e-00-m1ftr3qutl5d.spock.replit.dev/src/components/ui/sidebar-clean.tsx:90:22)
+    at div
+    at Layout (https://ff77a762-b864-4167-b2b9-f2381250536e-00-m1ftr3qutl5d.spock.replit.dev/src/components/layout.tsx:22:34)
+    at PerfilUsuarioPage (https://ff77a762-b864-4167-b2b9-f2381250536e-00-m1ftr3qutl5d.spock.replit.dev/src/pages/perfil-usuario.tsx?t=1746258312854:88:20)
+    at Suspense
+    at component
+    at Route (https://ff77a762-b864-4167-b2b9-f2381250536e-00-m1ftr3qutl5d.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=26c700df:323:16)
+    at ProtectedRoute (https://ff77a762-b864-4167-b2b9-f2381250536e-00-m1ftr3qutl5d.spock.replit.dev/src/lib/protected-route.tsx:22:3)
+    at Switch (https://ff77a762-b864-4167-b2b9-f2381250536e-00-m1ftr3qutl5d.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/wouter.js?v=26c700df:379:17)
+    at Router
+    at Provider (https://ff77a762-b864-4167-b2b9-f2381250536e-00-m1ftr3qutl5d.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-OXZDJRWN.js?v=26c700df:38:15)
+    at TooltipProvider (https://ff77a762-b864-4167-b2b9-f2381250536e-00-m1ftr3qutl5d.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-tooltip.js?v=26c700df:65:5)
+    at SidebarProvider (https://ff77a762-b864-4167-b2b9-f2381250536e-00-m1ftr3qutl5d.spock.replit.dev/src/hooks/use-sidebar.tsx:20:35)
+    at NotificationProvider (https://ff77a762-b864-4167-b2b9-f2381250536e-00-m1ftr3qutl5d.spock.replit.dev/src/hooks/use-notifications.tsx:71:40)
+    at AuthProvider (https://ff77a762-b864-4167-b2b9-f2381250536e-00-m1ftr3qutl5d.spock.replit.dev/src/hooks/use-auth.tsx:26:32)
+    at V (https://ff77a762-b864-4167-b2b9-f2381250536e-00-m1ftr3qutl5d.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/next-themes.js?v=26c700df:44:25)
+    at J (https://ff77a762-b864-4167-b2b9-f2381250536e-00-m1ftr3qutl5d.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/next-themes.js?v=26c700df:42:18)
+    at QueryClientProvider (https://ff77a762-b864-4167-b2b9-f2381250536e-00-m1ftr3qutl5d.spock.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@tanstack_react-query.js?v=26c700df:2805:3)
+    at App
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+`DialogTrigger` must be used within `Dialog`

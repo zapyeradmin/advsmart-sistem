@@ -71,11 +71,13 @@ export function SidebarWithNotifications() {
       {/* Mobile menu */}
       <div className="lg:hidden fixed top-0 left-0 right-0 h-14 flex items-center justify-between px-4 bg-card z-30 border-b">
         <div className="flex items-center">
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" onClick={() => setShowMobileMenu(true)}>
-              <Menu className="h-5 w-5" />
-            </Button>
-          </SheetTrigger>
+          <Sheet open={showMobileMenu} onOpenChange={setShowMobileMenu}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon">
+                <Menu className="h-5 w-5" />
+              </Button>
+            </SheetTrigger>
+          </Sheet>
           <div className="ml-3 font-bold">ADVSMART IA</div>
         </div>
         
