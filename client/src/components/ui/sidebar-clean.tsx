@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
-import { useNotifications } from "@/hooks/use-notifications";
-import { NotificationCounter, NotificationDot } from "./notification-bubble";
+// Notificações removidas
 import { Button } from "./button";
 import { ScrollArea } from "./scroll-area";
 import { Sheet, SheetContent, SheetTrigger } from "./sheet";
@@ -62,7 +61,6 @@ export function SidebarWithNotifications() {
   const [location] = useLocation();
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const { user, logoutMutation } = useAuth();
-  const { state } = useNotifications();
   
   if (!user) return null;  
  

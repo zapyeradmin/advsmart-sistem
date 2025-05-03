@@ -5,7 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
-import { NotificationProvider } from "@/hooks/use-notifications";
+// Notificações removidas
 import NotFound from "@/pages/not-found";
 import AuthPage from "@/pages/auth-page";
 import Dashboard from "@/pages/dashboard";
@@ -27,7 +27,7 @@ import RecursosLegaisPage from "@/pages/recursos-legais";
 import RecursoDetalhesPage from "@/pages/recurso-detalhes";
 import RecursoFormPage from "@/pages/recurso-form";
 import ComunicacaoInternaPage from "@/pages/comunicacao-interna";
-import NotificacoesPage from "@/pages/notificacoes";
+// import NotificacoesPage from "@/pages/notificacoes"; // Removido
 
 import { ProtectedRoute } from "./lib/protected-route";
 import { ThemeProvider } from "next-themes";
@@ -42,11 +42,7 @@ const PerfilUsuarioPage = React.lazy(() => {
   return import("./pages/perfil-usuario");
 });
 
-// Componente para a página de notificações
-const NotificacoesPageWrapper = () => {
-  console.log("Renderizando a página de notificações");
-  return <NotificacoesPage />;
-};
+// Notificações foram removidas
 
 function Router() {
   return (
@@ -80,7 +76,7 @@ function Router() {
       <ProtectedRoute path="/recursos-legais/:id" component={RecursoDetalhesPage} />
       <ProtectedRoute path="/comunicacao" component={ComunicacaoInternaPage} />
       <ProtectedRoute path="/comunicacao/:id" component={ComunicacaoInternaPage} />
-      <ProtectedRoute path="/notificacoes" component={NotificacoesPageWrapper} />
+      {/* Rota de notificações removida */}
       <ProtectedRoute 
         path="/perfil" 
         component={() => (
@@ -99,14 +95,12 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
         <AuthProvider>
-          <NotificationProvider>
             <SidebarProvider>
               <TooltipProvider>
                 <Toaster />
                 <Router />
               </TooltipProvider>
             </SidebarProvider>
-          </NotificationProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
