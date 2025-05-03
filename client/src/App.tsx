@@ -26,7 +26,7 @@ import RecursosLegaisPage from "@/pages/recursos-legais";
 import RecursoDetalhesPage from "@/pages/recurso-detalhes";
 import RecursoFormPage from "@/pages/recurso-form";
 import ComunicacaoInternaPage from "@/pages/comunicacao-interna";
-
+import NotificacoesPage from "@/pages/notificacoes";
 
 import { ProtectedRoute } from "./lib/protected-route";
 import { ThemeProvider } from "next-themes";
@@ -34,6 +34,9 @@ import { SidebarProvider } from "@/hooks/use-sidebar";
 
 import RelatoriosFinanceirosPage from "./pages/relatorios-financeiros";
 import DashboardFinanceiroPage from "./pages/dashboard-financeiro";
+
+// Componente lazy para a página de notificações
+const LazyNotificacoes = NotificacoesPage;
 
 function Router() {
   return (
@@ -67,6 +70,7 @@ function Router() {
       <ProtectedRoute path="/recursos-legais/:id" component={RecursoDetalhesPage} />
       <ProtectedRoute path="/comunicacao" component={ComunicacaoInternaPage} />
       <ProtectedRoute path="/comunicacao/:id" component={ComunicacaoInternaPage} />
+      <ProtectedRoute path="/notificacoes" component={LazyNotificacoes} />
 
       <Route component={NotFound} />
     </Switch>

@@ -45,7 +45,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
-import { useNavigate } from "wouter";
+import { useLocation } from "wouter";
 import Layout from "@/components/layout";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -75,7 +75,7 @@ export default function NotificacoesPage() {
   const [selecionadas, setSelecionadas] = useState<number[]>([]);
   const [todasSelecionadas, setTodasSelecionadas] = useState(false);
   
-  const navigate = useNavigate();
+  const [_, navigate] = useLocation();
 
   // Buscar todas as notificações
   const { data: notificacoes, isLoading, isError, refetch } = useQuery<Notificacao[]>({
