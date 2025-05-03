@@ -6,6 +6,10 @@ import { Session, SessionData } from 'express-session';
 declare module 'express-session' {
   interface SessionData {
     firstMessage?: boolean;
+    conversationHistory?: {
+      mensagens: { role: "user" | "assistant", content: string }[];
+      ultimaInteracao: Date;
+    };
   }
 }
 
@@ -367,16 +371,7 @@ export class AssistenteIAController {
       const areaDireito = await this.identificarAreaDireito(mensagemAtual);
       
       // 1. Buscar conversas com feedback positivo na mesma área do direito (prioridade máxima)
-      let conversasPositivas = [];
-      if (areaDireito) {
-        const result = await storage.execute(sql`
-          SELECT * FROM conversas_ia 
-          WHERE area_direito = ${areaDireito} AND feedback = 1
-          ORDER BY timestamp DESC
-          LIMIT 3
-        `);
-        conversasPositivas = result.rows;
-      }
+      const conversasPositivas = await storage.getConversasIAByFeedbackPositivo(areaDireito, 3);
       
       // 2. Obter conversas recentes relevantes para a área do direito
       let conversasRelevantes = [];
@@ -393,14 +388,9 @@ export class AssistenteIAController {
       let conversasSimilares = [];
       if (tags.length > 0) {
         // Buscar conversas que contenham pelo menos uma tag similar
-        const tagParams = tags.join('|');
-        const result = await storage.execute(sql`
-          SELECT * FROM conversas_ia 
-          WHERE tags && array[${tagParams}]::text[]
-          ORDER BY timestamp DESC
-          LIMIT 3
-        `);
-        conversasSimilares = result.rows;
+        // Consultar conversas com tags similares diretamente
+        const consultasComTags = await storage.getConversasIAByTags(tags, 3);
+        conversasSimilares = consultasComTags;
       }
       
       // Mesclar todas as conversas, remover duplicações e limitar à quantidade
@@ -469,6 +459,12 @@ export class AssistenteIAController {
     const isFirstMessage = req.session && req.session.firstMessage === undefined;
     if (isFirstMessage && req.session) {
       req.session.firstMessage = false;
+      
+      // Inicializar histórico de conversas na sessão
+      req.session.conversationHistory = {
+        mensagens: [],
+        ultimaInteracao: new Date()
+      };
     }
 
     try {
@@ -483,26 +479,41 @@ export class AssistenteIAController {
       // Se não for a primeira mensagem, buscar histórico relevante
       let promptFinal = SYSTEM_PROMPT;
       
+      // Adicionar histórico de aprendizado baseado em conversas anteriores
       if (!isFirstMessage) {
         const historicoRelevante = await AssistenteIAController.obterHistoricoRelevante(message);
         if (historicoRelevante) {
           promptFinal += historicoRelevante;
         }
       }
+      
+      // Extrair histórico de conversação da sessão atual 
+      // (para manter o contexto da conversa atual do usuário)
+      const mensagensContexto: { role: "user" | "assistant", content: string }[] = [];
+      
+      if (req.session?.conversationHistory?.mensagens) {
+        // Limitar a 5 trocas recentes para não sobrecarregar o contexto
+        const historicoDaSessao = req.session.conversationHistory.mensagens.slice(-10);
+        mensagensContexto.push(...historicoDaSessao);
+      }
+      
+      // Compilar as mensagens para envio à API
+      const mensagens = [
+        {
+          role: "system" as const,
+          content: promptFinal
+        },
+        ...mensagensContexto,
+        {
+          role: "user" as const,
+          content: message
+        }
+      ];
 
       // Preparar os dados para a requisição à API Arcee
       const requestData = {
         model: ARCEE_MODEL,
-        messages: [
-          {
-            role: "system",
-            content: promptFinal
-          },
-          {
-            role: "user",
-            content: message
-          }
-        ],
+        messages: mensagens,
         temperature: 0.1,  // Reduzido para aumentar a precisão
         max_tokens: 2000   // Aumentado para permitir respostas mais completas
       };
@@ -540,6 +551,20 @@ export class AssistenteIAController {
           tags
         );
         
+        // Atualizar histórico de conversação na sessão
+        if (req.session?.conversationHistory) {
+          req.session.conversationHistory.mensagens.push(
+            { role: "user", content: message },
+            { role: "assistant", content: assistantMessage }
+          );
+          req.session.conversationHistory.ultimaInteracao = new Date();
+          
+          // Limitar o tamanho do histórico para evitar sobrecarga
+          if (req.session.conversationHistory.mensagens.length > 20) {
+            req.session.conversationHistory.mensagens = req.session.conversationHistory.mensagens.slice(-20);
+          }
+        }
+        
         // Logar informações sobre a conversa salva
         console.log(`Conversa salva: ID: ${conversaSalva.id}, Usuário: ${usuarioId || 'Anônimo'}, Área: ${areaDireito || 'Não identificada'}, Tags: ${tags.join(', ') || 'Nenhuma'}`);
         
@@ -549,6 +574,14 @@ export class AssistenteIAController {
           conversaId: conversaSalva.id 
         });
         return;
+      }
+
+      // Para primeira mensagem, adicionar ao histórico da sessão
+      if (req.session?.conversationHistory) {
+        req.session.conversationHistory.mensagens.push(
+          { role: "user", content: message },
+          { role: "assistant", content: assistantMessage }
+        );
       }
 
       // Retornar apenas a resposta sem ID (para a primeira mensagem)

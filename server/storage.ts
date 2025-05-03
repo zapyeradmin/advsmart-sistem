@@ -1335,6 +1335,37 @@ export class DatabaseStorage implements IStorage {
       return [];
     }
   }
+  
+  async getConversasIAByTags(tags: string[], limit: number = 3): Promise<ConversaIA[]> {
+    try {
+      // Para cada tag, buscar conversas que contenham essa tag
+      let todasConversas: ConversaIA[] = [];
+      
+      for (const tag of tags) {
+        const conversas = await db
+          .select()
+          .from(conversasIA)
+          .where(sql`${conversasIA.tags} @> ARRAY[${tag}]::text[]`)
+          .orderBy(desc(conversasIA.timestamp))
+          .limit(limit);
+        
+        todasConversas = [...todasConversas, ...conversas];
+      }
+      
+      // Remover duplicações pelo ID
+      const idsProcessados = new Set<number>();
+      const conversasUnicas = todasConversas.filter(c => {
+        if (idsProcessados.has(c.id)) return false;
+        idsProcessados.add(c.id);
+        return true;
+      }).slice(0, limit);
+      
+      return conversasUnicas;
+    } catch (error) {
+      console.error("Erro ao buscar conversas do assistente IA por tags:", error);
+      return [];
+    }
+  }
 
   async registrarFeedbackConversa(conversaId: number, feedback: 1 | 0 | -1): Promise<boolean> {
     try {
