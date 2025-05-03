@@ -83,9 +83,9 @@ export function SidebarWithNotifications() {
             <Button 
               variant="ghost" 
               size="icon"
-              className="relative"
+              className="relative hover:bg-primary/20"
             >
-              <Bell className="h-5 w-5" />
+              <Bell className="h-5 w-5 text-primary" />
               <NotificationCounter />
             </Button>
           </Link>
@@ -262,14 +262,14 @@ export function SidebarWithNotifications() {
                     href="/notificacoes" 
                     icon={
                       <div className="relative">
-                        <Bell className="h-5 w-5" />
+                        <Bell className="h-5 w-5 text-primary" />
                         <NotificationDot className="-top-1 -right-1" />
                       </div>
                     } 
                     active={location === "/notificacoes"}
                     onClick={() => setShowMobileMenu(false)}
                   >
-                    Central de Notificações
+                    <span className="font-semibold text-primary">Central de Notificações</span>
                   </SidebarLink>
                 </li>
                 
@@ -340,8 +340,8 @@ export function SidebarWithNotifications() {
           <div className="flex items-center h-14 border-b px-4">
             <div className="flex-1 font-bold">ADVSMART IA</div>
             <Link href="/notificacoes">
-              <Button variant="ghost" size="icon" className="relative">
-                <Bell className="h-5 w-5 text-muted-foreground" />
+              <Button variant="ghost" size="icon" className="relative hover:bg-primary/20">
+                <Bell className="h-5 w-5 text-primary" />
                 <NotificationCounter />
               </Button>
             </Link>
@@ -479,13 +479,13 @@ export function SidebarWithNotifications() {
                     href="/notificacoes" 
                     icon={
                       <div className="relative">
-                        <Bell className="h-5 w-5" />
+                        <Bell className="h-5 w-5 text-primary" />
                         <NotificationDot className="-top-1 -right-1" />
                       </div>
                     } 
                     active={location === "/notificacoes"}
                   >
-                    Central de Notificações
+                    <span className="font-semibold text-primary">Central de Notificações</span>
                   </SidebarLink>
                 </li>
                 
