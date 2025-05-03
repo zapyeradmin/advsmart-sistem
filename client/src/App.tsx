@@ -81,19 +81,13 @@ function Router() {
       <ProtectedRoute path="/comunicacao" component={ComunicacaoInternaPage} />
       <ProtectedRoute path="/comunicacao/:id" component={ComunicacaoInternaPage} />
       <ProtectedRoute path="/notificacoes" component={NotificacoesPageWrapper} />
-      <Route 
+      <ProtectedRoute 
         path="/perfil" 
-        component={() => {
-          const { user } = useAuth();
-          if (!user) {
-            return <Redirect to="/auth" />;
-          }
-          return (
-            <Suspense fallback={<div className="flex justify-center items-center h-screen">Carregando...</div>}>
-              <PerfilUsuarioPage />
-            </Suspense>
-          );
-        }} 
+        component={() => (
+          <Suspense fallback={<div className="flex justify-center items-center h-screen">Carregando...</div>}>
+            <PerfilUsuarioPage />
+          </Suspense>
+        )}
       />
       <Route component={NotFound} />
     </Switch>
