@@ -4,7 +4,7 @@ import { WebSocketServer } from "ws";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
 import { ComunicacaoController } from "./controllers/comunicacao-controller";
-import { NotificacoesController } from "./controllers/notificacoes-controller";
+import { NotificacoesController, criarNotificacaoEvento } from "./controllers/notificacoes-controller";
 import { initializeDiscord } from "./discord";
 import { 
   clientesPF, clientesPJ, processos, andamentoProcesso, tipoAndamento,
@@ -1775,7 +1775,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Endpoint para buscar pagamentos próximos do vencimento (7 dias)
-  app.get("/api/pagamentos/proximos-vencimento", async (_req, res) => {
+  app.get("/api/pagamentos/proximos-vencimento", async (req, res) => {
     try {
       // Obter a data atual
       const hoje = new Date();
@@ -1825,6 +1825,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         cliente_nome: row.cliente_pf_nome || row.cliente_pj_nome || 'Cliente'
       }));
       
+      // Se o usuário estiver autenticado e tiver parâmetro 'notificar=true', criar notificações
+      // para pagamentos que vencem hoje
+      if (req.isAuthenticated() && req.query.notificar === 'true') {
+        const pagamentosHoje = resultado.filter(p => 
+          new Date(p.data_vencimento).toISOString().split('T')[0] === hojeStr
+        );
+        
+        for (const pagamento of pagamentosHoje) {
+          try {
+            const valorFormatado = new Intl.NumberFormat('pt-BR', { 
+              style: 'currency', 
+              currency: 'BRL' 
+            }).format(pagamento.valor_parcela);
+            
+            const dataFormatada = new Date(pagamento.data_vencimento).toLocaleDateString('pt-BR');
+            
+            await criarNotificacaoEvento(
+              "Pagamento vence hoje",
+              `Parcela ${pagamento.numero_parcela} do processo #${pagamento.processo_id} no valor de ${valorFormatado} vence hoje (${dataFormatada})`,
+              "financeiro",
+              "alta",
+              req.user?.id,
+              {
+                processo_id: pagamento.processo_id,
+                pagamento_id: pagamento.id,
+                valor: pagamento.valor_parcela,
+                data_vencimento: pagamento.data_vencimento
+              },
+              `/processos/${pagamento.processo_id}/pagamentos`
+            );
+          } catch (notificationError) {
+            console.error("Erro ao criar notificação de vencimento:", notificationError);
+            // Continuar mesmo se a notificação falhar
+          }
+        }
+      }
+      
       res.status(200).json(resultado);
     } catch (error) {
       console.error("Erro ao buscar pagamentos próximos do vencimento:", error);
@@ -1833,7 +1870,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Endpoint para buscar pagamentos vencidos ou com até 30 dias para vencer
-  app.get("/api/pagamentos/vencidos-ou-30dias", async (_req, res) => {
+  app.get("/api/pagamentos/vencidos-ou-30dias", async (req, res) => {
     try {
       // Obter a data atual
       const hoje = new Date();
@@ -1891,6 +1928,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
         cliente_nome: row.cliente_pf_nome || row.cliente_pj_nome || 'Cliente',
         status_vencimento: row.status_vencimento // 'vencida' ou 'a_vencer'
       }));
+      
+      // Se o usuário estiver autenticado e tiver parâmetro 'notificar=true', criar notificações
+      // para pagamentos vencidos
+      if (req.isAuthenticated() && req.query.notificar === 'true') {
+        const pagamentosVencidos = resultado.filter(p => p.status_vencimento === 'vencida');
+        
+        for (const pagamento of pagamentosVencidos) {
+          try {
+            const valorFormatado = new Intl.NumberFormat('pt-BR', { 
+              style: 'currency', 
+              currency: 'BRL' 
+            }).format(pagamento.valor_parcela);
+            
+            const dataFormatada = new Date(pagamento.data_vencimento).toLocaleDateString('pt-BR');
+            
+            const diasAtraso = Math.floor((hoje.getTime() - new Date(pagamento.data_vencimento).getTime()) / (1000 * 60 * 60 * 24));
+            
+            await criarNotificacaoEvento(
+              "Pagamento em atraso",
+              `A parcela ${pagamento.numero_parcela} do processo #${pagamento.processo_id} no valor de ${valorFormatado} está em atraso há ${diasAtraso} dias (venceu em ${dataFormatada})`,
+              "financeiro",
+              "urgente",
+              req.user?.id,
+              {
+                processo_id: pagamento.processo_id,
+                pagamento_id: pagamento.id,
+                valor: pagamento.valor_parcela,
+                data_vencimento: pagamento.data_vencimento,
+                dias_atraso: diasAtraso
+              },
+              `/processos/${pagamento.processo_id}/pagamentos`
+            );
+          } catch (notificationError) {
+            console.error("Erro ao criar notificação de pagamento em atraso:", notificationError);
+            // Continuar mesmo se a notificação falhar
+          }
+        }
+      }
       
       res.status(200).json(resultado);
     } catch (error) {
@@ -2026,6 +2101,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Não criamos mais um andamento automático para não misturar informações financeiras e jurídicas
       // Os pagamentos são registrados na tabela de pagamentos e refletidos na interface financeira
+      
+      // Buscar detalhes do processo e do pagamento
+      const pgmt = await db.select().from(pagamentos)
+        .where(
+          and(
+            eq(pagamentos.processo_id, processoId),
+            eq(pagamentos.numero_parcela, parseInt(parcelaNumero))
+          )
+        )
+        .limit(1);
+        
+      // Criar notificação do pagamento registrado
+      if (pgmt.length > 0) {
+        try {
+          const pagamento = pgmt[0];
+          const valorFormatado = new Intl.NumberFormat('pt-BR', { 
+            style: 'currency', 
+            currency: 'BRL' 
+          }).format(pagamento.valor_parcela);
+          
+          await criarNotificacaoEvento(
+            "Pagamento registrado",
+            `Um pagamento de ${valorFormatado} foi registrado para o processo #${processoId}`,
+            "financeiro",
+            "media",
+            req.user?.id || null,
+            {
+              processo_id: processoId,
+              pagamento_id: pagamento.id,
+              valor: pagamento.valor_parcela,
+              data: dataAtual
+            },
+            `/processos/${processoId}`
+          );
+        } catch (notificationError) {
+          console.error("Erro ao criar notificação de pagamento:", notificationError);
+          // Continuar mesmo se a notificação falhar
+        }
+      }
       
       res.status(200).json({ 
         success: true, 
