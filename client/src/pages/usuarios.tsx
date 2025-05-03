@@ -295,7 +295,9 @@ export default function UsuariosPage() {
       ? async () => {
           const res = await fetch(`/api/usuarios/${selectedUser.id}/permissoes`);
           if (res.status === 401) throw new Error('Não autorizado');
-          return res.json();
+          const data = await res.json();
+          console.log(`Permissões carregadas para ${selectedUser.nome_completo}:`, data);
+          return data;
         }
       : () => Promise.resolve([]),
     enabled: !!selectedUser && permissoesDialogOpen,
@@ -426,6 +428,7 @@ export default function UsuariosPage() {
   const setPermissaoMutation = useMutation({
     mutationFn: async (data: { usuarioId: number, recurso: string, permitido: boolean }) => {
       const { usuarioId, recurso, permitido } = data;
+      console.log(`Definindo permissão: usuarioId=${usuarioId}, recurso=${recurso}, permitido=${permitido}`);
       const res = await apiRequest('POST', `/api/usuarios/${usuarioId}/permissoes`, { recurso, permitido });
       if (!res.ok) {
         const error = await res.json();
@@ -434,6 +437,10 @@ export default function UsuariosPage() {
       return await res.json();
     },
     onSuccess: () => {
+      toast({
+        title: 'Permissão atualizada',
+        description: 'A permissão foi atualizada com sucesso.',
+      });
       refetchPermissoes();
     },
     onError: (error: Error) => {
@@ -952,6 +959,7 @@ export default function UsuariosPage() {
                                     checked={isPermissaoAtiva(recurso.id)}
                                     onCheckedChange={(checked) => {
                                       if (selectedUser) {
+                                        console.log(`Alterando permissão: ${recurso.id} para ${checked ? 'permitido' : 'não permitido'}`);
                                         setPermissaoMutation.mutate({
                                           usuarioId: selectedUser.id,
                                           recurso: recurso.id,
