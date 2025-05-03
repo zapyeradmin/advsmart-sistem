@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { Sidebar } from "@/components/ui/sidebar";
+import { SidebarWithNotifications } from "@/components/ui/sidebar-with-notifications";
 import { Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 
@@ -28,7 +28,7 @@ export default function Layout({ children }: LayoutProps) {
 
   return (
     <div className="flex flex-col min-h-screen lg:flex-row">
-      <Sidebar />
+      <SidebarWithNotifications />
       <main className="flex-1 overflow-y-auto pb-10 pt-2 lg:pt-0 w-full h-full">
         {children}
       </main>

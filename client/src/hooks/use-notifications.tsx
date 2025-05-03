@@ -1,348 +1,248 @@
-import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
-import { useAuth } from '@/hooks/use-auth';
-import { useLocation } from 'wouter';
-import { apiRequest } from '@/lib/queryClient';
+import { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { queryClient } from '@/lib/queryClient';
+import { useToast } from '@/hooks/use-toast';
 
-// Tipos de notificação
-export type NotificationType = 
-  | 'tarefa' 
-  | 'processo' 
-  | 'comunicacao' 
-  | 'financeiro' 
-  | 'documento' 
-  | 'sistema'
-  | 'recomendacao';
-
-// Níveis de prioridade
-export type PriorityLevel = 'baixa' | 'media' | 'alta' | 'urgente';
-
-// Interface de notificação
+// Definição dos tipos
 export interface Notification {
-  id: string;
+  id: number;
+  usuario_id: number;
+  tipo: string;
   titulo: string;
   mensagem: string;
-  tipo: NotificationType;
-  prioridade: PriorityLevel;
   lida: boolean;
-  link?: string;
-  data: Date;
-  contexto?: {
-    entidadeId?: number;
-    entidadeTipo?: string;
-    icone?: string;
-    acao?: string;
-  };
+  url?: string;
+  criado_em: string;
+  entidade_id?: number;
+  entidade_tipo?: string;
+  icone?: string;
 }
 
-// Interface de estado
-interface NotificationState {
+interface NotificationsState {
   notifications: Notification[];
   unreadCount: number;
-  visibleNotifications: Notification[];
-  contextNotifications: Notification[];
-  isPolling: boolean;
-  lastUpdated: Date | null;
+  isLoading: boolean;
+  selectedNotification: Notification | null;
 }
 
-// Tipos de ação
-type NotificationAction =
-  | { type: 'ADD_NOTIFICATION'; payload: Notification }
-  | { type: 'ADD_NOTIFICATIONS'; payload: Notification[] }
-  | { type: 'MARK_AS_READ'; payload: string }
-  | { type: 'MARK_ALL_AS_READ' }
-  | { type: 'REMOVE_NOTIFICATION'; payload: string }
-  | { type: 'UPDATE_CONTEXT_NOTIFICATIONS'; payload: Notification[] }
-  | { type: 'START_POLLING' }
-  | { type: 'STOP_POLLING' }
-  | { type: 'SET_LAST_UPDATED'; payload: Date };
+type NotificationsAction =
+  | { type: 'FETCH_NOTIFICATIONS'; payload: Notification[] }
+  | { type: 'SET_LOADING'; payload: boolean }
+  | { type: 'SELECT_NOTIFICATION'; payload: Notification }
+  | { type: 'MARK_READ'; payload: number }
+  | { type: 'MARK_ALL_READ' }
+  | { type: 'CLEAR_NOTIFICATIONS' };
 
-// Estado inicial
-const initialState: NotificationState = {
+interface NotificationsContextType {
+  state: NotificationsState;
+  markAsRead: (id: number) => void;
+  markAllAsRead: () => void;
+  clearNotifications: () => void;
+  selectNotification: (notification: Notification) => void;
+}
+
+const initialState: NotificationsState = {
   notifications: [],
   unreadCount: 0,
-  visibleNotifications: [],
-  contextNotifications: [],
-  isPolling: false,
-  lastUpdated: null,
+  isLoading: false,
+  selectedNotification: null,
 };
 
-// Reducer
-function notificationReducer(state: NotificationState, action: NotificationAction): NotificationState {
+// Reducer para gerenciar o estado das notificações
+function notificationsReducer(state: NotificationsState, action: NotificationsAction): NotificationsState {
   switch (action.type) {
-    case 'ADD_NOTIFICATION':
-      const newNotifications = [action.payload, ...state.notifications];
+    case 'FETCH_NOTIFICATIONS':
       return {
         ...state,
-        notifications: newNotifications,
-        unreadCount: newNotifications.filter(n => !n.lida).length,
-        visibleNotifications: newNotifications.slice(0, 5)
+        notifications: action.payload,
+        unreadCount: action.payload.filter(notification => !notification.lida).length,
       };
-    case 'ADD_NOTIFICATIONS':
-      // Mesclar novas notificações, evitando duplicadas
-      const mergedNotifications = [...action.payload, ...state.notifications]
-        .filter((notification, index, self) => 
-          index === self.findIndex(n => n.id === notification.id)
-        )
-        .sort((a, b) => new Date(b.data).getTime() - new Date(a.data).getTime());
-      
+    case 'SET_LOADING':
       return {
         ...state,
-        notifications: mergedNotifications,
-        unreadCount: mergedNotifications.filter(n => !n.lida).length,
-        visibleNotifications: mergedNotifications.slice(0, 5)
+        isLoading: action.payload,
       };
-    case 'MARK_AS_READ':
-      const updatedNotifications = state.notifications.map(notification =>
-        notification.id === action.payload
-          ? { ...notification, lida: true }
-          : notification
-      );
+    case 'SELECT_NOTIFICATION':
       return {
         ...state,
-        notifications: updatedNotifications,
-        unreadCount: updatedNotifications.filter(n => !n.lida).length,
-        visibleNotifications: updatedNotifications.slice(0, 5),
-        contextNotifications: state.contextNotifications.map(notification =>
-          notification.id === action.payload
-            ? { ...notification, lida: true }
+        selectedNotification: action.payload,
+      };
+    case 'MARK_READ':
+      return {
+        ...state,
+        notifications: state.notifications.map(notification => 
+          notification.id === action.payload 
+            ? { ...notification, lida: true } 
             : notification
-        )
+        ),
+        unreadCount: state.unreadCount - 1,
       };
-    case 'MARK_ALL_AS_READ':
-      const allReadNotifications = state.notifications.map(notification => ({
-        ...notification,
-        lida: true
-      }));
+    case 'MARK_ALL_READ':
       return {
         ...state,
-        notifications: allReadNotifications,
+        notifications: state.notifications.map(notification => ({ ...notification, lida: true })),
         unreadCount: 0,
-        visibleNotifications: allReadNotifications.slice(0, 5),
-        contextNotifications: state.contextNotifications.map(notification => ({
-          ...notification,
-          lida: true
-        }))
       };
-    case 'REMOVE_NOTIFICATION':
-      const filteredNotifications = state.notifications.filter(
-        notification => notification.id !== action.payload
-      );
+    case 'CLEAR_NOTIFICATIONS':
       return {
         ...state,
-        notifications: filteredNotifications,
-        unreadCount: filteredNotifications.filter(n => !n.lida).length,
-        visibleNotifications: filteredNotifications.slice(0, 5),
-        contextNotifications: state.contextNotifications.filter(
-          notification => notification.id !== action.payload
-        )
-      };
-    case 'UPDATE_CONTEXT_NOTIFICATIONS':
-      return {
-        ...state,
-        contextNotifications: action.payload
-      };
-    case 'START_POLLING':
-      return {
-        ...state,
-        isPolling: true
-      };
-    case 'STOP_POLLING':
-      return {
-        ...state,
-        isPolling: false
-      };
-    case 'SET_LAST_UPDATED':
-      return {
-        ...state,
-        lastUpdated: action.payload
+        notifications: [],
+        unreadCount: 0,
       };
     default:
       return state;
   }
 }
 
-// Criar contexto
-interface NotificationContextType {
-  state: NotificationState;
-  addNotification: (notification: Notification) => void;
-  markAsRead: (id: string) => void;
-  markAllAsRead: () => void;
-  removeNotification: (id: string) => void;
-  updateContextNotifications: (path: string, entityId?: number) => void;
-}
+// Criar o contexto para as notificações
+const NotificationsContext = createContext<NotificationsContextType | undefined>(undefined);
 
-const NotificationContext = createContext<NotificationContextType | undefined>(undefined);
+// Provider que disponibiliza o contexto de notificações
+export function NotificationProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(notificationsReducer, initialState);
+  const { toast } = useToast();
 
-// Provider
-interface NotificationProviderProps {
-  children: ReactNode;
-  pollingInterval?: number;
-}
-
-export function NotificationProvider({
-  children,
-  pollingInterval = 30000 // 30 segundos por padrão
-}: NotificationProviderProps) {
-  const [state, dispatch] = useReducer(notificationReducer, initialState);
-  const { user } = useAuth();
-  const [location] = useLocation();
-
-  // Função para adicionar uma notificação
-  const addNotification = (notification: Notification) => {
-    dispatch({ type: 'ADD_NOTIFICATION', payload: notification });
-  };
-
-  // Função para marcar como lida
-  const markAsRead = async (id: string) => {
-    dispatch({ type: 'MARK_AS_READ', payload: id });
-    
-    try {
-      // Chamada à API para atualizar no backend
-      await apiRequest('PUT', `/api/notificacoes/${id}/lida`);
-    } catch (error) {
-      console.error('Erro ao marcar notificação como lida:', error);
-    }
-  };
-
-  // Função para marcar todas como lidas
-  const markAllAsRead = async () => {
-    dispatch({ type: 'MARK_ALL_AS_READ' });
-    
-    try {
-      // Chamada à API para atualizar no backend
-      await apiRequest('PUT', '/api/notificacoes/marcar-todas-lidas');
-    } catch (error) {
-      console.error('Erro ao marcar todas notificações como lidas:', error);
-    }
-  };
-
-  // Função para remover uma notificação
-  const removeNotification = async (id: string) => {
-    dispatch({ type: 'REMOVE_NOTIFICATION', payload: id });
-    
-    try {
-      // Chamada à API para remover no backend
-      await apiRequest('DELETE', `/api/notificacoes/${id}`);
-    } catch (error) {
-      console.error('Erro ao remover notificação:', error);
-    }
-  };
-
-  // Função para atualizar notificações de contexto
-  const updateContextNotifications = (path: string, entityId?: number) => {
-    // Filtragem de notificações baseada no contexto atual
-    let contextualNotifications: Notification[] = [];
-    
-    if (path.startsWith('/processos') && entityId) {
-      // Mostrar notificações relacionadas a este processo específico
-      contextualNotifications = state.notifications.filter(
-        n => n.tipo === 'processo' && n.contexto?.entidadeId === entityId
-      );
-    } else if (path.startsWith('/processos')) {
-      // Mostrar notificações gerais de processos
-      contextualNotifications = state.notifications.filter(
-        n => n.tipo === 'processo'
-      ).slice(0, 3);
-    } else if (path.startsWith('/comunicacao-interna') && entityId) {
-      // Notificações de um canal específico
-      contextualNotifications = state.notifications.filter(
-        n => n.tipo === 'comunicacao' && n.contexto?.entidadeId === entityId
-      );
-    } else if (path.startsWith('/comunicacao-interna')) {
-      // Notificações gerais de comunicação
-      contextualNotifications = state.notifications.filter(
-        n => n.tipo === 'comunicacao'
-      ).slice(0, 3);
-    } else if (path === '/' || path === '/dashboard') {
-      // Dashboard financeiro - mostrar notificações financeiras
-      contextualNotifications = state.notifications.filter(
-        n => n.tipo === 'financeiro'
-      ).slice(0, 3);
-    } else if (path.startsWith('/documentos')) {
-      // Notificações relacionadas a documentos
-      contextualNotifications = state.notifications.filter(
-        n => n.tipo === 'documento'
-      ).slice(0, 3);
-    }
-    
-    dispatch({ 
-      type: 'UPDATE_CONTEXT_NOTIFICATIONS', 
-      payload: contextualNotifications 
-    });
-  };
-
-  // Efeito para buscar notificações quando o usuário estiver autenticado
-  useEffect(() => {
-    if (!user) return;
-    
-    const fetchNotifications = async () => {
+  // Query para buscar as notificações
+  const { isLoading } = useQuery<Notification[]>({
+    queryKey: ['/api/notificacoes'],
+    queryFn: async () => {
       try {
-        const response = await apiRequest('GET', '/api/notificacoes');
-        const notificacoes: Notification[] = await response.json();
-        
-        dispatch({ 
-          type: 'ADD_NOTIFICATIONS', 
-          payload: notificacoes 
-        });
-        
-        dispatch({ 
-          type: 'SET_LAST_UPDATED', 
-          payload: new Date() 
-        });
+        const response = await fetch('/api/notificacoes');
+        if (!response.ok) {
+          throw new Error('Falha ao buscar notificações');
+        }
+        const data = await response.json();
+        dispatch({ type: 'FETCH_NOTIFICATIONS', payload: data });
+        return data;
       } catch (error) {
         console.error('Erro ao buscar notificações:', error);
+        toast({
+          title: 'Erro',
+          description: 'Não foi possível carregar as notificações',
+          variant: 'destructive',
+        });
+        return [];
       }
-    };
-    
-    // Buscar notificações iniciais
-    fetchNotifications();
-    
-    // Configurar polling
-    dispatch({ type: 'START_POLLING' });
-    
-    const interval = setInterval(() => {
-      if (state.isPolling) {
-        fetchNotifications();
-      }
-    }, pollingInterval);
-    
-    // Limpar intervalo ao desmontar
-    return () => {
-      clearInterval(interval);
-      dispatch({ type: 'STOP_POLLING' });
-    };
-  }, [user, pollingInterval]);
+    },
+    refetchInterval: 30000, // Atualiza a cada 30 segundos
+  });
 
-  // Efeito para atualizar notificações de contexto ao mudar de página
+  // Mutation para marcar notificação como lida
+  const markAsReadMutation = useMutation({
+    mutationFn: (notificationId: number) => 
+      fetch(`/api/notificacoes/${notificationId}/marcar-lida`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      }).then(res => {
+        if (!res.ok) throw new Error('Erro ao marcar notificação como lida');
+        return res.json();
+      }),
+    onSuccess: (_, notificationId) => {
+      dispatch({ type: 'MARK_READ', payload: notificationId });
+      queryClient.invalidateQueries({ queryKey: ['/api/notificacoes'] });
+    },
+    onError: (error) => {
+      console.error('Erro ao marcar notificação como lida:', error);
+      toast({
+        title: 'Erro',
+        description: 'Não foi possível marcar a notificação como lida',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Mutation para marcar todas as notificações como lidas
+  const markAllAsReadMutation = useMutation({
+    mutationFn: () => 
+      fetch('/api/notificacoes/marcar-todas-lidas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      }).then(res => {
+        if (!res.ok) throw new Error('Erro ao marcar todas notificações como lidas');
+        return res.json();
+      }),
+    onSuccess: () => {
+      dispatch({ type: 'MARK_ALL_READ' });
+      queryClient.invalidateQueries({ queryKey: ['/api/notificacoes'] });
+    },
+    onError: (error) => {
+      console.error('Erro ao marcar todas notificações como lidas:', error);
+      toast({
+        title: 'Erro',
+        description: 'Não foi possível marcar todas as notificações como lidas',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Mutation para limpar todas as notificações
+  const clearNotificationsMutation = useMutation({
+    mutationFn: () => 
+      fetch('/api/notificacoes/limpar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      }).then(res => {
+        if (!res.ok) throw new Error('Erro ao limpar notificações');
+        return res.json();
+      }),
+    onSuccess: () => {
+      dispatch({ type: 'CLEAR_NOTIFICATIONS' });
+      queryClient.invalidateQueries({ queryKey: ['/api/notificacoes'] });
+    },
+    onError: (error) => {
+      console.error('Erro ao limpar notificações:', error);
+      toast({
+        title: 'Erro',
+        description: 'Não foi possível limpar as notificações',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Atualiza o estado de loading
   useEffect(() => {
-    if (!user) return;
-    
-    // Extrair ID da entidade da URL, se disponível
-    const matches = location.match(/\/(\w+)\/(\d+)/);
-    const entityId = matches ? parseInt(matches[2]) : undefined;
-    
-    updateContextNotifications(location, entityId);
-  }, [location, state.notifications, user]);
+    dispatch({ type: 'SET_LOADING', payload: isLoading });
+  }, [isLoading]);
 
+  // Funções de ação para manipular as notificações
+  const markAsRead = (id: number) => {
+    markAsReadMutation.mutate(id);
+  };
+
+  const markAllAsRead = () => {
+    markAllAsReadMutation.mutate();
+  };
+
+  const clearNotifications = () => {
+    clearNotificationsMutation.mutate();
+  };
+
+  const selectNotification = (notification: Notification) => {
+    dispatch({ type: 'SELECT_NOTIFICATION', payload: notification });
+    if (!notification.lida) {
+      markAsRead(notification.id);
+    }
+  };
+
+  // Contexto que será fornecido pelo Provider
   const value = {
     state,
-    addNotification,
     markAsRead,
     markAllAsRead,
-    removeNotification,
-    updateContextNotifications,
+    clearNotifications,
+    selectNotification,
   };
 
   return (
-    <NotificationContext.Provider value={value}>
+    <NotificationsContext.Provider value={value}>
       {children}
-    </NotificationContext.Provider>
+    </NotificationsContext.Provider>
   );
 }
 
-// Hook personalizado para usar o contexto
+// Hook para usar o contexto de notificações
 export function useNotifications() {
-  const context = useContext(NotificationContext);
+  const context = useContext(NotificationsContext);
   if (context === undefined) {
     throw new Error('useNotifications deve ser usado dentro de um NotificationProvider');
   }
