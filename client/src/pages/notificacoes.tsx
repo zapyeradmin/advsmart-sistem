@@ -1,730 +1,640 @@
-import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useState, useEffect } from 'react';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { queryClient } from '@/lib/queryClient';
+import { useToast } from '@/hooks/use-toast';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  Bell, 
+  CheckCircle2, 
+  ClipboardList, 
+  AlertCircle, 
+  Calendar, 
+  BanknoteIcon, 
+  BadgeInfo, 
+  Loader2,
+  Search,
+  SlidersHorizontal,
+  XCircle,
+  Check,
+  Trash2,
+  EyeOff
+} from 'lucide-react';
+import { format, isToday, isYesterday, parseISO } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  AlertCircle,
-  Bell,
-  Calendar,
-  Check,
-  ChevronDown,
-  Clock,
-  CreditCard,
-  Eye,
-  Filter,
-  FileText,
-  Link2,
-  MoreVertical,
-  Search,
-  SlidersHorizontal,
-  TrashIcon,
-  User,
-} from "lucide-react";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "@/hooks/use-toast";
-import { useLocation } from "wouter";
-import Layout from "@/components/layout";
-import { Separator } from "@/components/ui/separator";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
 
-// Interface para notificações
-interface Notificacao {
+interface Notification {
   id: number;
+  usuario_id: number;
+  tipo: string;
   titulo: string;
   mensagem: string;
-  tipo: string;
-  prioridade: string;
-  link: string | null;
-  usuario_id: number | null;
-  contexto: any | null;
-  data_criacao: string;
-  data_expiracao: string | null;
   lida: boolean;
-  registro_leitura_id: number | null;
+  url?: string;
+  criado_em: string;
+  entidade_id?: number;
+  entidade_tipo?: string;
+  icone?: string;
+  prioridade?: string;
 }
 
-// Componente principal da página de notificações
+function getIconForType(tipo: string) {
+  switch (tipo) {
+    case 'pagamento':
+      return <BanknoteIcon className="h-5 w-5 text-green-500" />;
+    case 'financeiro':
+      return <BanknoteIcon className="h-5 w-5 text-blue-500" />;
+    case 'agenda':
+      return <Calendar className="h-5 w-5 text-purple-500" />;
+    case 'processo':
+      return <ClipboardList className="h-5 w-5 text-amber-500" />;
+    case 'alerta':
+      return <AlertCircle className="h-5 w-5 text-red-500" />;
+    case 'info':
+      return <BadgeInfo className="h-5 w-5 text-cyan-500" />;
+    default:
+      return <Bell className="h-5 w-5 text-gray-500" />;
+  }
+}
+
+function getPriorityColor(prioridade: string | undefined) {
+  switch (prioridade) {
+    case 'alta':
+      return 'bg-red-100 text-red-800 border-red-300';
+    case 'media':
+      return 'bg-amber-100 text-amber-800 border-amber-300';
+    case 'baixa':
+      return 'bg-green-100 text-green-800 border-green-300';
+    default:
+      return 'bg-gray-100 text-gray-800 border-gray-300';
+  }
+}
+
+function formatDate(dateString: string) {
+  try {
+    const date = parseISO(dateString);
+    
+    if (isToday(date)) {
+      return `Hoje, ${format(date, 'HH:mm', { locale: ptBR })}`;
+    } else if (isYesterday(date)) {
+      return `Ontem, ${format(date, 'HH:mm', { locale: ptBR })}`;
+    } else {
+      return format(date, 'dd/MM/yyyy HH:mm', { locale: ptBR });
+    }
+  } catch (error) {
+    return 'Data inválida';
+  }
+}
+
 export default function NotificacoesPage() {
-  const [filtroTipo, setFiltroTipo] = useState<string>("todos");
-  const [filtroPrioridade, setFiltroPrioridade] = useState<string>("todos");
-  const [filtroStatus, setFiltroStatus] = useState<string>("todos");
-  const [termoBusca, setTermoBusca] = useState<string>("");
-  const [selecionadas, setSelecionadas] = useState<number[]>([]);
-  const [todasSelecionadas, setTodasSelecionadas] = useState(false);
-  
-  const [_, navigate] = useLocation();
+  const { toast } = useToast();
+  const [selectedTab, setSelectedTab] = useState('todas');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterType, setFilterType] = useState<string | null>(null);
+  const [filterPriority, setFilterPriority] = useState<string | null>(null);
+  const [selectedNotifications, setSelectedNotifications] = useState<number[]>([]);
+  const [showFilters, setShowFilters] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [selectedForDelete, setSelectedForDelete] = useState<number[]>([]);
 
-  // Buscar todas as notificações
-  const { data: notificacoes, isLoading, isError, refetch } = useQuery<Notificacao[]>({
-    queryKey: ["/api/notificacoes/todas"],
-    queryFn: async () => {
-      const response = await apiRequest("GET", "/api/notificacoes/todas");
+  // Fetch notifications
+  const { data: notifications, isLoading } = useQuery<Notification[]>({
+    queryKey: ['/api/notificacoes'],
+    refetchInterval: 30000 // refetch every 30 seconds
+  });
+
+  // Mark as read mutation
+  const markAsReadMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const response = await fetch(`/api/notificacoes/${id}/marcar-lida`, {
+        method: 'PUT',
+      });
       if (!response.ok) {
-        throw new Error("Erro ao buscar notificações");
+        throw new Error('Falha ao marcar notificação como lida');
       }
-      return await response.json();
-    },
-  });
-
-  // Função para obter dados da API
-  const getQueryFn = async (url: string) => {
-    const response = await apiRequest("GET", url);
-    if (!response.ok) {
-      throw new Error("Erro ao buscar dados");
-    }
-    const data = await response.json();
-    return data;
-  };
-
-  // Marcar notificação como lida
-  const marcarComoLidaMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const res = await apiRequest("POST", `/api/notificacoes/${id}/lida`);
-      return await res.json();
+      return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/notificacoes"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/notificacoes/todas"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/notificacoes/nao-lidas"] });
+      queryClient.invalidateQueries({ queryKey: ['/api/notificacoes'] });
     },
-    onError: (error: Error) => {
+    onError: (error) => {
       toast({
-        variant: "destructive",
-        title: "Erro",
-        description: `Não foi possível marcar a notificação como lida: ${error.message}`
+        title: 'Erro',
+        description: `${error}`,
+        variant: 'destructive',
       });
     }
   });
 
-  // Marcar notificação como não lida
-  const marcarComoNaoLidaMutation = useMutation({
+  // Mark as unread mutation
+  const markAsUnreadMutation = useMutation({
     mutationFn: async (id: number) => {
-      const res = await apiRequest("POST", `/api/notificacoes/${id}/nao-lida`);
-      return await res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/notificacoes"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/notificacoes/todas"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/notificacoes/nao-lidas"] });
-    },
-    onError: (error: Error) => {
-      toast({
-        variant: "destructive",
-        title: "Erro",
-        description: `Não foi possível marcar a notificação como não lida: ${error.message}`
+      const response = await fetch(`/api/notificacoes/${id}/marcar-nao-lida`, {
+        method: 'PUT',
       });
-    }
-  });
-
-  // Excluir notificação
-  const excluirNotificacaoMutation = useMutation({
-    mutationFn: async (id: number) => {
-      const res = await apiRequest("DELETE", `/api/notificacoes/${id}`);
-      if (!res.ok) {
-        throw new Error("Erro ao excluir notificação");
+      if (!response.ok) {
+        throw new Error('Falha ao marcar notificação como não lida');
       }
-      return id;
+      return response.json();
     },
     onSuccess: () => {
-      setSelecionadas([]);
-      queryClient.invalidateQueries({ queryKey: ["/api/notificacoes"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/notificacoes/todas"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/notificacoes/nao-lidas"] });
-      toast({
-        title: "Sucesso",
-        description: "Notificação excluída com sucesso"
-      });
+      queryClient.invalidateQueries({ queryKey: ['/api/notificacoes'] });
     },
-    onError: (error: Error) => {
+    onError: (error) => {
       toast({
-        variant: "destructive",
-        title: "Erro",
-        description: `Não foi possível excluir a notificação: ${error.message}`
+        title: 'Erro',
+        description: `${error}`,
+        variant: 'destructive',
       });
     }
   });
 
-  // Excluir múltiplas notificações
-  const excluirMultiplasNotificacoesMutation = useMutation({
+  // Delete notification mutation
+  const deleteNotificationMutation = useMutation({
     mutationFn: async (ids: number[]) => {
-      const res = await apiRequest("POST", "/api/notificacoes/excluir-multiplas", { ids });
-      if (!res.ok) {
-        throw new Error("Erro ao excluir notificações");
+      const response = await fetch(`/api/notificacoes/excluir`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ ids }),
+      });
+      if (!response.ok) {
+        throw new Error('Falha ao excluir notificações');
       }
-      return ids;
+      return response.json();
     },
     onSuccess: () => {
-      setSelecionadas([]);
-      setTodasSelecionadas(false);
-      queryClient.invalidateQueries({ queryKey: ["/api/notificacoes"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/notificacoes/todas"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/notificacoes/nao-lidas"] });
+      queryClient.invalidateQueries({ queryKey: ['/api/notificacoes'] });
+      setSelectedNotifications([]);
       toast({
-        title: "Sucesso",
-        description: "Notificações excluídas com sucesso"
+        title: 'Notificações excluídas',
+        description: 'As notificações selecionadas foram excluídas com sucesso.',
       });
     },
-    onError: (error: Error) => {
+    onError: (error) => {
       toast({
-        variant: "destructive",
-        title: "Erro",
-        description: `Não foi possível excluir as notificações: ${error.message}`
+        title: 'Erro',
+        description: `${error}`,
+        variant: 'destructive',
       });
     }
   });
 
-  // Marcar múltiplas notificações como lidas
-  const marcarMultiplasComoLidasMutation = useMutation({
+  // Mark all as read mutation
+  const markAllAsReadMutation = useMutation({
     mutationFn: async (ids: number[]) => {
-      const res = await apiRequest("POST", "/api/notificacoes/marcar-multiplas-lidas", { ids });
-      if (!res.ok) {
-        throw new Error("Erro ao marcar notificações como lidas");
+      const response = await fetch(`/api/notificacoes/marcar-lidas`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ ids }),
+      });
+      if (!response.ok) {
+        throw new Error('Falha ao marcar notificações como lidas');
       }
-      return ids;
+      return response.json();
     },
     onSuccess: () => {
-      setSelecionadas([]);
-      setTodasSelecionadas(false);
-      queryClient.invalidateQueries({ queryKey: ["/api/notificacoes"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/notificacoes/todas"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/notificacoes/nao-lidas"] });
+      queryClient.invalidateQueries({ queryKey: ['/api/notificacoes'] });
       toast({
-        title: "Sucesso",
-        description: "Notificações marcadas como lidas com sucesso"
+        title: 'Notificações atualizadas',
+        description: 'As notificações selecionadas foram marcadas como lidas.',
       });
     },
-    onError: (error: Error) => {
+    onError: (error) => {
       toast({
-        variant: "destructive",
-        title: "Erro",
-        description: `Não foi possível marcar as notificações como lidas: ${error.message}`
+        title: 'Erro',
+        description: `${error}`,
+        variant: 'destructive',
       });
     }
   });
 
-  // Filtrar as notificações de acordo com os critérios selecionados
-  const notificacoesFiltradas = notificacoes?.filter(notificacao => {
-    // Filtro por tipo
-    if (filtroTipo !== "todos" && notificacao.tipo !== filtroTipo) {
+  // Filter and sort notifications
+  const filteredNotifications = notifications?.filter((notification) => {
+    // Tab filter
+    if (selectedTab === 'nao-lidas' && notification.lida) return false;
+    if (selectedTab === 'lidas' && !notification.lida) return false;
+    
+    // Search filter
+    if (searchTerm && !notification.titulo.toLowerCase().includes(searchTerm.toLowerCase()) && 
+        !notification.mensagem.toLowerCase().includes(searchTerm.toLowerCase())) {
       return false;
     }
     
-    // Filtro por prioridade
-    if (filtroPrioridade !== "todos" && notificacao.prioridade !== filtroPrioridade) {
-      return false;
-    }
+    // Type filter
+    if (filterType && notification.tipo !== filterType) return false;
     
-    // Filtro por status (lida/não lida)
-    if (filtroStatus === "lidas" && !notificacao.lida) {
-      return false;
-    }
-    if (filtroStatus === "nao-lidas" && notificacao.lida) {
-      return false;
-    }
-    
-    // Filtro por termo de busca (no título ou na mensagem)
-    if (termoBusca && !notificacao.titulo.toLowerCase().includes(termoBusca.toLowerCase()) && 
-        !notificacao.mensagem.toLowerCase().includes(termoBusca.toLowerCase())) {
-      return false;
-    }
+    // Priority filter
+    if (filterPriority && notification.prioridade !== filterPriority) return false;
     
     return true;
-  }) || [];
+  }).sort((a, b) => {
+    // Sort by date (newest first)
+    return new Date(b.criado_em).getTime() - new Date(a.criado_em).getTime();
+  });
 
-  // Função para navegar para o link da notificação
-  const navegarParaLink = (notificacao: Notificacao) => {
-    if (notificacao.link) {
-      navigate(notificacao.link);
-      
-      // Se não estiver lida, marcar como lida
-      if (!notificacao.lida) {
-        marcarComoLidaMutation.mutate(notificacao.id);
+  // Toggle notification selection
+  const toggleSelectNotification = (id: number) => {
+    setSelectedNotifications(prev => 
+      prev.includes(id) 
+        ? prev.filter(notificationId => notificationId !== id)
+        : [...prev, id]
+    );
+  };
+
+  // Select all visible notifications
+  const selectAllVisible = () => {
+    if (filteredNotifications) {
+      if (selectedNotifications.length === filteredNotifications.length) {
+        setSelectedNotifications([]);
+      } else {
+        setSelectedNotifications(filteredNotifications.map(n => n.id));
       }
     }
   };
 
-  // Função para formatar a data
-  const formatarData = (dataString: string) => {
-    const data = new Date(dataString);
-    return format(data, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR });
-  };
-
-  // Função para renderizar o ícone do tipo de notificação
-  const renderIconeTipo = (tipo: string) => {
-    switch (tipo) {
-      case "financeiro":
-        return <CreditCard className="w-4 h-4 text-green-500" />;
-      case "agenda":
-        return <Calendar className="w-4 h-4 text-blue-500" />;
-      case "audiencia":
-        return <User className="w-4 h-4 text-purple-500" />;
-      case "prazo":
-        return <Clock className="w-4 h-4 text-amber-500" />;
-      case "documento":
-        return <FileText className="w-4 h-4 text-cyan-600" />;
-      case "sistema":
-        return <AlertCircle className="w-4 h-4 text-gray-500" />;
-      default:
-        return <Bell className="w-4 h-4 text-gray-500" />;
+  // Handle batch operations
+  const handleMarkSelectedAsRead = () => {
+    if (selectedNotifications.length > 0) {
+      markAllAsReadMutation.mutate(selectedNotifications);
     }
   };
 
-  // Função para renderizar o nome do tipo de notificação
-  const getNomeTipo = (tipo: string) => {
-    switch (tipo) {
-      case "financeiro":
-        return "Financeiro";
-      case "agenda":
-        return "Agenda";
-      case "audiencia":
-        return "Audiência";
-      case "prazo":
-        return "Prazo";
-      case "documento":
-        return "Documento";
-      case "sistema":
-        return "Sistema";
-      default:
-        return "Outro";
+  const handleDeleteSelected = () => {
+    if (selectedNotifications.length > 0) {
+      setSelectedForDelete(selectedNotifications);
+      setConfirmDeleteOpen(true);
     }
   };
 
-  // Função para renderizar a badge da prioridade
-  const renderBadgePrioridade = (prioridade: string) => {
-    switch (prioridade) {
-      case "alta":
-        return <Badge variant="destructive">Alta</Badge>;
-      case "media":
-        return <Badge variant="default">Média</Badge>;
-      case "baixa":
-        return <Badge variant="outline">Baixa</Badge>;
-      default:
-        return <Badge variant="outline">Padrão</Badge>;
+  const confirmDelete = () => {
+    deleteNotificationMutation.mutate(selectedForDelete);
+    setConfirmDeleteOpen(false);
+  };
+
+  // Handle click on notification
+  const handleNotificationClick = (notification: Notification) => {
+    // Mark as read if not already read
+    if (!notification.lida) {
+      markAsReadMutation.mutate(notification.id);
+    }
+    
+    // Navigate to URL if present
+    if (notification.url) {
+      window.location.href = notification.url;
     }
   };
 
-  // Gerenciar a seleção de todas as notificações
-  useEffect(() => {
-    if (todasSelecionadas) {
-      setSelecionadas(notificacoesFiltradas.map(n => n.id));
-    } else if (selecionadas.length === notificacoesFiltradas.length) {
-      setSelecionadas([]);
+  // Group notifications by date
+  const groupedNotifications: Record<string, Notification[]> = {};
+  
+  filteredNotifications?.forEach(notification => {
+    try {
+      const date = parseISO(notification.criado_em);
+      let key = "";
+      
+      if (isToday(date)) {
+        key = "Hoje";
+      } else if (isYesterday(date)) {
+        key = "Ontem";
+      } else {
+        key = format(date, 'dd/MM/yyyy', { locale: ptBR });
+      }
+      
+      if (!groupedNotifications[key]) {
+        groupedNotifications[key] = [];
+      }
+      
+      groupedNotifications[key].push(notification);
+    } catch (error) {
+      // Skip invalid dates
+      console.error("Data inválida:", notification.criado_em);
     }
-  }, [todasSelecionadas]);
-
-  // Verificar se todas as notificações estão selecionadas para atualizar o estado do checkbox "selecionar todos"
-  useEffect(() => {
-    if (notificacoesFiltradas.length > 0 && selecionadas.length === notificacoesFiltradas.length) {
-      setTodasSelecionadas(true);
-    } else {
-      setTodasSelecionadas(false);
-    }
-  }, [selecionadas, notificacoesFiltradas]);
-
-  // Função para lidar com a seleção de uma notificação
-  const handleSelecionar = (id: number, checked: boolean) => {
-    if (checked) {
-      setSelecionadas(prev => [...prev, id]);
-    } else {
-      setSelecionadas(prev => prev.filter(item => item !== id));
-    }
-  };
+  });
 
   return (
-    <Layout>
-      <div className="container py-6">
-        <div className="flex justify-between items-center mb-6">
+    <div className="container mx-auto py-4 lg:py-8 lg:pl-64">
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
-            <h1 className="text-2xl font-bold">Central de Notificações</h1>
-            <p className="text-muted-foreground">
-              Gerencie todas as suas notificações do sistema
+            <h1 className="text-3xl font-bold tracking-tight">Central de Notificações</h1>
+            <p className="text-muted-foreground mt-1">
+              Gerencie todas as notificações do sistema em um único lugar
             </p>
           </div>
           
-          <div className="flex items-center gap-2">
-            {selecionadas.length > 0 && (
-              <>
+          <div className="flex items-center gap-2 self-end md:self-center">
+            {selectedNotifications.length > 0 && (
+              <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => marcarMultiplasComoLidasMutation.mutate(selecionadas)}
-                  disabled={marcarMultiplasComoLidasMutation.isPending}
+                  onClick={handleMarkSelectedAsRead}
+                  disabled={markAllAsReadMutation.isPending}
                 >
-                  <Check className="w-4 h-4 mr-1" />
-                  Marcar como lidas ({selecionadas.length})
+                  {markAllAsReadMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Check className="h-4 w-4 mr-2" />
+                  )}
+                  Marcar como lida
                 </Button>
                 
                 <Button
-                  variant="destructive"
+                  variant="outline"
                   size="sm"
-                  onClick={() => excluirMultiplasNotificacoesMutation.mutate(selecionadas)}
-                  disabled={excluirMultiplasNotificacoesMutation.isPending}
+                  onClick={handleDeleteSelected}
+                  disabled={deleteNotificationMutation.isPending}
                 >
-                  <TrashIcon className="w-4 h-4 mr-1" />
-                  Excluir ({selecionadas.length})
+                  {deleteNotificationMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-4 w-4 mr-2" />
+                  )}
+                  Excluir
                 </Button>
-                
-                <Separator orientation="vertical" className="h-6" />
-              </>
+              </div>
             )}
             
-            <Button variant="outline" size="sm" onClick={() => refetch()}>
-              Atualizar
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowFilters(!showFilters)}
+            >
+              <SlidersHorizontal className="h-4 w-4 mr-2" />
+              Filtros
             </Button>
           </div>
         </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Não lidas</CardTitle>
-              <CardDescription>Notificações pendentes</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {notificacoes?.filter(n => !n.lida).length || 0}
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Alta prioridade</CardTitle>
-              <CardDescription>Atenção necessária</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-red-500">
-                {notificacoes?.filter(n => n.prioridade === "alta").length || 0}
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Financeiras</CardTitle>
-              <CardDescription>Pagamentos e cobranças</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-500">
-                {notificacoes?.filter(n => n.tipo === "financeiro").length || 0}
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Prazos e Audiências</CardTitle>
-              <CardDescription>Compromissos importantes</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-blue-500">
-                {notificacoes?.filter(n => n.tipo === "prazo" || n.tipo === "audiencia" || n.tipo === "agenda").length || 0}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 mb-6">
-          <div className="md:col-span-4">
-            <div className="relative">
-              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar notificações..."
-                className="pl-8"
-                value={termoBusca}
-                onChange={(e) => setTermoBusca(e.target.value)}
-              />
+        <Card>
+          <CardHeader className="pb-2">
+            <div className="flex flex-col lg:flex-row justify-between gap-4">
+              <div className="flex flex-col md:flex-row gap-2 w-full">
+                <div className="relative w-full md:w-80">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Buscar notificações..."
+                    className="pl-8"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
+                
+                {showFilters && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <div className="w-full md:w-auto">
+                      <Select
+                        value={filterType || ""}
+                        onValueChange={(value) => setFilterType(value || null)}
+                      >
+                        <SelectTrigger className="w-full md:w-[180px]">
+                          <SelectValue placeholder="Filtrar por tipo" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">Todos os tipos</SelectItem>
+                          <SelectItem value="pagamento">Pagamento</SelectItem>
+                          <SelectItem value="financeiro">Financeiro</SelectItem>
+                          <SelectItem value="agenda">Agenda</SelectItem>
+                          <SelectItem value="processo">Processo</SelectItem>
+                          <SelectItem value="alerta">Alerta</SelectItem>
+                          <SelectItem value="info">Informação</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    
+                    <div className="w-full md:w-auto">
+                      <Select
+                        value={filterPriority || ""}
+                        onValueChange={(value) => setFilterPriority(value || null)}
+                      >
+                        <SelectTrigger className="w-full md:w-[180px]">
+                          <SelectValue placeholder="Filtrar por prioridade" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">Todas as prioridades</SelectItem>
+                          <SelectItem value="alta">Alta</SelectItem>
+                          <SelectItem value="media">Média</SelectItem>
+                          <SelectItem value="baixa">Baixa</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center">
+                <Tabs 
+                  value={selectedTab} 
+                  onValueChange={setSelectedTab}
+                  className="w-full"
+                >
+                  <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="todas">Todas</TabsTrigger>
+                    <TabsTrigger value="nao-lidas">Não lidas</TabsTrigger>
+                    <TabsTrigger value="lidas">Lidas</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </div>
             </div>
-          </div>
+          </CardHeader>
           
-          <div className="md:col-span-2">
-            <Select 
-              value={filtroTipo} 
-              onValueChange={setFiltroTipo}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Tipo" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos os tipos</SelectItem>
-                <SelectItem value="financeiro">Financeiro</SelectItem>
-                <SelectItem value="agenda">Agenda</SelectItem>
-                <SelectItem value="audiencia">Audiência</SelectItem>
-                <SelectItem value="prazo">Prazo</SelectItem>
-                <SelectItem value="documento">Documento</SelectItem>
-                <SelectItem value="sistema">Sistema</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          
-          <div className="md:col-span-2">
-            <Select 
-              value={filtroPrioridade} 
-              onValueChange={setFiltroPrioridade}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Prioridade" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todas as prioridades</SelectItem>
-                <SelectItem value="alta">Alta</SelectItem>
-                <SelectItem value="media">Média</SelectItem>
-                <SelectItem value="baixa">Baixa</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          
-          <div className="md:col-span-2">
-            <Select 
-              value={filtroStatus} 
-              onValueChange={setFiltroStatus}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todas</SelectItem>
-                <SelectItem value="lidas">Lidas</SelectItem>
-                <SelectItem value="nao-lidas">Não lidas</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          
-          <div className="md:col-span-2">
-            <Button 
-              variant="outline" 
-              className="w-full"
-              onClick={() => {
-                setFiltroTipo("todos");
-                setFiltroPrioridade("todos");
-                setFiltroStatus("todos");
-                setTermoBusca("");
-              }}
-            >
-              <SlidersHorizontal className="w-4 h-4 mr-2" />
-              Limpar filtros
-            </Button>
-          </div>
-        </div>
-
-        {isLoading ? (
-          <div className="flex justify-center p-8">
-            <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full"></div>
-          </div>
-        ) : isError ? (
-          <Card className="p-8 text-center">
-            <AlertCircle className="w-10 h-10 text-destructive mx-auto mb-4" />
-            <h3 className="text-lg font-medium">Erro ao carregar notificações</h3>
-            <p className="text-muted-foreground mt-2">
-              Ocorreu um erro ao buscar as notificações. Tente novamente mais tarde.
-            </p>
-            <Button 
-              variant="outline" 
-              className="mt-4"
-              onClick={() => refetch()}
-            >
-              Tentar novamente
-            </Button>
-          </Card>
-        ) : notificacoesFiltradas.length === 0 ? (
-          <Card className="p-8 text-center">
-            <Bell className="w-10 h-10 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-lg font-medium">Nenhuma notificação encontrada</h3>
-            <p className="text-muted-foreground mt-2">
-              {termoBusca || filtroTipo !== "todos" || filtroPrioridade !== "todos" || filtroStatus !== "todos"
-                ? "Não há notificações correspondentes aos filtros selecionados."
-                : "Você não possui notificações no momento."}
-            </p>
-            {(termoBusca || filtroTipo !== "todos" || filtroPrioridade !== "todos" || filtroStatus !== "todos") && (
-              <Button 
-                variant="outline" 
-                className="mt-4"
-                onClick={() => {
-                  setFiltroTipo("todos");
-                  setFiltroPrioridade("todos");
-                  setFiltroStatus("todos");
-                  setTermoBusca("");
-                }}
-              >
-                Limpar filtros
-              </Button>
-            )}
-          </Card>
-        ) : (
-          <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[50px]">
-                    <Checkbox
-                      checked={todasSelecionadas}
-                      onCheckedChange={(checked) => {
-                        setTodasSelecionadas(!!checked);
-                      }}
+          <CardContent>
+            {isLoading ? (
+              <div className="flex justify-center items-center py-20">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : filteredNotifications?.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-20 text-center">
+                <Bell className="h-12 w-12 text-muted-foreground mb-4" />
+                <h3 className="text-lg font-medium">Nenhuma notificação encontrada</h3>
+                <p className="text-muted-foreground max-w-md mt-1">
+                  Não existem notificações que correspondam aos filtros selecionados.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-2">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <Checkbox 
+                      id="select-all" 
+                      checked={filteredNotifications && filteredNotifications.length > 0 && 
+                        selectedNotifications.length === filteredNotifications.length}
+                      onCheckedChange={selectAllVisible}
                     />
-                  </TableHead>
-                  <TableHead className="w-[80px]">Tipo</TableHead>
-                  <TableHead>Notificação</TableHead>
-                  <TableHead className="w-[120px]">Prioridade</TableHead>
-                  <TableHead className="w-[180px]">Data</TableHead>
-                  <TableHead className="w-[80px]">Status</TableHead>
-                  <TableHead className="w-[100px]">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {notificacoesFiltradas.map((notificacao) => (
-                  <TableRow 
-                    key={notificacao.id} 
-                    className={`
-                      cursor-pointer 
-                      ${!notificacao.lida ? "bg-slate-50" : ""}
-                      ${selecionadas.includes(notificacao.id) ? "bg-primary/5" : ""}
-                    `}
-                    onClick={() => navegarParaLink(notificacao)}
-                  >
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <Checkbox
-                        checked={selecionadas.includes(notificacao.id)}
-                        onCheckedChange={(checked) => {
-                          handleSelecionar(notificacao.id, !!checked);
-                        }}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <div className="flex justify-center">
-                              {renderIconeTipo(notificacao.tipo)}
+                    <Label htmlFor="select-all" className="text-sm font-medium">
+                      Selecionar todas
+                    </Label>
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    {filteredNotifications?.length} notificações
+                  </div>
+                </div>
+                
+                <ScrollArea className="h-[500px] pr-4">
+                  {Object.keys(groupedNotifications).map((dateGroup) => (
+                    <div key={dateGroup} className="mb-6">
+                      <div className="flex items-center gap-2 mb-2">
+                        <h3 className="text-sm font-medium text-muted-foreground">{dateGroup}</h3>
+                        <div className="flex-1 h-[1px] bg-border"></div>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        {groupedNotifications[dateGroup].map((notification) => (
+                          <div 
+                            key={notification.id}
+                            className={`flex items-start gap-3 p-3 rounded-lg border hover:bg-accent/20 transition-colors relative ${
+                              notification.lida ? 'bg-background' : 'bg-accent/10 border-accent/20'
+                            }`}
+                          >
+                            <div className="flex items-center h-full pt-1">
+                              <Checkbox 
+                                checked={selectedNotifications.includes(notification.id)}
+                                onCheckedChange={() => toggleSelectNotification(notification.id)}
+                                onClick={(e) => e.stopPropagation()}
+                              />
                             </div>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>{getNomeTipo(notificacao.tipo)}</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableCell>
-                    <TableCell>
-                      <div>
-                        <div className="font-medium">
-                          {notificacao.titulo}
-                          {!notificacao.lida && (
-                            <Badge variant="secondary" className="ml-2 h-5 py-0">Nova</Badge>
-                          )}
-                        </div>
-                        <div className="text-sm text-muted-foreground truncate max-w-md">
-                          {notificacao.mensagem}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {renderBadgePrioridade(notificacao.prioridade)}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {formatarData(notificacao.data_criacao)}
-                    </TableCell>
-                    <TableCell>
-                      {notificacao.lida ? (
-                        <Badge variant="outline" className="flex items-center">
-                          <Check className="w-3 h-3 mr-1" />
-                          Lida
-                        </Badge>
-                      ) : (
-                        <Badge variant="secondary" className="flex items-center">
-                          <Eye className="w-3 h-3 mr-1" />
-                          Não lida
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end">
-                        {notificacao.link && (
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon"
-                                  className="h-8 w-8"
-                                  onClick={() => navegarParaLink(notificacao)}
-                                >
-                                  <Link2 className="h-4 w-4" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>Ir para o conteúdo</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        )}
-                        
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Ações</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
                             
-                            {!notificacao.lida ? (
-                              <DropdownMenuItem 
-                                onClick={() => marcarComoLidaMutation.mutate(notificacao.id)}
-                              >
-                                <Check className="w-4 h-4 mr-2" />
-                                Marcar como lida
-                              </DropdownMenuItem>
-                            ) : (
-                              <DropdownMenuItem 
-                                onClick={() => marcarComoNaoLidaMutation.mutate(notificacao.id)}
-                              >
-                                <Eye className="w-4 h-4 mr-2" />
-                                Marcar como não lida
-                              </DropdownMenuItem>
-                            )}
+                            <div className="flex-shrink-0 mt-1">
+                              {getIconForType(notification.tipo)}
+                            </div>
                             
-                            <DropdownMenuItem 
-                              className="text-destructive"
-                              onClick={() => excluirNotificacaoMutation.mutate(notificacao.id)}
+                            <div 
+                              className="flex-1 cursor-pointer"
+                              onClick={() => handleNotificationClick(notification)}
                             >
-                              <TrashIcon className="w-4 h-4 mr-2" />
-                              Excluir
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                              <div className="flex justify-between items-start">
+                                <h4 className={`font-medium ${!notification.lida ? 'font-semibold' : ''}`}>
+                                  {notification.titulo}
+                                </h4>
+                                
+                                <div className="flex items-center gap-2">
+                                  {notification.prioridade && (
+                                    <Badge 
+                                      variant="outline" 
+                                      className={`text-xs px-2 py-0.5 ${getPriorityColor(notification.prioridade)}`}
+                                    >
+                                      {notification.prioridade === 'alta' ? 'Alta' : 
+                                       notification.prioridade === 'media' ? 'Média' : 'Baixa'}
+                                    </Badge>
+                                  )}
+                                  
+                                  <span className="text-xs text-muted-foreground whitespace-nowrap">
+                                    {formatDate(notification.criado_em)}
+                                  </span>
+                                </div>
+                              </div>
+                              
+                              <p className="text-sm text-muted-foreground mt-1">
+                                {notification.mensagem}
+                              </p>
+                            </div>
+                            
+                            <div>
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                                    <SlidersHorizontal className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  {notification.lida ? (
+                                    <DropdownMenuItem 
+                                      onClick={() => markAsUnreadMutation.mutate(notification.id)}
+                                    >
+                                      <EyeOff className="h-4 w-4 mr-2" />
+                                      Marcar como não lida
+                                    </DropdownMenuItem>
+                                  ) : (
+                                    <DropdownMenuItem 
+                                      onClick={() => markAsReadMutation.mutate(notification.id)}
+                                    >
+                                      <CheckCircle2 className="h-4 w-4 mr-2" />
+                                      Marcar como lida
+                                    </DropdownMenuItem>
+                                  )}
+                                  <DropdownMenuItem 
+                                    onClick={() => {
+                                      setSelectedForDelete([notification.id]);
+                                      setConfirmDeleteOpen(true);
+                                    }}
+                                    className="text-destructive"
+                                  >
+                                    <Trash2 className="h-4 w-4 mr-2" />
+                                    Excluir
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
+                    </div>
+                  ))}
+                </ScrollArea>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
-    </Layout>
+
+      {/* Delete confirmation dialog */}
+      <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir notificações</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir {selectedForDelete.length === 1 ? 'esta notificação' : `estas ${selectedForDelete.length} notificações`}? 
+              Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteNotificationMutation.isPending ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : null}
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
   );
 }
