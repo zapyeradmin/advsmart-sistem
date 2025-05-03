@@ -100,9 +100,18 @@ function getPriorityColor(prioridade: string | undefined) {
   }
 }
 
-function formatDate(dateString: string) {
+function formatDate(dateString: string | null) {
+  if (!dateString) {
+    return 'Data não disponível';
+  }
+  
   try {
     const date = parseISO(dateString);
+    
+    // Verificar se a data é válida
+    if (isNaN(date.getTime())) {
+      return 'Data inválida';
+    }
     
     if (isToday(date)) {
       return `Hoje, ${format(date, 'HH:mm', { locale: ptBR })}`;
@@ -112,6 +121,7 @@ function formatDate(dateString: string) {
       return format(date, 'dd/MM/yyyy HH:mm', { locale: ptBR });
     }
   } catch (error) {
+    console.error("Erro ao formatar data:", error, dateString);
     return 'Data inválida';
   }
 }
@@ -249,21 +259,29 @@ export default function NotificacoesPage() {
     if (selectedTab === 'lidas' && !notification.lida) return false;
     
     // Search filter
-    if (searchTerm && !notification.titulo.toLowerCase().includes(searchTerm.toLowerCase()) && 
-        !notification.mensagem.toLowerCase().includes(searchTerm.toLowerCase())) {
+    if (searchTerm && !notification.titulo?.toLowerCase().includes(searchTerm.toLowerCase()) && 
+        !notification.mensagem?.toLowerCase().includes(searchTerm.toLowerCase())) {
       return false;
     }
     
     // Type filter
-    if (filterType && notification.tipo !== filterType) return false;
+    if (filterType && filterType !== "todos" && notification.tipo !== filterType) return false;
     
     // Priority filter
-    if (filterPriority && notification.prioridade !== filterPriority) return false;
+    if (filterPriority && filterPriority !== "todas" && notification.prioridade !== filterPriority) return false;
     
     return true;
   }).sort((a, b) => {
+    // Validar datas
+    const dateA = a.criado_em ? new Date(a.criado_em).getTime() : 0;
+    const dateB = b.criado_em ? new Date(b.criado_em).getTime() : 0;
+    
+    // Se as datas são inválidas (NaN), considerá-las como 0
+    const validDateA = isNaN(dateA) ? 0 : dateA;
+    const validDateB = isNaN(dateB) ? 0 : dateB;
+    
     // Sort by date (newest first)
-    return new Date(b.criado_em).getTime() - new Date(a.criado_em).getTime();
+    return validDateB - validDateA;
   });
 
   // Toggle notification selection
@@ -323,7 +341,28 @@ export default function NotificacoesPage() {
   
   filteredNotifications?.forEach(notification => {
     try {
+      // Se não tiver data, coloca em "Sem data"
+      if (!notification.criado_em) {
+        const key = "Sem data";
+        if (!groupedNotifications[key]) {
+          groupedNotifications[key] = [];
+        }
+        groupedNotifications[key].push(notification);
+        return;
+      }
+      
       const date = parseISO(notification.criado_em);
+      
+      // Verificar se a data é válida
+      if (isNaN(date.getTime())) {
+        const key = "Sem data";
+        if (!groupedNotifications[key]) {
+          groupedNotifications[key] = [];
+        }
+        groupedNotifications[key].push(notification);
+        return;
+      }
+      
       let key = "";
       
       if (isToday(date)) {
@@ -340,8 +379,13 @@ export default function NotificacoesPage() {
       
       groupedNotifications[key].push(notification);
     } catch (error) {
-      // Skip invalid dates
-      console.error("Data inválida:", notification.criado_em);
+      // Coloca notificações com erros no grupo "Sem data"
+      console.error("Erro ao processar data:", error, notification);
+      const key = "Sem data";
+      if (!groupedNotifications[key]) {
+        groupedNotifications[key] = [];
+      }
+      groupedNotifications[key].push(notification);
     }
   });
 
@@ -425,7 +469,7 @@ export default function NotificacoesPage() {
                           <SelectValue placeholder="Filtrar por tipo" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">Todos os tipos</SelectItem>
+                          <SelectItem value="todos">Todos os tipos</SelectItem>
                           <SelectItem value="pagamento">Pagamento</SelectItem>
                           <SelectItem value="financeiro">Financeiro</SelectItem>
                           <SelectItem value="agenda">Agenda</SelectItem>
@@ -445,7 +489,7 @@ export default function NotificacoesPage() {
                           <SelectValue placeholder="Filtrar por prioridade" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">Todas as prioridades</SelectItem>
+                          <SelectItem value="todas">Todas as prioridades</SelectItem>
                           <SelectItem value="alta">Alta</SelectItem>
                           <SelectItem value="media">Média</SelectItem>
                           <SelectItem value="baixa">Baixa</SelectItem>
