@@ -2,12 +2,10 @@ import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
-import { useNotifications } from "@/hooks/use-notifications";
 import { Button } from "./button";
 import { Input } from "./input";
 import { ScrollArea } from "./scroll-area";
 import { Sheet, SheetContent, SheetTrigger } from "./sheet";
-import { NotificationButton } from "./notification-button";
 // A imagem agora é carregada direto de client/public
 import { 
   LayoutDashboard, 
@@ -314,7 +312,7 @@ export function MobileSidebar() {
 export function Sidebar() {
   const [location] = useLocation();
   const { user, logoutMutation } = useAuth();
-  const { state: notificationState } = useNotifications();
+  // Sistema de notificações removido
 
   const handleLogout = () => {
     logoutMutation.mutate();
