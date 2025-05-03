@@ -8,6 +8,9 @@ import { apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 
+// Modelo atualizado para assistente de alto desempenho
+const MODEL_INFO = "virtuoso-large (2025)";
+
 export interface ChatMessageProps {
   role: "user" | "assistant";
   content: string;
@@ -91,6 +94,11 @@ export function ChatMessage({
           <p className="font-medium leading-none text-white">
             {isUser ? "Você" : "Novus Jus IA"}
           </p>
+          {!isUser && (
+            <p className="text-xs text-emerald-400/80 font-medium">
+              {MODEL_INFO}
+            </p>
+          )}
           {timestamp && (
             <p className="text-xs text-white/70">
               {timestamp}
