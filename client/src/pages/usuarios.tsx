@@ -950,33 +950,27 @@ export default function UsuariosPage() {
                       <div className="space-y-2">
                         <h4 className="text-sm font-medium mb-2">Status atual das permissões:</h4>
                         <div className="text-xs">
-                          {permissoes && permissoes.length > 0 ? (
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              {recursos.map(recurso => (
-                                <div key={recurso.id} className="flex items-center justify-between space-x-2 p-2 rounded-md border">
-                                  <span>{recurso.nome}</span>
-                                  <Switch
-                                    checked={isPermissaoAtiva(recurso.id)}
-                                    onCheckedChange={(checked) => {
-                                      if (selectedUser) {
-                                        console.log(`Alterando permissão: ${recurso.id} para ${checked ? 'permitido' : 'não permitido'}`);
-                                        setPermissaoMutation.mutate({
-                                          usuarioId: selectedUser.id,
-                                          recurso: recurso.id,
-                                          permitido: checked
-                                        });
-                                      }
-                                    }}
-                                    disabled={setPermissaoMutation.isPending || selectedUser?.id === 1}
-                                  />
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <div className="text-sm text-muted-foreground text-center p-4">
-                              Nenhuma permissão configurada para este usuário.
-                            </div>
-                          )}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {recursos.map(recurso => (
+                              <div key={recurso.id} className="flex items-center justify-between space-x-2 p-2 rounded-md border">
+                                <span>{recurso.nome}</span>
+                                <Switch
+                                  checked={isPermissaoAtiva(recurso.id)}
+                                  onCheckedChange={(checked) => {
+                                    if (selectedUser) {
+                                      console.log(`Alterando permissão: ${recurso.id} para ${checked ? 'permitido' : 'não permitido'}`);
+                                      setPermissaoMutation.mutate({
+                                        usuarioId: selectedUser.id,
+                                        recurso: recurso.id,
+                                        permitido: checked
+                                      });
+                                    }
+                                  }}
+                                  disabled={setPermissaoMutation.isPending || selectedUser?.id === 1}
+                                />
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       </div>
                       
