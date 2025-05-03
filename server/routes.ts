@@ -4484,9 +4484,10 @@ ${comp.notas ? 'Observações: ' + comp.notas : ''}
   app.get('/api/notificacoes/contexto', NotificacoesController.getNotificacoesContexto);
   app.post('/api/notificacoes', NotificacoesController.criarNotificacao);
   app.post('/api/notificacoes/global', NotificacoesController.criarNotificacaoGlobal);
-  app.put('/api/notificacoes/:id/lida', NotificacoesController.marcarComoLida);
-  app.put('/api/notificacoes/marcar-todas-lidas', NotificacoesController.marcarTodasComoLidas);
-  app.delete('/api/notificacoes/:id', NotificacoesController.removerNotificacao);
+  // Alterado para corresponder com frontend
+  app.post('/api/notificacoes/:id/marcar-lida', NotificacoesController.marcarComoLida);
+  app.post('/api/notificacoes/marcar-todas-lidas', NotificacoesController.marcarTodasComoLidas);
+  app.post('/api/notificacoes/limpar', NotificacoesController.removerNotificacao);
   
   // Inicializar servidor HTTP
   const httpServer = createServer(app);

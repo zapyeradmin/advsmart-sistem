@@ -111,9 +111,17 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         if (!response.ok) {
           throw new Error('Falha ao buscar notificações');
         }
-        const data = await response.json();
-        dispatch({ type: 'FETCH_NOTIFICATIONS', payload: data });
-        return data;
+        const responseData = await response.json();
+        // Verificar o formato da resposta e processar adequadamente
+        console.log('Dados recebidos da API:', responseData);
+        
+        // Garantir que a carga seja um array
+        const notificacoes = Array.isArray(responseData) 
+          ? responseData 
+          : (responseData.rows || []);
+          
+        dispatch({ type: 'FETCH_NOTIFICATIONS', payload: notificacoes });
+        return notificacoes;
       } catch (error) {
         console.error('Erro ao buscar notificações:', error);
         toast({
