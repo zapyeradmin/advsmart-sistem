@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
-// Notificações removidas
 import { Button } from "./button";
 import { ScrollArea } from "./scroll-area";
 import { Sheet, SheetContent, SheetTrigger } from "./sheet";
@@ -62,6 +61,7 @@ export function SidebarWithNotifications() {
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const { user, logoutMutation } = useAuth();
   
+  // Notificações foram removidas
   if (!user) return null;  
  
   return (
@@ -80,16 +80,6 @@ export function SidebarWithNotifications() {
         </div>
         
         <div className="flex items-center gap-2">
-          <Link href="/notificacoes">
-            <Button 
-              variant="ghost" 
-              size="icon"
-              className="relative hover:bg-primary/20"
-            >
-              <Bell className="h-5 w-5 text-primary" />
-              <NotificationCounter />
-            </Button>
-          </Link>
           <Button 
             variant="ghost" 
             size="icon"
@@ -258,21 +248,7 @@ export function SidebarWithNotifications() {
                   </SidebarLink>
                 </li>
                 
-                <li>
-                  <SidebarLink 
-                    href="/notificacoes" 
-                    icon={
-                      <div className="relative">
-                        <Bell className="h-5 w-5 text-primary" />
-                        <NotificationDot className="-top-1 -right-1" />
-                      </div>
-                    } 
-                    active={location === "/notificacoes"}
-                    onClick={() => setShowMobileMenu(false)}
-                  >
-                    <span className="font-semibold text-primary">Central de Notificações</span>
-                  </SidebarLink>
-                </li>
+                {/* Item de menu de notificações removido */}
                 
                 <li className="mt-6 px-4">
                   <h3 className="text-xs uppercase font-semibold text-muted-foreground tracking-wider">
@@ -351,12 +327,6 @@ export function SidebarWithNotifications() {
         <div className="flex-1 flex flex-col min-h-0 bg-card border-r">
           <div className="flex items-center h-14 border-b px-4">
             <div className="flex-1 font-bold">ADVSMART IA</div>
-            <Link href="/notificacoes">
-              <Button variant="ghost" size="icon" className="relative hover:bg-primary/20">
-                <Bell className="h-5 w-5 text-primary" />
-                <NotificationCounter />
-              </Button>
-            </Link>
           </div>
           
           <ScrollArea className="h-full sidebar-scrollbar">
@@ -486,20 +456,7 @@ export function SidebarWithNotifications() {
                   </SidebarLink>
                 </li>
                 
-                <li>
-                  <SidebarLink 
-                    href="/notificacoes" 
-                    icon={
-                      <div className="relative">
-                        <Bell className="h-5 w-5 text-primary" />
-                        <NotificationDot className="-top-1 -right-1" />
-                      </div>
-                    } 
-                    active={location === "/notificacoes"}
-                  >
-                    <span className="font-semibold text-primary">Central de Notificações</span>
-                  </SidebarLink>
-                </li>
+                {/* Item de menu de notificações removido */}
                 
                 <li className="mt-6 px-4">
                   <h3 className="text-xs uppercase font-semibold text-muted-foreground tracking-wider">
