@@ -589,6 +589,8 @@ export default function UsuariosPage() {
     if (!permissoes) return false;
     
     const permissao = permissoes.find(p => p.recurso === recursoId);
+    // Log para depuração
+    console.log(`Verificando permissão para ${recursoId}: ${permissao ? JSON.stringify(permissao) : 'não encontrada'}`);
     return permissao ? permissao.permitido : false;
   }
   
