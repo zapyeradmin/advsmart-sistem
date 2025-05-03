@@ -7,8 +7,7 @@ import { Button } from "./button";
 import { Input } from "./input";
 import { ScrollArea } from "./scroll-area";
 import { Sheet, SheetContent, SheetTrigger } from "./sheet";
-import { NotificationPanel } from "./notification-panel";
-import { NotificationCounter } from "./notification-bubble";
+import { NotificationButton } from "./notification-button";
 // A imagem agora é carregada direto de client/public
 import { 
   LayoutDashboard, 
