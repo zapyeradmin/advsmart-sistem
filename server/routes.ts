@@ -123,6 +123,34 @@ const processoSchema = z.object({
 export async function registerRoutes(app: Express): Promise<Server> {
   // sets up /api/register, /api/login, /api/logout, /api/user
   setupAuth(app);
+  
+  // Configurar rotas de notificações
+  // Obter notificações limitadas para o painel flutuante
+  app.get("/api/notificacoes", NotificacoesController.getNotificacoes);
+  
+  // Obter todas as notificações para a página dedicada
+  app.get("/api/notificacoes/todas", NotificacoesController.getTodasNotificacoes);
+  
+  // Obter apenas notificações não lidas
+  app.get("/api/notificacoes/nao-lidas", NotificacoesController.getNotificacoesNaoLidas);
+  
+  // Marcar notificação como lida
+  app.post("/api/notificacoes/:id/lida", NotificacoesController.marcarComoLida);
+  
+  // Marcar notificação como não lida
+  app.post("/api/notificacoes/:id/nao-lida", NotificacoesController.marcarComoNaoLida);
+  
+  // Marcar múltiplas notificações como lidas
+  app.post("/api/notificacoes/marcar-multiplas-lidas", NotificacoesController.marcarMultiplasComoLidas);
+  
+  // Marcar todas as notificações como lidas
+  app.post("/api/notificacoes/marcar-todas-lidas", NotificacoesController.marcarTodasComoLidas);
+  
+  // Excluir uma notificação
+  app.delete("/api/notificacoes/:id", NotificacoesController.removerNotificacao);
+  
+  // Excluir múltiplas notificações
+  app.post("/api/notificacoes/excluir-multiplas", NotificacoesController.excluirMultiplasNotificacoes);
 
   // Health check endpoint
   app.get("/api/health", (_req, res) => {
