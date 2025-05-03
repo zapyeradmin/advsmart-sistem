@@ -2,9 +2,13 @@ import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
+import { useNotifications } from "@/hooks/use-notifications";
 import { Button } from "./button";
 import { Input } from "./input";
 import { ScrollArea } from "./scroll-area";
+import { Sheet, SheetContent, SheetTrigger } from "./sheet";
+import { NotificationPanel } from "./notification-panel";
+import { NotificationCounter } from "./notification-bubble";
 // A imagem agora é carregada direto de client/public
 import { 
   LayoutDashboard, 
@@ -26,7 +30,8 @@ import {
   MessageCircle,
   BookOpen,
   GitBranchPlus,
-  MessagesSquare
+  MessagesSquare,
+  Bell
 } from "lucide-react";
 
 interface SidebarLinkProps {
@@ -310,6 +315,7 @@ export function MobileSidebar() {
 export function Sidebar() {
   const [location] = useLocation();
   const { user, logoutMutation } = useAuth();
+  const { state: notificationState } = useNotifications();
 
   const handleLogout = () => {
     logoutMutation.mutate();
