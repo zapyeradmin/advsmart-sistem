@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { SidebarWithNotifications } from "@/components/ui/sidebar-novo";
+import { SidebarWithNotifications } from "@/components/ui/sidebar-clean";
 import { Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 

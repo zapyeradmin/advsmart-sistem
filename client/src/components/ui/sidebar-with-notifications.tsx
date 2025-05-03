@@ -18,6 +18,7 @@ import {
   FileBarChart,
   Settings,
   UserCog,
+  Bell,
   Search,
   Menu,
   X, 
