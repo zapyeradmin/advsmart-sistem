@@ -1380,6 +1380,36 @@ export class DatabaseStorage implements IStorage {
       return false;
     }
   }
+  
+  async getConversasIAByFeedbackPositivo(areaDireito: string | undefined, limit: number = 3): Promise<ConversaIA[]> {
+    try {
+      let query = db
+        .select()
+        .from(conversasIA)
+        .where(eq(conversasIA.feedback, 1))
+        .orderBy(desc(conversasIA.timestamp))
+        .limit(limit);
+      
+      // Se área de direito foi especificada, adicionar filtro adicional
+      if (areaDireito) {
+        query = db
+          .select()
+          .from(conversasIA)
+          .where(and(
+            eq(conversasIA.feedback, 1),
+            eq(conversasIA.area_direito, areaDireito)
+          ))
+          .orderBy(desc(conversasIA.timestamp))
+          .limit(limit);
+      }
+      
+      const conversas = await query;
+      return conversas;
+    } catch (error) {
+      console.error("Erro ao buscar conversas com feedback positivo:", error);
+      return [];
+    }
+  }
 
   async getAreasDireitoPopulares(): Promise<{area: string, count: number}[]> {
     try {
