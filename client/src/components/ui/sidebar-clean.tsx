@@ -18,6 +18,7 @@ import {
   FileBarChart,
   Settings,
   UserCog,
+  UserCircle,
   Search,
   Menu,
   X, 
@@ -281,6 +282,17 @@ export function SidebarWithNotifications() {
                 
                 <li>
                   <SidebarLink 
+                    href="/perfil" 
+                    icon={<UserCircle className="h-5 w-5" />} 
+                    active={location === "/perfil"}
+                    onClick={() => setShowMobileMenu(false)}
+                  >
+                    Meu Perfil
+                  </SidebarLink>
+                </li>
+                
+                <li>
+                  <SidebarLink 
                     href="/configuracoes" 
                     icon={<Settings className="h-5 w-5" />} 
                     active={location === "/configuracoes"}
@@ -493,6 +505,16 @@ export function SidebarWithNotifications() {
                   <h3 className="text-xs uppercase font-semibold text-muted-foreground tracking-wider">
                     Configurações
                   </h3>
+                </li>
+
+                <li>
+                  <SidebarLink 
+                    href="/perfil" 
+                    icon={<UserCog className="h-5 w-5" />} 
+                    active={location === "/perfil"}
+                  >
+                    Meu Perfil
+                  </SidebarLink>
                 </li>
                 
                 <li>

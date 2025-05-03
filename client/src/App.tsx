@@ -1,3 +1,4 @@
+import React, { Suspense } from "react";
 import { Switch, Route } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -34,6 +35,12 @@ import { SidebarProvider } from "@/hooks/use-sidebar";
 
 import RelatoriosFinanceirosPage from "./pages/relatorios-financeiros";
 import DashboardFinanceiroPage from "./pages/dashboard-financeiro";
+
+// Lazy loaded pages
+const PerfilUsuarioPage = React.lazy(() => {
+  console.log("Carregando página de perfil");
+  return import("./pages/perfil-usuario");
+});
 
 // Componente para a página de notificações
 const NotificacoesPageWrapper = () => {
@@ -74,7 +81,14 @@ function Router() {
       <ProtectedRoute path="/comunicacao" component={ComunicacaoInternaPage} />
       <ProtectedRoute path="/comunicacao/:id" component={ComunicacaoInternaPage} />
       <ProtectedRoute path="/notificacoes" component={NotificacoesPageWrapper} />
-
+      <ProtectedRoute 
+        path="/perfil" 
+        component={() => (
+          <Suspense fallback={<div className="flex justify-center items-center h-screen">Carregando...</div>}>
+            <PerfilUsuarioPage />
+          </Suspense>
+        )} 
+      />
       <Route component={NotFound} />
     </Switch>
   );
