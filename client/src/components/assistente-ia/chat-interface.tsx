@@ -20,7 +20,7 @@ export default function ChatInterface() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Olá! Sou Novus Jus IA, seu Assistente Jurídico Virtual especializado. Estou atualizado com conhecimentos jurídicos até abril de 2025 e preparado para fornecer orientações sobre questões jurídicas brasileiras. Como posso ajudar você hoje?",
+      content: "Olá! Sou Novus Jus IA, seu Assistente Jurídico Virtual. Estou atualizado com conhecimentos jurídicos até abril de 2025 e preparado para fornecer orientações sobre questões jurídicas brasileiras. Como posso ajudar você hoje?",
       timestamp: new Date().toLocaleTimeString(),
     },
   ]);
@@ -115,7 +115,7 @@ export default function ChatInterface() {
     setMessages([
       {
         role: "assistant",
-        content: "Olá! Sou Novus Jus IA, seu Assistente Jurídico Virtual especializado. Estou atualizado com conhecimentos jurídicos até abril de 2025 e preparado para fornecer orientações sobre questões jurídicas brasileiras. Como posso ajudar você hoje?",
+        content: "Olá! Sou Novus Jus IA, seu Assistente Jurídico Virtual. Estou atualizado com conhecimentos jurídicos até abril de 2025 e preparado para fornecer orientações sobre questões jurídicas brasileiras. Como posso ajudar você hoje?",
         timestamp: new Date().toLocaleTimeString(),
       },
     ]);
