@@ -3869,6 +3869,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const [novoCompromisso] = await db.insert(compromissos)
         .values(dados)
         .returning();
+        
+      // Criar notificação para o compromisso
+      try {
+        const dataFormatada = new Date(dados.data).toLocaleDateString('pt-BR');
+        const horaFormatada = dados.hora_inicio;
+        let mensagem = `Novo compromisso: ${dados.titulo} em ${dataFormatada} às ${horaFormatada}`;
+        
+        if (dados.local) {
+          mensagem += ` - Local: ${dados.local}`;
+        }
+        
+        // Determinar tipo da notificação baseado no tipo de compromisso
+        let tipoNotificacao = "agenda";
+        if (dados.tipo === 'audiencia') {
+          tipoNotificacao = "audiencia";
+        } else if (dados.tipo === 'prazo') {
+          tipoNotificacao = "prazo";
+        }
+        
+        // Definir prioridade da notificação baseada na prioridade do compromisso
+        const prioridadeMap = {
+          'baixa': 'baixa',
+          'media': 'media',
+          'alta': 'alta'
+        };
+        const prioridadeNotificacao = prioridadeMap[dados.prioridade] || 'media';
+        
+        // Destinatário da notificação (responsável ou criador)
+        const destinatarioId = dados.responsavel_id || usuarioId;
+        
+        await criarNotificacaoEvento(
+          "Novo compromisso agendado",
+          mensagem,
+          tipoNotificacao,
+          prioridadeNotificacao,
+          destinatarioId,
+          {
+            compromisso_id: novoCompromisso.id,
+            tipo: dados.tipo,
+            processo_id: dados.processo_id
+          },
+          `/agenda/compromissos/${novoCompromisso.id}`
+        );
+      } catch (notificationError) {
+        console.error("Erro ao criar notificação de compromisso:", notificationError);
+        // Continuar mesmo se a notificação falhar
+      }
 
       res.status(201).json(novoCompromisso);
     } catch (error) {
@@ -3917,6 +3964,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .set(dados)
         .where(eq(compromissos.id, id))
         .returning();
+        
+      // Notificar sobre a atualização do compromisso
+      try {
+        const compromissoOriginal = existingCompromisso[0];
+        const horaAlterada = dados.hora_inicio && dados.hora_inicio !== compromissoOriginal.hora_inicio;
+        const dataAlterada = dados.data && new Date(dados.data).toISOString() !== new Date(compromissoOriginal.data).toISOString();
+        const localAlterado = dados.local && dados.local !== compromissoOriginal.local;
+        
+        // Se houver alterações significativas (data, hora, local)
+        if (horaAlterada || dataAlterada || localAlterado) {
+          const dataFormatada = new Date(compromissoAtualizado.data).toLocaleDateString('pt-BR');
+          const horaFormatada = compromissoAtualizado.hora_inicio;
+          
+          // Montar mensagem com as alterações
+          let mensagem = `Compromisso atualizado: ${compromissoAtualizado.titulo} em ${dataFormatada} às ${horaFormatada}`;
+          
+          if (localAlterado) {
+            mensagem += ` - Novo local: ${compromissoAtualizado.local}`;
+          }
+          
+          // Definir prioridade baseada no tipo de compromisso e proximidade
+          let prioridadeNotificacao = 'media';
+          
+          // Audiências e prazos são mais importantes
+          if (compromissoAtualizado.tipo === 'audiencia' || compromissoAtualizado.tipo === 'prazo') {
+            prioridadeNotificacao = 'alta';
+          }
+          
+          // Caso a data seja no mesmo dia, aumentar a prioridade
+          const hoje = new Date();
+          hoje.setHours(0, 0, 0, 0);
+          const dataCompromisso = new Date(compromissoAtualizado.data);
+          dataCompromisso.setHours(0, 0, 0, 0);
+          
+          if (dataCompromisso.getTime() === hoje.getTime()) {
+            prioridadeNotificacao = 'alta';
+          }
+          
+          // Determinar tipo da notificação
+          let tipoNotificacao = "agenda";
+          if (compromissoAtualizado.tipo === 'audiencia') {
+            tipoNotificacao = "audiencia";
+          } else if (compromissoAtualizado.tipo === 'prazo') {
+            tipoNotificacao = "prazo";
+          }
+          
+          // Destinatário da notificação (responsável ou usuário logado)
+          const destinatarioId = compromissoAtualizado.responsavel_id || req.user?.id;
+          
+          await criarNotificacaoEvento(
+            "Compromisso atualizado",
+            mensagem,
+            tipoNotificacao,
+            prioridadeNotificacao,
+            destinatarioId,
+            {
+              compromisso_id: compromissoAtualizado.id,
+              tipo: compromissoAtualizado.tipo,
+              processo_id: compromissoAtualizado.processo_id
+            },
+            `/agenda/compromissos/${compromissoAtualizado.id}`
+          );
+        }
+      } catch (notificationError) {
+        console.error("Erro ao criar notificação de atualização de compromisso:", notificationError);
+        // Continuar mesmo se a notificação falhar
+      }
 
       res.status(200).json(compromissoAtualizado);
     } catch (error) {
@@ -3982,6 +4096,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
         .where(eq(compromissos.id, id))
         .returning();
+        
+      // Notificar sobre a conclusão do compromisso
+      try {
+        const compromissoOriginal = existingCompromisso[0];
+        
+        // Verificar se existem outros responsáveis ou participantes
+        const outrosResponsaveis = compromissoOriginal.participantes && compromissoOriginal.participantes.trim() !== '';
+        
+        // Formatar a data
+        const dataFormatada = new Date(compromissoAtualizado.data).toLocaleDateString('pt-BR');
+        
+        // Construir a mensagem
+        let mensagem = `Compromisso concluído: ${compromissoAtualizado.titulo} (${dataFormatada})`;
+        
+        // Determinar tipo da notificação
+        let tipoNotificacao = "agenda";
+        if (compromissoAtualizado.tipo === 'audiencia') {
+          tipoNotificacao = "audiencia";
+        } else if (compromissoAtualizado.tipo === 'prazo') {
+          tipoNotificacao = "prazo";
+        }
+        
+        // Se for um compromisso com processo associado, prioridade média
+        let prioridadeNotificacao = 'baixa';
+        if (compromissoAtualizado.processo_id) {
+          prioridadeNotificacao = 'media';
+          mensagem += ` - Processo #${compromissoAtualizado.processo_id}`;
+        }
+        
+        // Destinatário da notificação (responsável ou usuário que está concluindo)
+        const destinatarioId = compromissoAtualizado.responsavel_id || req.user?.id;
+        
+        await criarNotificacaoEvento(
+          "Compromisso concluído",
+          mensagem,
+          tipoNotificacao,
+          prioridadeNotificacao,
+          destinatarioId,
+          {
+            compromisso_id: compromissoAtualizado.id,
+            tipo: compromissoAtualizado.tipo,
+            processo_id: compromissoAtualizado.processo_id
+          },
+          `/agenda/compromissos/${compromissoAtualizado.id}`
+        );
+        
+        // Se houver outros participantes, criar notificação global
+        if (outrosResponsaveis) {
+          await criarNotificacaoEvento(
+            "Compromisso com vários participantes concluído",
+            `O compromisso "${compromissoAtualizado.titulo}" em ${dataFormatada} foi marcado como concluído`,
+            tipoNotificacao,
+            'baixa',
+            null, // notificação para todos os usuários do sistema
+            {
+              compromisso_id: compromissoAtualizado.id,
+              tipo: compromissoAtualizado.tipo,
+              processo_id: compromissoAtualizado.processo_id
+            },
+            `/agenda/compromissos/${compromissoAtualizado.id}`
+          );
+        }
+      } catch (notificationError) {
+        console.error("Erro ao criar notificação de compromisso concluído:", notificationError);
+        // Continuar mesmo se a notificação falhar
+      }
 
       res.status(200).json(compromissoAtualizado);
     } catch (error) {
