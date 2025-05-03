@@ -4801,15 +4801,7 @@ ${comp.notas ? 'Observações: ' + comp.notas : ''}
   app.delete('/api/comunicacao/canais/:id/membros/:usuarioId', ComunicacaoController.removerMembro);
   app.get('/api/comunicacao/canais/:id/usuarios-disponiveis', ComunicacaoController.getUsuariosDisponiveis);
   
-  // Rotas para o sistema de notificações
-  app.get('/api/notificacoes', NotificacoesController.getNotificacoes);
-  app.get('/api/notificacoes/contexto', NotificacoesController.getNotificacoesContexto);
-  app.post('/api/notificacoes', NotificacoesController.criarNotificacao);
-  app.post('/api/notificacoes/global', NotificacoesController.criarNotificacaoGlobal);
-  // Alterado para corresponder com frontend
-  app.post('/api/notificacoes/:id/marcar-lida', NotificacoesController.marcarComoLida);
-  app.post('/api/notificacoes/marcar-todas-lidas', NotificacoesController.marcarTodasComoLidas);
-  app.post('/api/notificacoes/limpar', NotificacoesController.removerNotificacao);
+  // As rotas para o sistema de notificações já foram definidas anteriormente
   
   // Inicializar servidor HTTP
   const httpServer = createServer(app);

@@ -80,7 +80,13 @@ export default function NotificacoesPage() {
   // Buscar todas as notificações
   const { data: notificacoes, isLoading, isError, refetch } = useQuery<Notificacao[]>({
     queryKey: ["/api/notificacoes/todas"],
-    queryFn: () => getQueryFn("/api/notificacoes/todas"),
+    queryFn: async () => {
+      const response = await apiRequest("GET", "/api/notificacoes/todas");
+      if (!response.ok) {
+        throw new Error("Erro ao buscar notificações");
+      }
+      return await response.json();
+    },
   });
 
   // Função para obter dados da API
