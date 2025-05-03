@@ -286,66 +286,70 @@ export class ComunicacaoController {
         return;
       }
 
-      // Construir a consulta
-      let query = db.select()
-        .from(mensagens)
-        .where(eq(mensagens.canal_id, canalId))
-        .orderBy(desc(mensagens.enviada_em))
-        .limit(limite);
-
+      // Buscar mensagens e usuários em uma consulta só com SQL
+      let sqlQuery = `
+        SELECT m.*, u.id as u_id, u.username, u.nome_completo, u.email, u.papel
+        FROM mensagens m
+        JOIN users u ON m.usuario_id = u.id
+        WHERE m.canal_id = ${canalId}
+        ORDER BY m.enviada_em DESC
+        LIMIT ${limite}
+      `;
+      
       // Adicionar filtro por data se especificado
       if (antes) {
-        query = query.where(sql`${mensagens.enviada_em} < ${antes}`);
+        sqlQuery = `
+          SELECT m.*, u.id as u_id, u.username, u.nome_completo, u.email, u.papel
+          FROM mensagens m
+          JOIN users u ON m.usuario_id = u.id
+          WHERE m.canal_id = ${canalId} AND m.enviada_em < '${antes.toISOString()}'
+          ORDER BY m.enviada_em DESC
+          LIMIT ${limite}
+        `;
       }
 
-      // Executar a consulta
-      const mensagensResult = await query;
+      const mensagensResult = await db.execute(sqlQuery);
 
-      // Buscar os usuários dessas mensagens
-      const usuarioIds = [...new Set(mensagensResult.map(m => m.usuario_id))];
+      // Verificar se mensagensResult tem a propriedade rows
+      const rows = Array.isArray(mensagensResult) ? mensagensResult : mensagensResult.rows || [];
       
-      // Se há usuários nas mensagens, buscar seus detalhes
-      let usuariosPorId: Record<number, typeof users.$inferSelect> = {};
+      console.log('Número de mensagens encontradas:', rows.length);
       
-      if (usuarioIds.length > 0) {
-        // Buscar cada usuário individualmente para evitar problemas de conversão
-        const usuariosPromises = usuarioIds.map(id => 
-          db.query.users.findFirst({
-            where: eq(users.id, id)
-          })
-        );
+      // Formatar as mensagens para incluir o objeto do usuário
+      const mensagensCompletas = rows.map((row: any) => {
+        const usuario = {
+          id: row.u_id,
+          username: row.username,
+          nome_completo: row.nome_completo,
+          email: row.email,
+          papel: row.papel
+        };
         
-        const usuarios = await Promise.all(usuariosPromises);
+        // Remover as propriedades do usuário do objeto principal
+        const { u_id, username, nome_completo, email, papel, ...mensagem } = row;
         
-        // Mapear usuários por ID para facilitar o acesso
-        usuariosPorId = usuarios.reduce((acc, u) => {
-          if (u) acc[u.id] = u;
-          return acc;
-        }, {} as Record<number, typeof users.$inferSelect>);
+        return {
+          ...mensagem,
+          usuario
+        };
+      }).reverse(); // Reverter para ordem cronológica
+
+      // Atualizar mensagens como lidas com sql direto
+      try {
+        await db.execute(`
+          UPDATE mensagens 
+          SET lida_por = CASE
+            WHEN lida_por IS NULL THEN '[${req.user.id}]'::json
+            WHEN NOT (lida_por::jsonb ? '${req.user.id}') THEN (lida_por::jsonb || '[${req.user.id}]'::jsonb)::json
+            ELSE lida_por
+          END
+          WHERE canal_id = ${canalId} 
+          AND (lida_por IS NULL OR NOT (lida_por::jsonb ? '${req.user.id}'))
+        `);
+      } catch (updateError) {
+        console.error('Erro ao atualizar mensagens como lidas:', updateError);
+        // Não falhar a operação principal por causa disso
       }
-
-      // Adicionar informações do usuário a cada mensagem
-      const mensagensCompletas = mensagensResult.map(msg => ({
-        ...msg,
-        usuario: usuariosPorId[msg.usuario_id] || null,
-      })).reverse(); // Reverter para ordem cronológica
-
-      // Atualizar mensagens como lidas
-      await db.update(mensagens)
-        .set({
-          lida_por: sql`CASE 
-            WHEN ${mensagens.lida_por} IS NULL THEN jsonb_build_array(${req.user.id})
-            WHEN NOT (${mensagens.lida_por}::jsonb ? ${req.user.id}) 
-            THEN jsonb_concat(${mensagens.lida_por}::jsonb, jsonb_build_array(${req.user.id}))
-            ELSE ${mensagens.lida_por}
-          END`,
-        })
-        .where(
-          and(
-            eq(mensagens.canal_id, canalId),
-            sql`(${mensagens.lida_por} IS NULL OR NOT (${mensagens.lida_por}::jsonb ? ${req.user.id}))`
-          )
-        );
 
       res.json(mensagensCompletas);
     } catch (error) {
