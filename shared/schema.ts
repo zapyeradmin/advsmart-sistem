@@ -1012,3 +1012,67 @@ export const insertCompromissoSchema = createInsertSchema(compromissos).omit({
 // Types para a Agenda
 export type InsertCompromisso = z.infer<typeof insertCompromissoSchema>;
 export type Compromisso = typeof compromissos.$inferSelect;
+
+//==========================================
+// Esquema para notificações
+//==========================================
+
+// Tabela de notificações
+export const notificacoes = pgTable('notificacoes', {
+  id: serial('id').primaryKey(),
+  titulo: text('titulo').notNull(),
+  mensagem: text('mensagem').notNull(),
+  tipo: text('tipo').notNull(), // tarefa, processo, comunicacao, financeiro, documento, sistema, recomendacao
+  prioridade: text('prioridade').notNull(), // baixa, media, alta, urgente
+  link: text('link'),
+  usuario_id: integer('usuario_id').references(() => users.id),
+  contexto: json('contexto'), // { entidadeId, entidadeTipo, icone, acao }
+  data_criacao: timestamp('data_criacao').notNull().defaultNow(),
+  data_expiracao: timestamp('data_expiracao'),
+});
+
+// Tabela de leitura de notificações por usuário
+export const notificacoesUsuarios = pgTable('notificacoes_usuarios', {
+  id: serial('id').primaryKey(),
+  notificacao_id: integer('notificacao_id').notNull().references(() => notificacoes.id, { onDelete: 'cascade' }),
+  usuario_id: integer('usuario_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  lida: boolean('lida').notNull().default(false),
+  data_leitura: timestamp('data_leitura'),
+  removida: boolean('removida').default(false),
+});
+
+// Schemas para inserção
+export const insertNotificacaoSchema = createInsertSchema(notificacoes).omit({
+  id: true,
+  data_criacao: true,
+});
+
+export const insertNotificacaoUsuarioSchema = createInsertSchema(notificacoesUsuarios).omit({
+  id: true,
+});
+
+// Types para notificações
+export type Notificacao = typeof notificacoes.$inferSelect;
+export type InsertNotificacao = z.infer<typeof insertNotificacaoSchema>;
+export type NotificacaoUsuario = typeof notificacoesUsuarios.$inferSelect;
+export type InsertNotificacaoUsuario = z.infer<typeof insertNotificacaoUsuarioSchema>;
+
+// Relações para notificações
+export const notificacoesRelations = relations(notificacoes, ({ one, many }) => ({
+  usuario: one(users, {
+    fields: [notificacoes.usuario_id],
+    references: [users.id],
+  }),
+  leituras: many(notificacoesUsuarios),
+}));
+
+export const notificacoesUsuariosRelations = relations(notificacoesUsuarios, ({ one }) => ({
+  notificacao: one(notificacoes, {
+    fields: [notificacoesUsuarios.notificacao_id],
+    references: [notificacoes.id],
+  }),
+  usuario: one(users, {
+    fields: [notificacoesUsuarios.usuario_id],
+    references: [users.id],
+  }),
+}));

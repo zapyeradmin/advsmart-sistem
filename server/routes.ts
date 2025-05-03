@@ -4,6 +4,7 @@ import { WebSocketServer } from "ws";
 import { storage } from "./storage";
 import { setupAuth } from "./auth";
 import { ComunicacaoController } from "./controllers/comunicacao-controller";
+import { NotificacoesController } from "./controllers/notificacoes-controller";
 import { initializeDiscord } from "./discord";
 import { 
   clientesPF, clientesPJ, processos, andamentoProcesso, tipoAndamento,
