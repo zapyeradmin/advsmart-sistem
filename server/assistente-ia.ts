@@ -371,7 +371,15 @@ export class AssistenteIAController {
       const areaDireito = await this.identificarAreaDireito(mensagemAtual);
       
       // 1. Buscar conversas com feedback positivo na mesma área do direito (prioridade máxima)
-      const conversasPositivas = await storage.getConversasIAByFeedbackPositivo(areaDireito, 3);
+      let conversasPositivas: any[] = [];
+      try {
+        conversasPositivas = await storage.getConversasIAByFeedbackPositivo(areaDireito, 3);
+      } catch (error) {
+        console.log("Método getConversasIAByFeedbackPositivo não encontrado, utilizando método alternativo");
+        // Fallback: buscar conversas normais com feedback positivo
+        const todasConversas = await storage.getConversasIA(10, 0);
+        conversasPositivas = todasConversas.filter(c => c.feedback === 1).slice(0, 3);
+      }
       
       // 2. Obter conversas recentes relevantes para a área do direito
       let conversasRelevantes = [];
@@ -385,12 +393,20 @@ export class AssistenteIAController {
       
       // 3. Buscar conversas relacionadas por palavras-chave (similaridade semântica)
       const tags = this.extrairTags(mensagemAtual);
-      let conversasSimilares = [];
+      let conversasSimilares: any[] = [];
       if (tags.length > 0) {
-        // Buscar conversas que contenham pelo menos uma tag similar
-        // Consultar conversas com tags similares diretamente
-        const consultasComTags = await storage.getConversasIAByTags(tags, 3);
-        conversasSimilares = consultasComTags;
+        try {
+          // Buscar conversas que contenham pelo menos uma tag similar
+          const consultasComTags = await storage.getConversasIAByTags(tags, 3);
+          conversasSimilares = consultasComTags;
+        } catch (error) {
+          console.log("Método getConversasIAByTags não encontrado, utilizando busca simples");
+          // Fallback: buscar conversas que possam ter tags similares
+          const todasConversas = await storage.getConversasIA(20, 0);
+          conversasSimilares = todasConversas.filter(c => 
+            c.tags && c.tags.some(tag => tags.includes(tag))
+          ).slice(0, 3);
+        }
       }
       
       // Mesclar todas as conversas, remover duplicações e limitar à quantidade
