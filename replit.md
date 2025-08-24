@@ -31,7 +31,7 @@ The directory structure organizes the codebase into `client` (frontend), `server
 ## External Dependencies
 -   **Database:** PostgreSQL 14+ (currently using Neon.tech for development)
 -   **AI APIs:**
-    -   Perplexity API (llama-3.1-sonar-small-128k-online) - primary
+    -   Perplexity API (sonar) - primary
     -   OpenAI API (gpt-5) - alternative/fallback
     -   Anthropic Claude (optional/fallback)
 -   **Authentication:** Passport.js

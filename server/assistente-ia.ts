@@ -15,7 +15,7 @@ declare module 'express-session' {
 
 // Configuração para a API Perplexity
 const PERPLEXITY_API_URL = 'https://api.perplexity.ai/chat/completions';
-const PERPLEXITY_MODEL = 'llama-3.1-sonar-small-128k-online';  // Modelo Perplexity com acesso à internet
+const PERPLEXITY_MODEL = 'sonar';  // Modelo Perplexity com acesso à internet
 
 // Mensagem de saudação inicial do Novus Jus IA
 const WELCOME_MESSAGE = "Olá! Sou Novus Jus IA, o seu Assistente Jurídico Virtual com acesso à internet e atualizado em tempo real. Estou aqui para auxiliá-lo com informações e orientações jurídicas nas mais diversas áreas do Direito brasileiro. Como posso te ajudar hoje? Para um atendimento personalizado, poderia me informar seu nome?";
