@@ -31,9 +31,19 @@ The directory structure organizes the codebase into `client` (frontend), `server
 ## External Dependencies
 -   **Database:** PostgreSQL 14+ (currently using Neon.tech for development)
 -   **AI APIs:**
-    -   Perplexity API (sonar) - primary
+    -   Perplexity API (sonar) - primary with real-time internet access
     -   OpenAI API (gpt-5) - alternative/fallback
     -   Anthropic Claude (optional/fallback)
 -   **Authentication:** Passport.js
 -   **Styling:** Tailwind CSS, shadcn/ui
 -   **UI Components:** Recharts (for charts)
+
+## Mudanças Recentes (Janeiro 2025)
+- ✅ **Migração IA para Perplexity:** Sistema migrado de Arcee para Perplexity API com acesso à internet em tempo real
+- ✅ **Modelo corrigido:** Alterado de 'llama-3.1-sonar-small-128k-online' (inválido) para 'sonar' (modelo oficial)
+- ✅ **Acesso à internet:** Novus Jus IA agora consulta informações jurídicas atualizadas online
+- ✅ **Busca em tempo real:** Legislação, jurisprudência e doutrina sempre atualizadas via internet
+- ✅ **Documentação atualizada:** Arquivos instalacao.md, .env.example e replit.md atualizados
+- ✅ **Sistema testado:** IA funcionando corretamente com Perplexity API
+- ✅ **Fallbacks mantidos:** Sistema de fallback para OpenAI e Claude preservado
+- ✅ **Funcionalidades preservadas:** Sistema de aprendizado, contexto e feedback mantidos

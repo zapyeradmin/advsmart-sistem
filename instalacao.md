@@ -206,7 +206,7 @@ PGPASSWORD=SuaSenhaForteAqui123!
 SESSION_SECRET=sua_chave_secreta_muito_forte_de_32_caracteres_ou_mais_aqui
 
 # APIs Necessárias
-ARCEE_API_KEY=sua_chave_arcee_api_aqui
+PERPLEXITY_API_KEY=sua_chave_perplexity_api_aqui
 DISCORD_BOT_TOKEN=seu_token_discord_aqui
 DISCORD_CLIENT_ID=seu_client_id_discord_aqui
 DISCORD_CLIENT_SECRET=seu_client_secret_discord_aqui
