@@ -1,112 +1,39 @@
 # ADVSMART IA - Sistema de Gestão Jurídica
 
-## Visão Geral
-Sistema de gestão completo para escritórios de advocacia desenvolvido com React + TypeScript (frontend) e Node.js + Express (backend), usando PostgreSQL como banco de dados. O sistema inclui IA assistente jurídica integrada e funcionalidades completas de gestão de clientes, processos e finanças.
+## Overview
+ADVSMART IA is a comprehensive management system for law firms, designed with a modern full-stack architecture. It aims to streamline operations by offering complete management of clients, legal processes, and finances. A key feature is the integrated AI assistant, "Novus Jus IA," which leverages advanced learning capabilities to provide legal insights. The system's business vision is to enhance efficiency and decision-making for legal professionals, offering a competitive edge in the legal tech market.
 
-## Estado Atual
-- ✅ Dashboard financeiro implementado com dados reais
-- ✅ Sistema de autenticação e controle de acesso
-- ✅ Gestão de clientes (PF e PJ) completa
-- ✅ Gestão de processos judiciais
-- ✅ Sistema financeiro com KPIs e relatórios
-- ✅ Assistente IA "Novus Jus IA" com capacidades avançadas de aprendizado
-- ✅ Integração com Discord para notificações
-- ✅ Sistema de permissões baseado em roles
+## User Preferences
+- Interface exclusivamente em português brasileiro
+- Formatações brasileiras (CPF, CNPJ, telefones, moeda)
+- Foco em funcionalidades práticas jurídicas
+- Sistema de notificações Discord removido por preferência
+- Documentação técnica completa em português
+- Prioridade em estabilidade sobre novos recursos
+- Deploy recomendado em VPS própria (Hostinger)
+- Backup automático e segurança reforçada
 
-## Credenciais de Acesso
-- **Usuário:** admin
-- **Senha:** admin123
+## System Architecture
+ADVSMART IA employs a full-stack architecture. The frontend is built with **React 18.2.0 + TypeScript 5.x**, utilizing **Vite** for bundling, **Tailwind CSS** for styling, and **shadcn/ui** for UI components. **Wouter** handles routing, **TanStack React Query** manages server state, and **React Hook Form + Zod** are used for form validation.
 
-## Tecnologias Principais
-- Frontend: React 18 + TypeScript + Tailwind CSS
-- Backend: Node.js + Express + TypeScript
-- Banco de dados: PostgreSQL (Neon.tech)
-- ORM: Drizzle
-- IA: Arcee API (modelo virtuoso-small)
-- Autenticação: Passport.js com sessões
-- UI: shadcn/ui components
+The backend is developed with **Node.js 20.x + Express.js** in TypeScript. **Passport.js** provides secure authentication and session management. Data interaction is handled by **Drizzle ORM**, with **Zod** used for schema validation.
 
-## Funcionalidades Implementadas
+The system features robust modules for:
+-   **Authentication:** Secure user login with bcrypt password hashing, persistent sessions, role-based access control (admin, usuario, guest), and protected routes.
+-   **Client Management:** Full CRUD operations for individuals and legal entities, including CPF/CNPJ validation, photo uploads, and advanced search filters.
+-   **Legal Process Management:** Comprehensive system for judicial processes with features like automatic deadline calculation, customizable alerts, visual timelines, and document uploads.
+-   **Financial Dashboard:** Provides dynamic KPIs such as total revenue, operational costs, net profit, average ticket, and detailed financial reports visualized through charts (bar, line, pie) and dynamic tables.
+-   **AI Assistant ("Novus Jus IA"):** Features include automatic legal area detection, context management (up to 20 messages), feedback-based learning, semantic search, and multi-API fallback (Arcee, OpenAI, Claude). The AI stores conversations for future learning and categorizes queries by complexity.
+-   **Notifications:** Although Discord notifications are removed based on user preference, the system has the capability for various notification types for critical alerts and events.
 
-### Dashboard Financeiro
-- KPIs em tempo real (receita, custos, lucro)
-- Gráficos de projeção anual
-- Análise de eficiência por especialidade
-- Métricas comparativas de áreas do direito
-- Pagamentos vencidos e próximos ao vencimento
+The directory structure organizes the codebase into `client` (frontend), `server` (backend), `shared` (common types and schemas), `migrations` (database migrations), `docs` (documentation), and `scripts` (automation). The system is designed for a recommended production environment on a VPS (e.g., Hostinger) using PM2 for process management, Nginx as a reverse proxy, and Let's Encrypt for SSL.
 
-### Gestão de Clientes
-- Cadastro de pessoas físicas e jurídicas
-- Upload de fotos/logos
-- Validação de CPF/CNPJ
-- Histórico completo de interações
-
-### Gestão de Processos
-- Cadastro completo de processos judiciais
-- Fases e etapas processuais
-- Andamentos e prazos
-- Valores e honorários
-- Documentos anexos
-
-### Assistente IA (Novus Jus IA)
-- Consultas jurídicas especializadas
-- Sistema de aprendizado baseado em feedback
-- Contexto de conversação (até 20 mensagens)
-- Detecção automática de áreas do direito
-- Priorização de respostas bem avaliadas
-- Busca por similaridade semântica
-
-### Sistema Financeiro
-- Controle de receitas e despesas
-- Análise custo-benefício por caso
-- Distribuição por especialidades jurídicas
-- Projeções e metas financeiras
-- Relatórios detalhados
-
-## Mudanças Recentes (Janeiro 2025)
-- ✅ Implementado sistema avançado de aprendizado na IA
-- ✅ Melhorado sistema de contexto de conversação
-- ✅ Adicionado sistema de feedback e categorização
-- ✅ Implementados fallbacks para compatibilidade
-- ✅ Corrigidos problemas de permissões de usuário
-- ✅ Removido sistema de notificações por solicitação do usuário
-
-## Arquitetura do Projeto
-```
-├── client/                 # Frontend React
-│   ├── src/
-│   │   ├── components/    # Componentes reutilizáveis
-│   │   ├── pages/         # Páginas da aplicação
-│   │   ├── hooks/         # Custom hooks
-│   │   └── lib/           # Utilitários e configurações
-├── server/                # Backend Node.js
-│   ├── controllers/       # Controladores de API
-│   ├── routes.ts         # Rotas da API
-│   ├── storage.ts        # Interface de dados
-│   ├── auth.ts           # Autenticação
-│   └── assistente-ia.ts  # Lógica da IA
-├── shared/                # Tipos e schemas compartilhados
-└── migrations/           # Migrações do banco de dados
-```
-
-## Variáveis de Ambiente Necessárias
-- `DATABASE_URL` - URL do PostgreSQL
-- `ARCEE_API_KEY` - Chave da API Arcee para IA
-- `DISCORD_BOT_TOKEN` - Token do bot Discord
-- `SESSION_SECRET` - Chave secreta para sessões
-
-## Problemas Conhecidos
-- Aviso de WebSocket no desenvolvimento (cosmético, não afeta funcionalidade)
-- Alguns métodos de storage ainda em desenvolvimento (fallbacks implementados)
-
-## Deployment
-- Ambiente atual: Replit
-- Opções de produção: VPS (DigitalOcean, AWS), Hostinger
-- Documentação de instalação na Hostinger disponível
-- Configuração de domínio personalizado possível
-
-## Preferências do Usuário
-- Interface em português brasileiro
-- Formatação específica para Brasil (CPF, CNPJ, telefones)
-- Foco em funcionalidades práticas para escritórios de advocacia
-- Sistema de notificações removido por preferência do usuário
+## External Dependencies
+-   **Database:** PostgreSQL 14+ (currently using Neon.tech for development)
+-   **AI APIs:**
+    -   Arcee API (virtuoso-small model) - primary
+    -   OpenAI API (gpt-5) - alternative/fallback
+    -   Anthropic Claude (optional/fallback)
+-   **Authentication:** Passport.js
+-   **Styling:** Tailwind CSS, shadcn/ui
+-   **UI Components:** Recharts (for charts)
