@@ -23,7 +23,7 @@ The system features robust modules for:
 -   **Client Management:** Full CRUD operations for individuals and legal entities, including CPF/CNPJ validation, photo uploads, and advanced search filters.
 -   **Legal Process Management:** Comprehensive system for judicial processes with features like automatic deadline calculation, customizable alerts, visual timelines, and document uploads.
 -   **Financial Dashboard:** Provides dynamic KPIs such as total revenue, operational costs, net profit, average ticket, and detailed financial reports visualized through charts (bar, line, pie) and dynamic tables.
--   **AI Assistant ("Novus Jus IA"):** Features include automatic legal area detection, context management (up to 20 messages), feedback-based learning, semantic search, and multi-API fallback (Arcee, OpenAI, Claude). The AI stores conversations for future learning and categorizes queries by complexity.
+-   **AI Assistant ("Novus Jus IA"):** Features include automatic legal area detection, context management (up to 20 messages), feedback-based learning, semantic search, and multi-API fallback (Perplexity, OpenAI, Claude). The AI stores conversations for future learning and categorizes queries by complexity.
 -   **Notifications:** Although Discord notifications are removed based on user preference, the system has the capability for various notification types for critical alerts and events.
 
 The directory structure organizes the codebase into `client` (frontend), `server` (backend), `shared` (common types and schemas), `migrations` (database migrations), `docs` (documentation), and `scripts` (automation). The system is designed for a recommended production environment on a VPS (e.g., Hostinger) using PM2 for process management, Nginx as a reverse proxy, and Let's Encrypt for SSL.
@@ -31,7 +31,7 @@ The directory structure organizes the codebase into `client` (frontend), `server
 ## External Dependencies
 -   **Database:** PostgreSQL 14+ (currently using Neon.tech for development)
 -   **AI APIs:**
-    -   Arcee API (virtuoso-small model) - primary
+    -   Perplexity API (llama-3.1-sonar-small-128k-online) - primary
     -   OpenAI API (gpt-5) - alternative/fallback
     -   Anthropic Claude (optional/fallback)
 -   **Authentication:** Passport.js

@@ -13,12 +13,12 @@ declare module 'express-session' {
   }
 }
 
-// Configuração para a API Arcee
-const ARCEE_API_URL = 'https://conductor.arcee.ai/v1/chat/completions';
-const ARCEE_MODEL = 'virtuoso-small';  // Utilizando modelo compatível com o plano atual
+// Configuração para a API Perplexity
+const PERPLEXITY_API_URL = 'https://api.perplexity.ai/chat/completions';
+const PERPLEXITY_MODEL = 'llama-3.1-sonar-small-128k-online';  // Modelo Perplexity com acesso à internet
 
 // Mensagem de saudação inicial do Novus Jus IA
-const WELCOME_MESSAGE = "Olá! Sou Novus Jus IA, o seu Assistente Jurídico Virtual, atualizado com conhecimentos jurídicos até abril de 2025. Estou aqui para auxiliá-lo com informações e orientações jurídicas nas mais diversas áreas do Direito brasileiro. Como posso te ajudar hoje? Para um atendimento personalizado, poderia me informar seu nome?";
+const WELCOME_MESSAGE = "Olá! Sou Novus Jus IA, o seu Assistente Jurídico Virtual com acesso à internet e atualizado em tempo real. Estou aqui para auxiliá-lo com informações e orientações jurídicas nas mais diversas áreas do Direito brasileiro. Como posso te ajudar hoje? Para um atendimento personalizado, poderia me informar seu nome?";
 
 // Prompt do sistema para o Assistente Jurídico "Novus Jus IA"
 const SYSTEM_PROMPT = `
@@ -526,21 +526,30 @@ export class AssistenteIAController {
         }
       ];
 
-      // Preparar os dados para a requisição à API Arcee
+      // Preparar os dados para a requisição à API Perplexity
       const requestData = {
-        model: ARCEE_MODEL,
+        model: PERPLEXITY_MODEL,
         messages: mensagens,
-        temperature: 0.1,  // Reduzido para aumentar a precisão
-        max_tokens: 2000   // Aumentado para permitir respostas mais completas
+        temperature: 0.2,
+        top_p: 0.9,
+        max_tokens: 2000,
+        stream: false,
+        search_domain_filter: ["perplexity.ai"],
+        return_images: false,
+        return_related_questions: false,
+        search_recency_filter: "month",
+        top_k: 0,
+        presence_penalty: 0,
+        frequency_penalty: 1
       };
 
-      console.log("Enviando requisição para Arcee com a chave:", 
-                 process.env.ARCEE_API_KEY ? "Chave configurada" : "Chave não encontrada");
+      console.log("Enviando requisição para Perplexity com a chave:", 
+                 process.env.PERPLEXITY_API_KEY ? "Chave configurada" : "Chave não encontrada");
       
-      // Fazer a requisição para a API Arcee
-      const response = await axios.post(ARCEE_API_URL, requestData, {
+      // Fazer a requisição para a API Perplexity
+      const response = await axios.post(PERPLEXITY_API_URL, requestData, {
         headers: {
-          'Authorization': `Bearer ${process.env.ARCEE_API_KEY}`,
+          'Authorization': `Bearer ${process.env.PERPLEXITY_API_KEY}`,
           'Content-Type': 'application/json'
         }
       });
